@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { evaluateGuess, solutions, acceptedGuesses, ruledOutLetters } from '../src/game/words';
-import { bowl, startInnings, nextOver, HOWZAT } from '../src/game/over';
+import { bowl, startInnings, nextOver, HOWZAT, recoveryForBall } from '../src/game/over';
 import acceptedList from '../src/data/accepted-guesses.json';
 describe('word feedback', () => {
   it('marks exact and misplaced letters', () => {
@@ -95,38 +95,73 @@ describe('innings scoring', () => {
     expect(result.innings).toMatchObject({ score: 6, appeals: 0, completedOvers: 1, status: 'between-overs' });
     expect(bowl(result.innings, 'TICKET').innings).toBe(result.innings);
   });
-  it('a third-guess solve earns six, removes exactly one appeal, and advances the innings', () => {
+  it.each([
+    [1,6,6], [2,6,5], [3,6,4], [4,4,3], [5,4,2], [6,4,1],
+  ])('ball %i solve awards %i runs and can recover up to %i letters', (ball,runs,recovery) => {
+    // Simulate appeals carried from earlier overs so five letters are
+    // revealed immediately before the successful guess at each ball.
+    let match = { ...startInnings('WICKET'), appeals: 6-ball };
+    for(let i=1;i<ball;i++) match = bowl(match, 'BANANA').innings;
+    expect(match.appeals).toBe(5);
+    expect(recoveryForBall(ball)).toBe(recovery);
+    const solved = bowl(match,'WICKET');
+    expect(solved.delivery).toMatchObject({ runs, appealDelta: -Math.min(5,recovery), outcome: ball<=3?'six':'four' });
+    expect(solved.innings).toMatchObject({ score:runs, appeals:5-Math.min(5,recovery), completedOvers:1, status:'between-overs' });
+  });
+  it('early solves clamp recovery to the number of revealed letters and preserve the rest of the innings', () => {
     let match = startInnings('WICKET');
     match = bowl(match, 'BANANA').innings;
     match = bowl(match, 'BANANA').innings;
     const result = bowl(match, 'WICKET');
-    expect(result.delivery).toMatchObject({ outcome: 'six', runs: 6, appealDelta: -1 });
-    expect(result.innings).toMatchObject({ score: 6, appeals: 1, completedOvers: 1, status: 'between-overs' });
+    expect(result.delivery).toMatchObject({ outcome:'six', runs:6, appealDelta:-2 });
+    expect(result.innings).toMatchObject({ score:6, appeals:0, completedOvers:1, status:'between-overs' });
     const continued = nextOver(result.innings, 'LETTER');
-    expect(continued).toMatchObject({ score: 6, appeals: 1, completedOvers: 1, status: 'playing' });
+    expect(continued).toMatchObject({ score:6, appeals:0, completedOvers:1, status:'playing' });
     expect(continued.over.deliveries).toHaveLength(0);
     expect(continued.over.knownCounts).toEqual({});
     expect(continued.over.exactPositions).toEqual(Array(6).fill(false));
-    expect(bowl(continued, 'LETTER').innings.score).toBe(12);
+    expect(bowl(continued,'LETTER').innings.score).toBe(12);
   });
-  it('a fourth-guess solve awards four with no appeal recovery', () => {
+  it('invalid guesses do not consume a ball or reduce recovery', () => {
+    const start = { ...startInnings('WICKET'), appeals: 5 };
+    const invalid = bowl(start,'zzzzzz');
+    expect(invalid.innings).toBe(start);
+    const solved = bowl(invalid.innings,'WICKET');
+    expect(solved.delivery).toMatchObject({ runs:6, appealDelta:-5 });
+  });
+  it('an unsolved sixth ball ends the over without extra penalty or recovery', () => {
+    let match = bowl(startInnings('WICKET'),'TICKET').innings;
+    for(let i=0;i<4;i++) match = bowl(match,'BANANA').innings;
+    expect(match).toMatchObject({ score:4, appeals:4, status:'playing' });
+    const finished = bowl(match,'BANANA').innings;
+    expect(finished).toMatchObject({ score:4, appeals:5, completedOvers:1, status:'between-overs' });
+    expect(finished.over).toMatchObject({ solved:false });
+    expect(finished.over.deliveries).toHaveLength(6);
+    expect(bowl(finished,'WICKET').innings).toBe(finished);
+    const continued = nextOver(finished,'LETTER');
+    expect(continued).toMatchObject({ score:4, appeals:5, completedOvers:1, status:'playing' });
+    expect(continued.over.deliveries).toHaveLength(0);
+    const solved = bowl(continued,'LETTER');
+    expect(solved.innings).toMatchObject({ score:10, appeals:0, completedOvers:2, status:'between-overs' });
+    expect(solved.delivery?.appealDelta).toBe(-5);
+  });
+  it('a missed sixth ball with new discoveries can still score and then end the over', () => {
     let match = startInnings('WICKET');
-    for(let i=0;i<3;i++) match = bowl(match, 'BANANA').innings;
-    const result = bowl(match, 'WICKET');
-    expect(result.delivery).toMatchObject({ outcome: 'four', runs: 4, appealDelta: 0 });
-    expect(result.innings).toMatchObject({ score: 4, appeals: 3, status: 'between-overs' });
+    for(let i=0;i<5;i++) match=bowl(match,'BANANA').innings;
+    const result=bowl(match,'TICKET');
+    expect(result.delivery).toMatchObject({ runs:4, appealDelta:0 });
+    expect(result.innings).toMatchObject({ score:4, appeals:5, status:'between-overs', completedOvers:1 });
   });
-  it('there is no six-guess limit; scoring continues until HOWZAT is complete', () => {
-    let match = bowl(startInnings('WICKET'), 'TICKET').innings;
-    for(let i=0;i<5;i++) match = bowl(match, 'BANANA').innings;
+  it('six appeals end the innings, including on the last ball or before it', () => {
+    let match = startInnings('WICKET');
+    for(let i=0;i<6;i++) match=bowl(match,'BANANA').innings;
+    expect(match).toMatchObject({ score:0, appeals:HOWZAT.length, status:'out' });
     expect(match.over.deliveries).toHaveLength(6);
-    expect(match).toMatchObject({ score: 4, appeals: 5, status: 'playing' });
-    const solved = bowl(match, 'WICKET').innings;
-    expect(solved).toMatchObject({ score: 8, appeals: 5, status: 'between-overs' });
-    const out = bowl(match, 'BANANA').innings;
-    expect(out).toMatchObject({ score: 4, appeals: HOWZAT.length, status: 'out' });
-    expect(bowl(out, 'WICKET').innings).toBe(out);
-    expect(() => nextOver(out, 'LETTER')).toThrow();
-    expect(startInnings('LETTER')).toMatchObject({ score: 0, appeals: 0, completedOvers: 0, status: 'playing' });
+    expect(bowl(match,'WICKET').innings).toBe(match);
+    expect(() => nextOver(match,'LETTER')).toThrow();
+    const early = bowl({ ...startInnings('WICKET'), appeals: 5 },'BANANA').innings;
+    expect(early.status).toBe('out');
+    expect(early.over.deliveries).toHaveLength(1);
+    expect(startInnings('LETTER')).toMatchObject({ score:0, appeals:0, completedOvers:0, status:'playing' });
   });
 });

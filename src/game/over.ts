@@ -1,6 +1,10 @@
-import { acceptedGuesses, evaluateGuess, normalise, WORD_LENGTH, type Mark } from './words';
+import { acceptedGuesses, evaluateGuess, normalise, WORD_LENGTH, BALLS_PER_OVER, type Mark } from './words';
 
 export const HOWZAT = 'HOWZAT';
+/** A first-ball solve can clear six letters; a sixth-ball solve clears one. */
+export function recoveryForBall(ball: number): number {
+  return Math.max(0, BALLS_PER_OVER + 1 - ball);
+}
 export type Outcome = 'appeal' | 'dot' | 'runs' | 'four' | 'six';
 export type Delivery = {
   word: string;
@@ -9,7 +13,7 @@ export type Delivery = {
   newExactPositions: boolean[];
   newLetters: number;
   runs: number;
-  appealDelta: -1 | 0 | 1;
+  appealDelta: number;
   outcome: Outcome;
 };
 export type Over = {
@@ -41,7 +45,7 @@ export function nextOver(innings: Innings, answer: string): Innings {
   return { ...innings, over: startOver(answer), status: 'playing' };
 }
 
-/** One submitted word plays all six letter-positions of the current over.
+/** One valid six-letter guess is one ball in a six-ball over.
  * Discoveries persist only within that over. Correct positions can score once;
  * newly established letter multiplicity counts as a discovery, not as a run.
  */
@@ -88,18 +92,21 @@ export function bowl(innings: Innings, input: string): { innings: Innings; deliv
   }
 
   const solved = word === over.answer;
-  const quick = solved && over.deliveries.length + 1 <= 3;
+  const ball = over.deliveries.length + 1;
+  const quick = solved && ball <= 3;
   const discovery = newExact > 0 || newLetters > 0;
   const outcome: Outcome = quick ? 'six' : solved ? 'four' : newExact > 0 ? 'runs' : discovery ? 'dot' : 'appeal';
   const runs = quick ? 6 : solved ? 4 : Math.min(4, newExact);
-  const appealDelta = quick && innings.appeals > 0 ? -1 : outcome === 'appeal' ? 1 : 0;
+  const recovered = solved ? Math.min(innings.appeals, recoveryForBall(ball)) : 0;
+  const appealDelta = outcome === 'appeal' ? 1 : recovered > 0 ? -recovered : 0;
   const appeals = Math.min(HOWZAT.length, innings.appeals + appealDelta);
   const delivery: Delivery = { word, marks, newExact, newExactPositions, newLetters, runs, appealDelta, outcome };
-  const status = appeals === HOWZAT.length ? 'out' : solved ? 'between-overs' : 'playing';
+  const overComplete = solved || ball === BALLS_PER_OVER;
+  const status = appeals === HOWZAT.length ? 'out' : overComplete ? 'between-overs' : 'playing';
   return {
     innings: {
       score: innings.score + runs, appeals,
-      completedOvers: innings.completedOvers + (solved ? 1 : 0),
+      completedOvers: innings.completedOvers + (status === 'between-overs' ? 1 : 0),
       over: { ...over, deliveries: [...over.deliveries, delivery], exactPositions, knownCounts, solved },
       status,
     },

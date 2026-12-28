@@ -10,22 +10,22 @@
 
 ## Core game — agreed 28 December 2026
 
-The player bats an endless innings. Each six-letter target is one over; each letter position represents one ball. Each valid six-letter guess supplies one set of clues. There is no hard limit on guesses per over. Solve the current word, then continue to the next over with the same total runs and HOWZAT progress. The innings ends only when all six letters of HOWZAT have been revealed.
+The player bats an endless innings. Each six-letter target is one six-ball over; each valid six-letter guess is one ball. An over finishes when the word is solved or the sixth ball is played. If the word remains unsolved and the player is not dismissed, they can advance to a new word with their runs and HOWZAT letters intact. Unsolved answers are never revealed. The innings ends only when all six letters of HOWZAT have been revealed.
 
 | Guess outcome | Runs | HOWZAT |
 | --- | ---: | --- |
 | No new letter discoveries or newly correct positions | 0 | Add one letter |
 | New letter occurrence in the wrong position, with no new correct position | 0 | No change |
 | New correct position(s), short of solving | 1 per newly correct position, capped at 4 | No change |
-| Full word solved after more than 3 valid guesses | 4 (replaces position runs for that guess) | No change |
-| Full word solved within 3 valid guesses | 6 (replaces position runs for that guess) | Remove one letter if present |
+| Full word solved on balls 4–6 | 4 (replaces position runs for that guess) | Clear up to 3, 2, or 1 letter respectively |
+| Full word solved on balls 1–3 | 6 (replaces position runs for that guess) | Clear up to 6, 5, or 4 letters respectively |
 
-Previously misplaced letters earn a run when moved into a newly correct position. Correct positions only score once per word; already discovered positions or letter occurrences do not protect against an appeal by themselves. Repeated letters are counted by occurrence, not just by distinct letter, and exact matches consume answer occurrences first. A valid duplicate guess is a failed guess (one appeal), while invalid words or incomplete guesses cost nothing. The full-word reward overrides incremental scoring. HOWZAT cannot go below zero. New word(s) reset per-word discovery history and guess count; score and appeals persist. The completed word remains visible until the player advances. At game over show final runs and the unsolved word, with the option to start a new innings.
+Previously misplaced letters earn a run when moved into a newly correct position. Correct positions only score once per word; already discovered positions or letter occurrences do not protect against an appeal by themselves. Repeated letters are counted by occurrence, not just by distinct letter, and exact matches consume answer occurrences first. A valid duplicate guess is a failed guess (one appeal), while invalid words or incomplete guesses cost nothing. The full-word reward overrides incremental scoring. The recovery allowance counts the successful ball itself: 7 minus the ball number. Actual letters removed are capped at the number currently revealed. HOWZAT cannot go below zero. New word(s) reset per-word discovery history and guess count; score and appeals persist. The submitted guess history remains visible until the player advances. At game over show final runs (without revealing the unsolved word), with the option to start a new innings.
 
 ## Visual direction
 - Original UK village/county cricket pixel-art wicket and players.
 - Old-fashioned manually operated scoreboard: run total, over number, last runs and six HOWZAT flaps. Rubik is the current trial UI typeface; score digits retain tabular numerals. Changed number plates and HOWZAT letters flip; earned runs fly from the latest result toward the scoreboard (with reduced-motion support). The font is bundled locally for offline play.
-- Six ball columns with positional clues, guess history and runs per guess. Newly correct positions have a persistent gold outline on that guess row; previously known correct positions stay plain green. Unmatched letters show a cricket dot-ball mark. Keyboard letters ruled out of the current word are darkened (but remain usable), excluding excess duplicates of a known letter; this resets on each new over.
+- Six letter columns with positional clues, up to six ball rows, remaining recovery allowance and runs per guess. Newly correct positions have a persistent gold outline on that guess row; previously known correct positions stay plain green. Unmatched letters show a cricket dot-ball mark. Keyboard letters ruled out of the current word are darkened (but remain usable), excluding excess duplicates of a known letter; this resets on each new over.
 - Animated bowling, batting and umpire calls; possible picture-in-picture fielding and umpire vignettes. The prototype shows a representative shot per submitted word, not six individual delivery animations.
 - Planned bowlers: fast, swing and spin. Each will change rules in a later iteration; currently all deliveries use the same base rules.
 
