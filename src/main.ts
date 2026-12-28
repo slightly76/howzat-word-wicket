@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { StadiumScene } from './scenes/StadiumScene';
 import { bowl, nextOver, startInnings, HOWZAT, type Delivery } from './game/over';
-import { BALLS_PER_OVER, solutions, type Mark } from './game/words';
+import { BALLS_PER_OVER, solutions, ruledOutLetters, type Mark } from './game/words';
 import './style.css';
 
 const app = document.querySelector<HTMLElement>('#app')!;
@@ -21,7 +21,7 @@ app.innerHTML = `
   <div class="scorehead"><h2>WORD OVER</h2><span id="guesses">0 guesses</span></div>
   <div class="ball-labels" aria-hidden="true"><span></span>${Array.from({length:BALLS_PER_OVER}, (_,i)=>`<span>${i+1}</span>`).join('')}<span>R</span></div>
   <div id="deliveries" role="list" aria-label="Guess history" tabindex="0"></div>
-  <div class="legend"><span><b class="exact">✓</b> Right spot</span><span><b class="present">↔</b> Wrong spot</span><span><b class="absent">–</b> Not in word</span></div>
+  <div class="legend"><span><b class="exact">✓</b> Right spot</span><span><b class="present">↔</b> Wrong spot</span><span><b class="absent">•</b> No match</span></div>
   <p id="message" role="status" aria-live="polite"></p>
 </section>
 <div id="entry" aria-label="Current guess"></div>
@@ -46,7 +46,7 @@ let last: Delivery | undefined;
 let feedback = 'Find a six-letter word to start your innings.';
 let renderedDeliveries: Delivery[] | undefined;
 const el = (id:string) => document.getElementById(id)!;
-const symbols: Record<Mark,string> = {exact:'✓',present:'↔',absent:'–'};
+const symbols: Record<Mark,string> = {exact:'✓',present:'↔',absent:'•'};
 function describe(d: Delivery):string {
   if(innings.status==='out')return `HOWZAT! All out for ${innings.score}. The word was ${innings.over.answer}.`;
   if(d.outcome==='six')return `SIX! Word solved in ${innings.over.deliveries.length} guesses.${d.appealDelta===-1?' One HOWZAT letter removed.':''}`;
@@ -68,6 +68,13 @@ function render(message = feedback) {
   el('guesses').textContent=`${over.deliveries.length} guess${over.deliveries.length===1?'':'es'}`;
   if(renderedDeliveries!==over.deliveries){
     renderedDeliveries=over.deliveries;
+    const ruledOut=ruledOutLetters(over.deliveries);
+    for(const button of el('keyboard').querySelectorAll<HTMLButtonElement>('button[data-letter]')){
+      const letter=button.dataset.letter!;
+      const absent=ruledOut.has(letter);
+      button.classList.toggle('key-ruled-out',absent);
+      button.setAttribute('aria-label',absent?`${letter}, not in word`:letter);
+    }
     el('deliveries').replaceChildren();
     const rows=over.deliveries.length?over.deliveries:[undefined];
     rows.forEach((d,i)=>{
@@ -115,7 +122,7 @@ function key(value:string){
 for(const letters of ['QWERTYUIOP','ASDFGHJKL','ZXCVBNM']){
   const row=document.createElement('div');row.className='keyrow';
   for(const value of [...letters]){
-    const b=document.createElement('button');b.type='button';b.textContent=value;b.onclick=e=>{key(value);if(e.detail>0)b.blur();};row.append(b);
+    const b=document.createElement('button');b.type='button';b.textContent=value;b.dataset.letter=value;b.onclick=e=>{key(value);if(e.detail>0)b.blur();};row.append(b);
   }
   el('keyboard').append(row);
 }

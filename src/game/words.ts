@@ -27,3 +27,18 @@ export function evaluateGuess(guess: string, answer: string): Mark[] {
   }
   return marks;
 }
+
+/** Only rule out an entire letter when no submitted occurrence matched.
+ * An excess duplicate can be marked absent even though another copy is present.
+ */
+export function ruledOutLetters(guesses: readonly { word: string; marks: readonly Mark[] }[]): ReadonlySet<string> {
+  const missed = new Set<string>();
+  const matched = new Set<string>();
+  for (const { word, marks } of guesses) {
+    for (let i = 0; i < marks.length; i++) {
+      (marks[i] === 'absent' ? missed : matched).add(word[i]);
+    }
+  }
+  for (const letter of matched) missed.delete(letter);
+  return missed;
+}

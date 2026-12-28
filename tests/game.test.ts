@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { evaluateGuess, solutions, acceptedGuesses } from '../src/game/words';
+import { evaluateGuess, solutions, acceptedGuesses, ruledOutLetters } from '../src/game/words';
 import { bowl, startInnings, nextOver, HOWZAT } from '../src/game/over';
 import acceptedList from '../src/data/accepted-guesses.json';
 describe('word feedback', () => {
@@ -31,6 +31,26 @@ describe('word feedback', () => {
     expect(new Set(solutions).size).toBe(solutions.length);
     for(const w of solutions) expect(acceptedGuesses.has(w)).toBe(true);
     for(const w of acceptedGuesses) expect(w).toMatch(/^[A-Z]{6}$/);
+  });
+});
+describe('keyboard letter feedback', () => {
+  it('darkens only submitted letters ruled out of the word', () => {
+    let innings = bowl(startInnings('WICKET'), 'TICKET').innings;
+    expect([...ruledOutLetters(innings.over.deliveries)]).toEqual([]);
+    innings = bowl(innings, 'BANANA').innings;
+    expect(ruledOutLetters(innings.over.deliveries)).toEqual(new Set(['B','A','N']));
+    innings = bowl(innings, 'WINTER').innings;
+    expect(ruledOutLetters(innings.over.deliveries)).toEqual(new Set(['B','A','N','R']));
+  });
+  it('does not darken a letter with an excess duplicate and a misplaced match', () => {
+    const innings = bowl(startInnings('ANCHOR'), 'BANANA').innings;
+    expect(ruledOutLetters(innings.over.deliveries)).toEqual(new Set(['B']));
+  });
+  it('retains no ruled-out letters after advancing to the next word', () => {
+    const first = bowl(startInnings('WICKET'), 'BANANA').innings;
+    const solved = bowl(first, 'WICKET').innings;
+    expect(ruledOutLetters(solved.over.deliveries).size).toBe(3);
+    expect(ruledOutLetters(nextOver(solved, 'LETTER').over.deliveries).size).toBe(0);
   });
 });
 describe('innings scoring', () => {
