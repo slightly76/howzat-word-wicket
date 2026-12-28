@@ -34,10 +34,16 @@ iOS builds require macOS and Xcode; Android can be built on Windows. Only add ea
 ## Development
 
 - `src/game/`: framework-independent rules.
-- `src/data/`: separate accepted guesses and solution lists. Both are tiny, hand-authored practice fixtures, not final dictionaries.
+- `src/data/`: separate accepted guesses and solution lists. Accepted guesses use a broad SCOWL-derived list; solutions are separately curated for familiarity.
 - `src/scenes/`: Phaser pixel-art stadium/animation.
 - `src/main.ts`: accessible HTML game controls and scorecard.
 - `tests/`: rules and data invariants.
 - [Game design notes](docs/GAME_DESIGN.md).
 
-The practice mode is a deliberately provisional six-delivery over. No accounts, monetisation, online services, final art or production dictionary included.
+The practice mode is a deliberately provisional six-delivery over. No accounts, monetisation, online services, final art or release-reviewed dictionary included.
+
+## Offline dictionary
+
+The accepted list includes English, British, American, Australian and Canadian spellings from SCOWL tiers 10–70 via the pinned build-time `wordlist-english` package. Entries are exactly six lowercase ASCII letters before normalisation; the app bundles uppercase, sorted, deduplicated strings. The answer pool is curated separately and every answer is accepted as a guess. The dictionary does not require an internet connection during play.
+
+To regenerate guesses after editing solutions or accepted extras, run `npm run dictionary:generate`. The generated data is committed; no dictionary package is loaded at runtime. Full source credits and redistribution notices are included in [public/dictionary-notices.txt](public/dictionary-notices.txt) and shipped with the app. The accepted list may contain archaic, offensive, or uncommon words; the solution pool still needs pre-release review and playtesting.

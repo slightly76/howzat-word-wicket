@@ -17,7 +17,7 @@ app.innerHTML = `
 <div id="entry" aria-label="Current guess"></div>
 <div id="keyboard" aria-label="On-screen keyboard"></div>
 <button id="new-over" type="button" hidden>Play another over</button>
-<footer>Development build · Sample dictionary</footer>`;
+<footer>Development build · <a href="./dictionary-notices.txt" target="_blank" rel="noopener">Dictionary credits</a></footer>`;
 new Phaser.Game({ type:Phaser.AUTO, parent:'stadium', width:320, height:104, pixelArt:true,
   scale:{ mode:Phaser.Scale.FIT, autoCenter:Phaser.Scale.CENTER_BOTH }, scene:StadiumScene,
   banner:false, audio:{noAudio:true} });
