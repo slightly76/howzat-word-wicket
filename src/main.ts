@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { StadiumScene } from './scenes/StadiumScene';
 import { bowl, nextOver, startInnings, HOWZAT, type Delivery } from './game/over';
 import { BALLS_PER_OVER, solutions, ruledOutLetters, type Mark } from './game/words';
+import { setPlateValue, setAppealPlates, flyRuns, clearRunFlight } from './ui/scoreboard';
 import './style.css';
 
 const app = document.querySelector<HTMLElement>('#app')!;
@@ -21,7 +22,7 @@ app.innerHTML = `
   <div class="scorehead"><h2>WORD OVER</h2><span id="guesses">0 guesses</span></div>
   <div class="ball-labels" aria-hidden="true"><span></span>${Array.from({length:BALLS_PER_OVER}, (_,i)=>`<span>${i+1}</span>`).join('')}<span>R</span></div>
   <div id="deliveries" role="list" aria-label="Guess history" tabindex="0"></div>
-  <div class="legend"><span><b class="exact">✓</b> Right spot</span><span><b class="present">↔</b> Wrong spot</span><span><b class="absent">•</b> No match</span></div>
+  <div class="legend"><span><b class="exact new-exact">✓</b> New right spot</span><span><b class="exact">✓</b> Known right spot</span><span><b class="present">↔</b> Wrong spot</span><span><b class="absent">•</b> No match</span></div>
   <p id="message" role="status" aria-live="polite"></p>
 </section>
 <div id="entry" aria-label="Current guess"></div>
@@ -57,14 +58,11 @@ function describe(d: Delivery):string {
 }
 function render(message = feedback) {
   const {over}=innings;
-  el('score').textContent=String(innings.score).padStart(3,'0');
-  el('over-number').textContent=String(innings.completedOvers+(over.solved?0:1)).padStart(2,'0');
-  el('last-runs').textContent=last ? String(last.runs) : '–';
+  setPlateValue(el('score'),String(innings.score).padStart(3,'0'));
+  setPlateValue(el('over-number'),String(innings.completedOvers+(over.solved?0:1)).padStart(2,'0'));
+  setPlateValue(el('last-runs'),last ? String(last.runs) : '–');
   el('match-status').textContent=innings.status==='out'?'ALL OUT':over.solved?'OVER COMPLETE':'AT THE CREASE';
-  el('appeal').setAttribute('aria-label',`HOWZAT: ${innings.appeals} of ${HOWZAT.length} letters revealed`);
-  el('appeal').replaceChildren(...[...HOWZAT].map((letter,i)=>{
-    const flap=document.createElement('span');flap.className=i<innings.appeals?'revealed':'waiting';flap.textContent=letter;return flap;
-  }));
+  setAppealPlates(el('appeal'),HOWZAT,innings.appeals);
   el('guesses').textContent=`${over.deliveries.length} guess${over.deliveries.length===1?'':'es'}`;
   if(renderedDeliveries!==over.deliveries){
     renderedDeliveries=over.deliveries;
@@ -85,7 +83,9 @@ function render(message = feedback) {
         const cell=document.createElement('span');cell.className='letter'+(d?' '+d.marks[j]:' empty');
         cell.textContent=d?d.word[j]:'·';
         if(d){
-          cell.setAttribute('aria-label',d.word[j]+': '+d.marks[j]);
+          const fresh=d.newExactPositions[j];
+          if(fresh)cell.classList.add('new-exact');
+          cell.setAttribute('aria-label',d.word[j]+': '+(fresh?'new correct position':d.marks[j]==='exact'?'previously correct position':d.marks[j]));
           const mark=document.createElement('small');mark.textContent=symbols[d.marks[j]];mark.setAttribute('aria-hidden','true');cell.append(mark);
         }
         row.append(cell);
@@ -115,6 +115,10 @@ function key(value:string){
     if(result.error){render(result.error);return;}
     innings=result.innings;last=result.delivery;input='';
     if(last){feedback=describe(last);stadium.playShot(last.outcome,innings.status==='out');}
+    render();
+    const resultCell=el('deliveries').querySelector<HTMLElement>('.delivery:last-child .row-result');
+    if(last && resultCell)flyRuns(resultCell,el('score'),last.runs,last.outcome==='four'||last.outcome==='six');
+    return;
   }else if(value==='Backspace')input=input.slice(0,-1);
   else if(/^[A-Z]$/.test(value)&&input.length<6)input+=value;
   render();
@@ -135,7 +139,7 @@ function proceed(){
   if(innings.status==='between-overs'){innings=nextOver(innings,pickWord());feedback='New over. Keep the runs coming!';}
   else if(innings.status==='out'){played.clear();innings=startInnings(pickWord());last=undefined;feedback='Find a six-letter word to start your innings.';}
   else return;
-  input='';render();
+  clearRunFlight();input='';render();
 }
 window.addEventListener('keydown', e=>{
   if(e.ctrlKey||e.metaKey||e.altKey)return;

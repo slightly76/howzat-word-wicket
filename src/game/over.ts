@@ -6,6 +6,7 @@ export type Delivery = {
   word: string;
   marks: Mark[];
   newExact: number;
+  newExactPositions: boolean[];
   newLetters: number;
   runs: number;
   appealDelta: -1 | 0 | 1;
@@ -55,10 +56,12 @@ export function bowl(innings: Innings, input: string): { innings: Innings; deliv
   const exactPositions = [...over.exactPositions];
   const knownCounts = { ...over.knownCounts };
   const matchedCounts: Record<string, number> = {};
+  const newExactPositions: boolean[] = Array(WORD_LENGTH).fill(false);
   let newExact = 0, newLetters = 0;
   for (let i = 0; i < WORD_LENGTH; i++) {
     if (marks[i] === 'exact' && !exactPositions[i]) {
       exactPositions[i] = true;
+      newExactPositions[i] = true;
       newExact++;
     }
     if (marks[i] !== 'absent') matchedCounts[word[i]] = (matchedCounts[word[i]] ?? 0) + 1;
@@ -91,7 +94,7 @@ export function bowl(innings: Innings, input: string): { innings: Innings; deliv
   const runs = quick ? 6 : solved ? 4 : Math.min(4, newExact);
   const appealDelta = quick && innings.appeals > 0 ? -1 : outcome === 'appeal' ? 1 : 0;
   const appeals = Math.min(HOWZAT.length, innings.appeals + appealDelta);
-  const delivery: Delivery = { word, marks, newExact, newLetters, runs, appealDelta, outcome };
+  const delivery: Delivery = { word, marks, newExact, newExactPositions, newLetters, runs, appealDelta, outcome };
   const status = appeals === HOWZAT.length ? 'out' : solved ? 'between-overs' : 'playing';
   return {
     innings: {

@@ -24,8 +24,8 @@ Previously misplaced letters earn a run when moved into a newly correct position
 
 ## Visual direction
 - Original UK village/county cricket pixel-art wicket and players.
-- Old-fashioned manually operated scoreboard: run total, over number, last runs and six HOWZAT flaps. Rubik is the current trial UI typeface; score digits retain tabular numerals. The font is bundled locally for offline play.
-- Six ball columns with positional clues, guess history and runs per guess. Unmatched letters show a cricket dot-ball mark. Keyboard letters ruled out of the current word are darkened (but remain usable), excluding excess duplicates of a known letter; this resets on each new over.
+- Old-fashioned manually operated scoreboard: run total, over number, last runs and six HOWZAT flaps. Rubik is the current trial UI typeface; score digits retain tabular numerals. Changed number plates and HOWZAT letters flip; earned runs fly from the latest result toward the scoreboard (with reduced-motion support). The font is bundled locally for offline play.
+- Six ball columns with positional clues, guess history and runs per guess. Newly correct positions have a persistent gold outline on that guess row; previously known correct positions stay plain green. Unmatched letters show a cricket dot-ball mark. Keyboard letters ruled out of the current word are darkened (but remain usable), excluding excess duplicates of a known letter; this resets on each new over.
 - Animated bowling, batting and umpire calls; possible picture-in-picture fielding and umpire vignettes. The prototype shows a representative shot per submitted word, not six individual delivery animations.
 - Planned bowlers: fast, swing and spin. Each will change rules in a later iteration; currently all deliveries use the same base rules.
 
