@@ -40,7 +40,7 @@ iOS builds require macOS and Xcode; Android can be built on Windows. Only add ea
 - `tests/`: rules and data invariants.
 - [Game design notes](docs/GAME_DESIGN.md).
 
-The practice mode is a deliberately provisional six-delivery over. No accounts, monetisation, online services, final art or release-reviewed dictionary included.
+The base game is an endless innings: each word is an over, each letter position a ball. New correct positions score one run each (maximum four per guess); a newly discovered misplaced letter avoids an appeal. A solved word scores four, or six if solved within three valid guesses (and removes one HOWZAT letter if present). No new discoveries adds a HOWZAT letter, and the sixth ends the innings. Invalid guesses are free. The old-fashioned scoreboard and shot animations are prototype visuals. No bowler-specific rules, accounts, monetisation, online services, final art or release-reviewed dictionary included.
 
 ## Offline dictionary
 

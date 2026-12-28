@@ -8,25 +8,36 @@
 - Offline accepted-guess and curated solution dictionaries, separate.
 - British English friendly; accept multiple English dialects. The development dictionary is SCOWL-derived, with UK-friendly curated answers.
 
-## Playable prototype (not final mechanics)
-One over consists of six legal word deliveries. Enter a valid six-letter word to earn positional clues, presented as a ball-by-ball scorecard. Invalid words and duplicate guesses do not use a ball. Solve the word before the over ends. Correct positions are resolved first, then remaining letter occurrences. Markers use shape and colour.
+## Core game — agreed 28 December 2026
 
-## Design question: how does cricket change the strategy?
-Our game should feel like cricket, not just a generic word game with a stadium background. Explore:
-- One word per over; solve quickly to score more runs.
-- Innings: several overs, a limited number of wickets, cumulative run targets.
-- Risk/reward: defensive shots earn reliable clues; boundary attempts could reward strong guesses but must never make clue interpretation inconsistent.
-- Daily match: everyone faces the same sequence of words and conditions.
-- Nets: unlimited practice with no streak or penalty.
+The player bats an endless innings. Each six-letter target is one over; each letter position represents one ball. Each valid six-letter guess supplies one set of clues. There is no hard limit on guesses per over. Solve the current word, then continue to the next over with the same total runs and HOWZAT progress. The innings ends only when all six letters of HOWZAT have been revealed.
 
-These are alternatives for discussion, not committed gameplay. Decide what a wicket represents, how runs are earned, whether six balls is enough for six letters, and whether a match spans multiple words.
+| Guess outcome | Runs | HOWZAT |
+| --- | ---: | --- |
+| No new letter discoveries or newly correct positions | 0 | Add one letter |
+| New letter occurrence in the wrong position, with no new correct position | 0 | No change |
+| New correct position(s), short of solving | 1 per newly correct position, capped at 4 | No change |
+| Full word solved after more than 3 valid guesses | 4 (replaces position runs for that guess) | No change |
+| Full word solved within 3 valid guesses | 6 (replaces position runs for that guess) | Remove one letter if present |
+
+Previously misplaced letters earn a run when moved into a newly correct position. Correct positions only score once per word; already discovered positions or letter occurrences do not protect against an appeal by themselves. Repeated letters are counted by occurrence, not just by distinct letter, and exact matches consume answer occurrences first. A valid duplicate guess is a failed guess (one appeal), while invalid words or incomplete guesses cost nothing. The full-word reward overrides incremental scoring. HOWZAT cannot go below zero. New word(s) reset per-word discovery history and guess count; score and appeals persist. The completed word remains visible until the player advances. At game over show final runs and the unsolved word, with the option to start a new innings.
+
+## Visual direction
+- Original UK village/county cricket pixel-art wicket and players.
+- Old-fashioned manually operated scoreboard: run total, over number, last runs and six HOWZAT flaps.
+- Six ball columns with positional clues, guess history and runs per guess.
+- Animated bowling, batting and umpire calls; possible picture-in-picture fielding and umpire vignettes. The prototype shows a representative shot per submitted word, not six individual delivery animations.
+- Planned bowlers: fast, swing and spin. Each will change rules in a later iteration; currently all deliveries use the same base rules.
+
+## Future options (not committed)
+Daily matches, nets, and different bowlers with rule modifiers. Keep core clue feedback consistent unless a bowler's clearly explained rule deliberately changes it.
 
 ## Dictionary pipeline
 Accepted guesses now use SCOWL tiers 10–70 (English, British, American, Australian and Canadian variants), pinned via wordlist-english 1.2.1. Filter to six ASCII letters, deduplicate and normalise. The curated solution pool favours familiar terms and UK spellings. Every solution is accepted. No network lookup during play. Before release, review the candidate solutions for difficulty, ambiguous meanings and sensitive terms; decide whether any valid guesses should be excluded. Full attribution and licence notices ship in public/dictionary-notices.txt.
 
 ## Milestones
-1. Prototype: rules, sample words, touch and keyboard controls, visual scorecard.
-2. Choose cricket-specific scoring and match loop; test balance with real players.
+1. Prototype: agreed innings scoring, touch and keyboard controls, old-fashioned scoreboard and provisional stadium animation.
+2. Playtest cricket-specific scoring and match loop; tune balance if needed.
 3. Licensed offline dictionary integrated; review and playtest answer difficulty before release.
 4. Original art/audio, animations, settings, accessibility and local progress.
 5. Android and iOS builds, device testing and release preparation.

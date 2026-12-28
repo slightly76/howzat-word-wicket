@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { evaluateGuess, solutions, acceptedGuesses } from '../src/game/words';
-import { bowl, startOver } from '../src/game/over';
+import { bowl, startInnings, nextOver, HOWZAT } from '../src/game/over';
 import acceptedList from '../src/data/accepted-guesses.json';
 describe('word feedback', () => {
   it('marks exact and misplaced letters', () => {
@@ -24,8 +24,8 @@ describe('word feedback', () => {
       'CENTER', 'COLORS', 'FLAVOR', 'ARMORY', 'HONORS', 'BOGANS']) {
       expect(acceptedGuesses.has(word)).toBe(true);
     }
-    expect(bowl(startOver('WICKET'), 'colour').over.deliveries).toHaveLength(1);
-    expect(bowl(startOver('WICKET'), 'center').over.deliveries).toHaveLength(1);
+    expect(bowl(startInnings('WICKET'), 'colour').innings.over.deliveries).toHaveLength(1);
+    expect(bowl(startInnings('WICKET'), 'center').innings.over.deliveries).toHaveLength(1);
   });
   it('keeps all solutions in the accepted list and all words six letters', () => {
     expect(new Set(solutions).size).toBe(solutions.length);
@@ -33,25 +33,80 @@ describe('word feedback', () => {
     for(const w of acceptedGuesses) expect(w).toMatch(/^[A-Z]{6}$/);
   });
 });
-describe('practice over', () => {
-  it('does not consume a ball on invalid or duplicate guesses', () => {
-    const initial=startOver('WICKET');
-    expect(bowl(initial,'abc').over).toBe(initial);
-    expect(bowl(initial,'zzzzzz').over).toBe(initial);
-    const next=bowl(initial,'TICKET').over;
-    expect(bowl(next,'ticket').over).toBe(next);
-    expect(initial.deliveries).toHaveLength(0);
+describe('innings scoring', () => {
+  it('invalid words never count towards guesses, score or appeals', () => {
+    const initial = startInnings('WICKET');
+    expect(bowl(initial, 'abc').innings).toBe(initial);
+    expect(bowl(initial, 'zzzzzz').innings).toBe(initial);
+    expect(initial.over.deliveries).toHaveLength(0);
   });
-  it('ends on a correct answer', () => {
-    const result=bowl(startOver('WICKET'),'wicket').over;
-    expect(result.status).toBe('won');
-    expect(bowl(result,'TICKET').over).toBe(result);
+  it('scores new positions only; moving a misplaced letter into its correct position earns a run', () => {
+    const initial = startInnings('WICKET');
+    const dot = bowl(initial, 'TOWERS');
+    expect(dot.delivery).toMatchObject({ outcome: 'dot', runs: 0, newExact: 0, appealDelta: 0 });
+    const correct = bowl(dot.innings, 'WINTER');
+    expect(correct.delivery).toMatchObject({ outcome: 'runs', runs: 3, newExact: 3 });
+    expect(correct.innings.score).toBe(3);
+    const repeat = bowl(correct.innings, 'WINTER');
+    expect(repeat.delivery).toMatchObject({ outcome: 'appeal', runs: 0, appealDelta: 1, newExact: 0 });
+    expect(repeat.innings.score).toBe(3);
+    expect(initial.over.deliveries).toHaveLength(0);
+    expect(initial.over.exactPositions.every(value => !value)).toBe(true);
   });
-  it('ends after six legal deliveries, but a sixth-ball solve wins', () => {
-    let current=startOver('WICKET');
-    for(const word of ['TICKET','ORANGE','PENCIL','GARDEN','CHERRY']) current=bowl(current,word).over;
-    expect(current.status).toBe('playing');
-    expect(bowl(current,'CASTLE').over.status).toBe('lost');
-    expect(bowl(current,'WICKET').over.status).toBe('won');
+  it('caps incremental scoring at four even with five new exact positions', () => {
+    const result = bowl(startInnings('WICKET'), 'TICKET');
+    expect(result.delivery).toMatchObject({ newExact: 5, runs: 4 });
+    expect(result.innings.score).toBe(4);
+    expect(result.innings.status).toBe('playing');
+  });
+  it('counts newly discovered repeated occurrences but not repeated information', () => {
+    const first = bowl(startInnings('LETTER'), 'TRAILS');
+    expect(first.delivery).toMatchObject({ outcome: 'dot', newExact: 0 });
+    expect(first.innings.over.knownCounts.T).toBe(1);
+    const second = bowl(first.innings, 'TIGHTS');
+    expect(second.delivery).toMatchObject({ outcome: 'dot', newLetters: 1, runs: 0, appealDelta: 0 });
+    expect(second.innings.over.knownCounts.T).toBe(2);
+    const repeat = bowl(second.innings, 'TIGHTS');
+    expect(repeat.delivery).toMatchObject({ outcome: 'appeal', newLetters: 0, runs: 0 });
+  });
+  it('a solve in one guess earns six instead of incremental runs; appeals cannot become negative', () => {
+    const result = bowl(startInnings('WICKET'), 'wicket');
+    expect(result.delivery).toMatchObject({ outcome: 'six', runs: 6, appealDelta: 0, newExact: 6 });
+    expect(result.innings).toMatchObject({ score: 6, appeals: 0, completedOvers: 1, status: 'between-overs' });
+    expect(bowl(result.innings, 'TICKET').innings).toBe(result.innings);
+  });
+  it('a third-guess solve earns six, removes exactly one appeal, and advances the innings', () => {
+    let match = startInnings('WICKET');
+    match = bowl(match, 'BANANA').innings;
+    match = bowl(match, 'BANANA').innings;
+    const result = bowl(match, 'WICKET');
+    expect(result.delivery).toMatchObject({ outcome: 'six', runs: 6, appealDelta: -1 });
+    expect(result.innings).toMatchObject({ score: 6, appeals: 1, completedOvers: 1, status: 'between-overs' });
+    const continued = nextOver(result.innings, 'LETTER');
+    expect(continued).toMatchObject({ score: 6, appeals: 1, completedOvers: 1, status: 'playing' });
+    expect(continued.over.deliveries).toHaveLength(0);
+    expect(continued.over.knownCounts).toEqual({});
+    expect(continued.over.exactPositions).toEqual(Array(6).fill(false));
+    expect(bowl(continued, 'LETTER').innings.score).toBe(12);
+  });
+  it('a fourth-guess solve awards four with no appeal recovery', () => {
+    let match = startInnings('WICKET');
+    for(let i=0;i<3;i++) match = bowl(match, 'BANANA').innings;
+    const result = bowl(match, 'WICKET');
+    expect(result.delivery).toMatchObject({ outcome: 'four', runs: 4, appealDelta: 0 });
+    expect(result.innings).toMatchObject({ score: 4, appeals: 3, status: 'between-overs' });
+  });
+  it('there is no six-guess limit; scoring continues until HOWZAT is complete', () => {
+    let match = bowl(startInnings('WICKET'), 'TICKET').innings;
+    for(let i=0;i<5;i++) match = bowl(match, 'BANANA').innings;
+    expect(match.over.deliveries).toHaveLength(6);
+    expect(match).toMatchObject({ score: 4, appeals: 5, status: 'playing' });
+    const solved = bowl(match, 'WICKET').innings;
+    expect(solved).toMatchObject({ score: 8, appeals: 5, status: 'between-overs' });
+    const out = bowl(match, 'BANANA').innings;
+    expect(out).toMatchObject({ score: 4, appeals: HOWZAT.length, status: 'out' });
+    expect(bowl(out, 'WICKET').innings).toBe(out);
+    expect(() => nextOver(out, 'LETTER')).toThrow();
+    expect(startInnings('LETTER')).toMatchObject({ score: 0, appeals: 0, completedOvers: 0, status: 'playing' });
   });
 });
