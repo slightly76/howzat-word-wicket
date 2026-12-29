@@ -1,23 +1,40 @@
 import solutionList from '../data/solutions.json';
 import acceptedList from '../data/accepted-guesses.json';
-export const WORD_LENGTH = 6;
+export const WORD_LENGTHS = [4, 5, 6] as const;
+export type WordLength = typeof WORD_LENGTHS[number];
+export const isWordLength = (length: number): length is WordLength => WORD_LENGTHS.some(value => value === length);
+export const bowlingLengthLabel = (length: WordLength) => ({4:'Short',5:'Good length',6:'Full'})[length];
 export const BALLS_PER_OVER = 6;
 export const solutions: readonly string[] = solutionList;
 export const acceptedGuesses: ReadonlySet<string> = new Set(acceptedList);
+const pools = WORD_LENGTHS.map(length => solutions.filter(word => word.length === length));
+
+/** Choose a length before choosing a word, so pool size does not bias bowling length. */
+export function pickSolution(played: Set<string>, random = Math.random, previous?: string): string {
+  let available = pools.map(pool => pool.filter(word => !played.has(word))).filter(pool => pool.length > 0);
+  if (!available.length) {
+    played.clear();
+    available = pools.map(pool => pool.filter(word => word !== previous)).filter(pool => pool.length > 0);
+  }
+  const pool = available[Math.floor(random() * available.length)];
+  const word = pool[Math.floor(random() * pool.length)];
+  played.add(word);
+  return word;
+}
 export const normalise = (word: string) => word.trim().toUpperCase();
 export type Mark = 'exact' | 'present' | 'absent';
 
 /** Consume exact matches first, then remaining letters, so repeats cannot over-score. */
 export function evaluateGuess(guess: string, answer: string): Mark[] {
   const g = normalise(guess), a = normalise(answer);
-  if (!/^[A-Z]{6}$/.test(g) || !/^[A-Z]{6}$/.test(a)) throw new Error('Expected two six-letter words');
-  const marks: Mark[] = Array(WORD_LENGTH).fill('absent');
+  if (!/^[A-Z]{4,6}$/.test(g) || !/^[A-Z]{4,6}$/.test(a) || g.length !== a.length) throw new Error('Expected two words of the same length (4–6 letters)');
+  const marks: Mark[] = Array(a.length).fill('absent');
   const remaining = new Map<string, number>();
-  for (let i = 0; i < WORD_LENGTH; i++) {
+  for (let i = 0; i < a.length; i++) {
     if (g[i] === a[i]) marks[i] = 'exact';
     else remaining.set(a[i], (remaining.get(a[i]) ?? 0) + 1);
   }
-  for (let i = 0; i < WORD_LENGTH; i++) {
+  for (let i = 0; i < a.length; i++) {
     if (marks[i] === 'exact') continue;
     const count = remaining.get(g[i]) ?? 0;
     if (count > 0) {

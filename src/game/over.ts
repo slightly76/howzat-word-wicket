@@ -1,4 +1,4 @@
-import { acceptedGuesses, evaluateGuess, normalise, WORD_LENGTH, BALLS_PER_OVER, type Mark } from './words';
+import { acceptedGuesses, evaluateGuess, normalise, isWordLength, BALLS_PER_OVER, type WordLength, type Mark } from './words';
 
 export const HOWZAT = 'HOWZAT';
 /** A first-ball solve can clear six letters; a sixth-ball solve clears one. */
@@ -18,6 +18,7 @@ export type Delivery = {
 };
 export type Over = {
   answer: string;
+  wordLength: WordLength;
   deliveries: Delivery[];
   exactPositions: boolean[];
   knownCounts: Readonly<Record<string, number>>;
@@ -33,8 +34,8 @@ export type Innings = {
 
 function startOver(answer: string): Over {
   const word = normalise(answer);
-  if (!acceptedGuesses.has(word)) throw new Error('Answer is not in the dictionary');
-  return { answer: word, deliveries: [], exactPositions: Array(WORD_LENGTH).fill(false), knownCounts: {}, solved: false };
+  if (!isWordLength(word.length) || !acceptedGuesses.has(word)) throw new Error('Answer is not in the dictionary');
+  return { answer: word, wordLength: word.length, deliveries: [], exactPositions: Array(word.length).fill(false), knownCounts: {}, solved: false };
 }
 export function startInnings(answer: string): Innings {
   return { score: 0, appeals: 0, completedOvers: 0, over: startOver(answer), status: 'playing' };
@@ -45,24 +46,24 @@ export function nextOver(innings: Innings, answer: string): Innings {
   return { ...innings, over: startOver(answer), status: 'playing' };
 }
 
-/** One valid six-letter guess is one ball in a six-ball over.
+/** One valid guess of the current word length is one ball in a six-ball over.
  * Discoveries persist only within that over. Correct positions can score once;
  * newly established letter multiplicity counts as a discovery, not as a run.
  */
 export function bowl(innings: Innings, input: string): { innings: Innings; delivery?: Delivery; error?: string } {
   if (innings.status !== 'playing') return { innings, error: 'This over is complete.' };
   const word = normalise(input);
-  if (!/^[A-Z]{6}$/.test(word)) return { innings, error: 'Use six letters.' };
+  const { over } = innings;
+  if (word.length !== over.wordLength || !/^[A-Z]+$/.test(word)) return { innings, error: `Use ${over.wordLength} letters.` };
   if (!acceptedGuesses.has(word)) return { innings, error: 'Not in the dictionary.' };
 
-  const { over } = innings;
   const marks = evaluateGuess(word, over.answer);
   const exactPositions = [...over.exactPositions];
   const knownCounts = { ...over.knownCounts };
   const matchedCounts: Record<string, number> = {};
-  const newExactPositions: boolean[] = Array(WORD_LENGTH).fill(false);
+  const newExactPositions: boolean[] = Array(over.wordLength).fill(false);
   let newExact = 0, newLetters = 0;
-  for (let i = 0; i < WORD_LENGTH; i++) {
+  for (let i = 0; i < over.wordLength; i++) {
     if (marks[i] === 'exact' && !exactPositions[i]) {
       exactPositions[i] = true;
       newExactPositions[i] = true;

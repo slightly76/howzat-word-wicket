@@ -1,6 +1,6 @@
 # Howzat: Word Wicket
 
-A six-letter, cricket-themed word puzzle with original pixel art. Mobile first; desktop browser support from the beginning.
+A four-to-six-letter, cricket-themed word puzzle with original pixel art. Mobile first; desktop browser support from the beginning.
 
 ## Run locally
 
@@ -40,10 +40,10 @@ iOS builds require macOS and Xcode; Android can be built on Windows. Only add ea
 - `tests/`: rules and data invariants.
 - [Game design notes](docs/GAME_DESIGN.md).
 
-The base game is an endless innings: each word is an over of at most six valid guesses (balls). New correct positions score one run each (maximum four per guess); a newly discovered misplaced letter avoids an appeal. Solving on balls 1–3 earns six runs; on balls 4–6 it earns four. Solving clears up to 7 minus the ball number HOWZAT letters, capped at the revealed count. An unsolved over advances without revealing the word or applying an extra penalty. No new discoveries adds a HOWZAT letter, and the sixth appeal letter ends the innings. Invalid guesses are free. The old-fashioned scoreboard and shot animations are prototype visuals. No bowler-specific rules, accounts, monetisation, online services, final art or release-reviewed dictionary included.
+The base game is an endless innings: each word is an over of at most six valid guesses (balls). Each over randomly selects short (4 letters), good length (5 letters) or full (6 letters) before picking an unused solution of that length. New correct positions score one run each (maximum four per guess); a newly discovered misplaced letter avoids an appeal. Solving on balls 1–3 earns six runs; on balls 4–6 it earns four. Solving clears up to 7 minus the ball number HOWZAT letters, capped at the revealed count. An unsolved over advances without revealing the word or applying an extra penalty. No new discoveries adds a HOWZAT letter, and the sixth appeal letter ends the innings. Invalid guesses are free. The old-fashioned scoreboard and shot animations are prototype visuals. No bowler-specific rules, accounts, monetisation, online services, final art or release-reviewed dictionary included.
 
 ## Offline dictionary
 
-The accepted list includes English, British, American, Australian and Canadian spellings from SCOWL tiers 10–70 via the pinned build-time `wordlist-english` package. Entries are exactly six lowercase ASCII letters before normalisation; the app bundles uppercase, sorted, deduplicated strings. The answer pool is curated separately and every answer is accepted as a guess. The dictionary does not require an internet connection during play.
+The accepted list includes English, British, American, Australian and Canadian spellings from SCOWL tiers 10–70 via the pinned build-time `wordlist-english` package. Entries are four to six lowercase ASCII letters before normalisation; the app bundles uppercase, sorted, deduplicated strings. The answer pool is curated separately and every answer is accepted as a guess. The dictionary does not require an internet connection during play.
 
 To regenerate guesses after editing solutions or accepted extras, run `npm run dictionary:generate`. The generated data is committed; no dictionary package is loaded at runtime. Full source credits and redistribution notices are included in [public/dictionary-notices.txt](public/dictionary-notices.txt) and shipped with the app. The accepted list may contain archaic, offensive, or uncommon words; the solution pool still needs pre-release review and playtesting.

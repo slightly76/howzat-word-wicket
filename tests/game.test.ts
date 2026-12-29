@@ -12,8 +12,8 @@ describe('word feedback', () => {
     expect(evaluateGuess('BANANA','ANCHOR')).toEqual(['absent','present','present','absent','absent','absent']);
   });
   it('ships a broad, unique, sorted offline guess list and a separate large solution pool', () => {
-    expect(acceptedGuesses.size).toBeGreaterThanOrEqual(10000);
-    expect(solutions.length).toBeGreaterThanOrEqual(1000);
+    expect([...acceptedGuesses].filter(word=>word.length===6).length).toBeGreaterThanOrEqual(10000);
+    expect(solutions.filter(word=>word.length===6).length).toBeGreaterThanOrEqual(1000);
     expect(acceptedList).toEqual([...acceptedGuesses].sort());
     expect([...solutions].sort()).toEqual(solutions);
     expect(acceptedGuesses.has('ABATED')).toBe(true);
@@ -27,10 +27,10 @@ describe('word feedback', () => {
     expect(bowl(startInnings('WICKET'), 'colour').innings.over.deliveries).toHaveLength(1);
     expect(bowl(startInnings('WICKET'), 'center').innings.over.deliveries).toHaveLength(1);
   });
-  it('keeps all solutions in the accepted list and all words six letters', () => {
+  it('keeps all solutions in the accepted list and all words four to six letters', () => {
     expect(new Set(solutions).size).toBe(solutions.length);
     for(const w of solutions) expect(acceptedGuesses.has(w)).toBe(true);
-    for(const w of acceptedGuesses) expect(w).toMatch(/^[A-Z]{6}$/);
+    for(const w of acceptedGuesses) expect(w).toMatch(/^[A-Z]{4,6}$/);
   });
 });
 describe('keyboard letter feedback', () => {

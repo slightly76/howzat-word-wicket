@@ -1,7 +1,7 @@
 Howzat: Word Wicket dictionary notices
 
 Derived and modified from SCOWL (https://wordlist.aspell.net/) via wordlist-english 1.2.1 (https://github.com/jacksonrayhamilton/wordlist-english).
-Modifications: selection of English dialects and tiers 10–70, six-letter lowercase ASCII filtering, uppercase normalisation, deduplication, and a separately curated answer list.
+Modifications: selection of English dialects and tiers 10–70, four-to-six-letter lowercase ASCII filtering, uppercase normalisation, deduplication, and a separately curated answer list.
 
 The collective work is Copyright 2000-2016 by Kevin Atkinson as well
 as any of the copyrights mentioned below:

@@ -1,7 +1,7 @@
 # Howzat: Word Wicket — living design notes
 
 ## Agreed foundations
-- Six-letter English word puzzle.
+- Four-to-six-letter English word puzzle.
 - Cricket/sport-themed original pixel art.
 - Mobile-first iPhone and Android; desktop later.
 - TypeScript, Phaser, Vite, Capacitor.
@@ -10,7 +10,7 @@
 
 ## Core game — agreed 28 December 2026
 
-The player bats an endless innings. Each six-letter target is one six-ball over; each valid six-letter guess is one ball. An over finishes when the word is solved or the sixth ball is played. If the word remains unsolved and the player is not dismissed, they can advance to a new word with their runs and HOWZAT letters intact. Unsolved answers are never revealed. The innings ends only when all six letters of HOWZAT have been revealed.
+The player bats an endless innings. Each four-, five- or six-letter target is one six-ball over; each valid guess of the target length is one ball. An over finishes when the word is solved or the sixth ball is played. If the word remains unsolved and the player is not dismissed, they can advance to a new word with their runs and HOWZAT letters intact. Unsolved answers are never revealed. The innings ends only when all six letters of HOWZAT have been revealed.
 
 | Guess outcome | Runs | HOWZAT |
 | --- | ---: | --- |
@@ -25,15 +25,15 @@ Previously misplaced letters earn a run when moved into a newly correct position
 ## Visual direction
 - Original UK village/county cricket pixel-art wicket and players.
 - Old-fashioned manually operated scoreboard: run total, over number, last runs and six HOWZAT flaps. Rubik is the current trial UI typeface; score digits retain tabular numerals. Changed number plates and HOWZAT letters flip; earned runs fly from the latest result toward the scoreboard (with reduced-motion support). The font is bundled locally for offline play.
-- Six letter columns with positional clues, up to six ball rows, remaining recovery allowance and runs per guess. The mechanical board includes a separate six-plate current-over scorecard: runs, • dot, ! appeal, W dismissal, – unbowled (gold outline for the next ball), and gold plates for word-solving four/six boundaries. It resets for the next over; balls are independent of word length. Newly correct positions have a persistent gold outline on that guess row; previously known correct positions stay plain green. Unmatched letters show a cricket dot-ball mark. Keyboard letters ruled out of the current word are darkened (but remain usable), excluding excess duplicates of a known letter; this resets on each new over.
+- Four to six letter columns with positional clues, up to six ball rows, remaining recovery allowance and runs per guess. The mechanical board includes a separate six-plate current-over scorecard: runs, • dot, ! appeal, W dismissal, – unbowled (gold outline for the next ball), and gold plates for word-solving four/six boundaries. It resets for the next over; balls are independent of word length. Newly correct positions have a persistent gold outline on that guess row; previously known correct positions stay plain green. Unmatched letters show a cricket dot-ball mark. Keyboard letters ruled out of the current word are darkened (but remain usable), excluding excess duplicates of a known letter; this resets on each new over.
 - Animated bowling, batting and umpire calls; possible picture-in-picture fielding and umpire vignettes. The prototype shows a representative shot per submitted word, not six individual delivery animations.
-- Planned bowling lengths: short (4-letter words), good length (5-letter words), full (6-letter words); each still grants up to six balls. This is a proposed next mechanic, not yet implemented. Planned bowlers: fast, swing and spin. Each will change rules in a later iteration; currently all deliveries use the same base rules.
+- Bowling lengths: short (4-letter words), good length (5-letter words), full (6-letter words); each still grants up to six balls. Each over randomly selects among lengths with unused solutions, giving equal probability while all three have unused words, independent of pool size. Planned bowlers: fast, swing and spin. Each will change rules in a later iteration; currently all deliveries use the same base rules.
 
 ## Future options (not committed)
 Daily matches, nets, and different bowlers with rule modifiers. Keep core clue feedback consistent unless a bowler's clearly explained rule deliberately changes it.
 
 ## Dictionary pipeline
-Accepted guesses now use SCOWL tiers 10–70 (English, British, American, Australian and Canadian variants), pinned via wordlist-english 1.2.1. Filter to six ASCII letters, deduplicate and normalise. The curated solution pool favours familiar terms and UK spellings. Every solution is accepted. No network lookup during play. Before release, review the candidate solutions for difficulty, ambiguous meanings and sensitive terms; decide whether any valid guesses should be excluded. Full attribution and licence notices ship in public/dictionary-notices.txt.
+Accepted guesses now use SCOWL tiers 10–70 (English, British, American, Australian and Canadian variants), pinned via wordlist-english 1.2.1. Filter to four to six ASCII letters, deduplicate and normalise. The curated solution pool favours familiar terms and UK spellings. Every solution is accepted. No network lookup during play. Before release, review the candidate solutions for difficulty, ambiguous meanings and sensitive terms; decide whether any valid guesses should be excluded. Full attribution and licence notices ship in public/dictionary-notices.txt.
 
 ## Milestones
 1. Prototype: agreed innings scoring, touch and keyboard controls, old-fashioned scoreboard and provisional stadium animation.

@@ -1,7 +1,7 @@
 {
   "name": "howzat-word-wicket",
   "version": "0.1.0",
-  "description": "A six-letter cricket word puzzle.",
+  "description": "A four-to-six-letter cricket word puzzle.",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "tsc --noEmit && vite build",
