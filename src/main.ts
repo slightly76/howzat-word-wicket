@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
 import { StadiumScene } from './scenes/StadiumScene';
 import { bowl, nextOver, startInnings, HOWZAT, recoveryForBall, type Delivery } from './game/over';
-import { BALLS_PER_OVER, solutions, ruledOutLetters, type Mark } from './game/words';
+import { BALLS_PER_OVER, WORD_LENGTH, solutions, ruledOutLetters, type Mark } from './game/words';
 import { setPlateValue, setAppealPlates, flyRuns, clearRunFlight } from './ui/scoreboard';
+import { ballScorecard, overRuns, renderBallScorecard } from './ui/ballScorecard';
 import './style.css';
 
 const app = document.querySelector<HTMLElement>('#app')!;
@@ -16,11 +17,13 @@ app.innerHTML = `
     <div><span>LAST</span><strong id="last-runs">–</strong></div>
   </div>
   <div class="appeal" id="appeal" aria-label="HOWZAT: no letters revealed"></div>
+  <div class="over-score-head"><span>THIS OVER</span><strong id="over-runs">0 runs</strong></div>
+  <div id="ball-scorecard" role="list" aria-label="Ball-by-ball scorecard"></div>
 </section>
 <div id="stadium" aria-hidden="true"></div>
 <section class="scorecard" aria-label="Current over">
   <div class="scorehead"><h2>WORD OVER</h2><span id="guesses">0 guesses</span></div>
-  <div class="ball-labels" aria-hidden="true"><span></span>${Array.from({length:BALLS_PER_OVER}, (_,i)=>`<span>${i+1}</span>`).join('')}<span>R</span></div>
+  <div class="ball-labels" aria-hidden="true"><span></span>${Array.from({length:WORD_LENGTH}, (_,i)=>`<span>${i+1}</span>`).join('')}<span>R</span></div>
   <div id="deliveries" role="list" aria-label="Guess history" tabindex="0"></div>
   <div class="legend"><span><b class="exact new-exact">✓</b> New right spot</span><span><b class="exact">✓</b> Known right spot</span><span><b class="present">↔</b> Wrong spot</span><span><b class="absent">•</b> No match</span></div>
   <p id="message" role="status" aria-live="polite"></p>
@@ -28,7 +31,7 @@ app.innerHTML = `
 <div id="entry" aria-label="Current guess"></div>
 <div id="keyboard" aria-label="On-screen keyboard"></div>
 <button id="continue" type="button" hidden></button>
-<details class="rules"><summary>How to play</summary><p>Each word is a six-ball over: one valid guess per ball. Discover a new letter to avoid an appeal; a new correct position scores one run, up to four. Solve on balls 1–3 for six runs, or balls 4–6 for four. Solving removes up to six HOWZAT letters on ball one, five on ball two, and so on down to one on ball six. An unsolved over ends after its sixth ball without revealing the answer. A valid guess with no new discoveries adds one HOWZAT letter. Complete HOWZAT and you're out. Invalid words do not count.</p></details>
+<details class="rules"><summary>How to play</summary><p>Each word is a six-ball over: one valid guess per ball. Discover a new letter to avoid an appeal; a new correct position scores one run, up to four. Solve on balls 1–3 for six runs, or balls 4–6 for four. Solving removes up to six HOWZAT letters on ball one, five on ball two, and so on down to one on ball six. An unsolved over ends after its sixth ball without revealing the answer. A valid guess with no new discoveries adds one HOWZAT letter. Complete HOWZAT and you're out. The ball-by-ball scorecard shows runs, • for a dot ball, ! for an appeal and W for dismissal. Invalid words do not count.</p></details>
 <footer>Development build · <a href="./dictionary-notices.txt" target="_blank" rel="noopener">Dictionary credits</a></footer>`;
 
 const stadium = new StadiumScene();
@@ -73,6 +76,10 @@ function render(message = feedback) {
   el('guesses').textContent=`${over.deliveries.length}/${BALLS_PER_OVER} balls${innings.status==='playing'?' · Recover up to '+recoveryForBall(over.deliveries.length+1):''}`;
   if(renderedDeliveries!==over.deliveries){
     renderedDeliveries=over.deliveries;
+    const balls=ballScorecard(over.deliveries,innings.status);
+    renderBallScorecard(el('ball-scorecard'),balls);
+    const runs=overRuns(over.deliveries);
+    el('over-runs').textContent=`${runs} run${runs===1?'':'s'}`;
     const ruledOut=ruledOutLetters(over.deliveries);
     for(const button of el('keyboard').querySelectorAll<HTMLButtonElement>('button[data-letter]')){
       const letter=button.dataset.letter!;
@@ -86,7 +93,7 @@ function render(message = feedback) {
       const row=document.createElement('div');
       row.className='delivery';row.setAttribute('role','listitem');
       const label=document.createElement('span');label.className='ballnum';label.textContent=d?String(i+1):'–';row.append(label);
-      for(let j=0;j<BALLS_PER_OVER;j++){
+      for(let j=0;j<WORD_LENGTH;j++){
         const cell=document.createElement('span');cell.className='letter'+(d?' '+d.marks[j]:' empty');
         cell.textContent=d?d.word[j]:'·';
         if(d){
@@ -97,13 +104,13 @@ function render(message = feedback) {
         }
         row.append(cell);
       }
-      const result=document.createElement('span');result.className='row-result'+(d?.outcome==='appeal'?' row-appeal':'');result.textContent=d?(d.outcome==='appeal'?'!':String(d.runs)):'–';
-      result.setAttribute('aria-label',d?(d.outcome==='appeal'?'Appeal':`${d.runs} runs`):'No result yet');row.append(result);
+      const result=document.createElement('span');result.className='row-result'+(d?.outcome==='appeal'?' row-appeal':'');result.textContent=d?balls[i].symbol:'–';
+      result.setAttribute('aria-label',d?balls[i].description:'No result yet');row.append(result);
       el('deliveries').append(row);
     });
     el('deliveries').scrollTop=el('deliveries').scrollHeight;
   }
-  el('entry').replaceChildren(...Array.from({length:BALLS_PER_OVER},(_,i)=>{
+  el('entry').replaceChildren(...Array.from({length:WORD_LENGTH},(_,i)=>{
     const tile=document.createElement('span');tile.textContent=input[i]??'·';return tile;
   }));
   el('entry').setAttribute('aria-label',`Current guess: ${input || 'empty'}`);
@@ -127,7 +134,7 @@ function key(value:string){
     if(last && resultCell)flyRuns(resultCell,el('score'),last.runs,last.outcome==='four'||last.outcome==='six');
     return;
   }else if(value==='Backspace')input=input.slice(0,-1);
-  else if(/^[A-Z]$/.test(value)&&input.length<6)input+=value;
+  else if(/^[A-Z]$/.test(value)&&input.length<WORD_LENGTH)input+=value;
   render();
 }
 for(const letters of ['QWERTYUIOP','ASDFGHJKL','ZXCVBNM']){

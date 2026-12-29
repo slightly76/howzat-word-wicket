@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest';
+import { ballScorecard, overRuns } from '../src/ui/ballScorecard';
+import { bowl, nextOver, startInnings } from '../src/game/over';
+
+describe('ball-by-ball scoreboard', () => {
+  it('starts with six unbowled plates and one highlighted next ball', () => {
+    const innings = startInnings('WICKET');
+    const plates = ballScorecard(innings.over.deliveries, innings.status);
+    expect(plates.map(p => p.ball)).toEqual([1,2,3,4,5,6]);
+    expect(plates.map(p => p.symbol)).toEqual(['–','–','–','–','–','–']);
+    expect(plates.map(p => p.kind)).toEqual(['next','pending','pending','pending','pending','pending']);
+  });
+  it('distinguishes an ordinary dot, appeal, runs, and a solved-word boundary', () => {
+    let innings = startInnings('WICKET');
+    for (const guess of ['TOWERS','BANANA','TICKET','WICKET']) innings = bowl(innings,guess).innings;
+    const plates = ballScorecard(innings.over.deliveries, innings.status);
+    expect(plates.map(p => p.symbol)).toEqual(['•','!','4','4','–','–']);
+    expect(plates.map(p => p.kind)).toEqual(['dot','appeal','runs','boundary','unbowled','unbowled']);
+    expect(overRuns(innings.over.deliveries)).toBe(8);
+  });
+  it('shows a six on an early solve and marks unused balls as unbowled', () => {
+    const innings = bowl(startInnings('WICKET'),'WICKET').innings;
+    const plates = ballScorecard(innings.over.deliveries, innings.status);
+    expect(plates.map(p => p.symbol)).toEqual(['6','–','–','–','–','–']);
+    expect(plates[0].kind).toBe('boundary');
+    expect(plates.slice(1).every(p => p.kind==='unbowled')).toBe(true);
+    const next = nextOver(innings,'LETTER');
+    expect(overRuns(next.over.deliveries)).toBe(0);
+    expect(ballScorecard(next.over.deliveries,next.status)[0].kind).toBe('next');
+    expect(next.score).toBe(6);
+  });
+  it('shows W only when dismissed, including if the innings ends before ball six', () => {
+    const innings = bowl({...startInnings('WICKET'), appeals:5},'BANANA').innings;
+    const plates = ballScorecard(innings.over.deliveries,innings.status);
+    expect(plates.map(p => p.symbol)).toEqual(['W','–','–','–','–','–']);
+    expect(plates[0].kind).toBe('wicket');
+    let full = startInnings('WICKET');
+    for(let i=0;i<6;i++)full=bowl(full,'BANANA').innings;
+    expect(ballScorecard(full.over.deliveries,full.status).map(p=>p.symbol)).toEqual(['!','!','!','!','!','W']);
+  });
+  it('keeps all six completed balls on an unsolved over, without implying dismissal', () => {
+    let innings = bowl(startInnings('WICKET'),'TICKET').innings;
+    for(let i=0;i<5;i++)innings=bowl(innings,'BANANA').innings;
+    expect(innings.status).toBe('between-overs');
+    expect(ballScorecard(innings.over.deliveries,innings.status).map(p=>p.symbol)).toEqual(['4','!','!','!','!','!']);
+    expect(overRuns(innings.over.deliveries)).toBe(4);
+  });
+  it('does not count invalid guesses as balls', () => {
+    const innings = bowl(startInnings('WICKET'),'ZZZZZZ').innings;
+    expect(ballScorecard(innings.over.deliveries,innings.status)[0].kind).toBe('next');
+  });
+});
