@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { StadiumScene } from './scenes/StadiumScene';
 import { bowl, nextOver, nextWord, currentWordDeliveries, startInnings, HOWZAT, recoveryForBall, type Delivery, type Over } from './game/over';
-import { BALLS_PER_OVER, bowlingLengthLabel, pickSolution, pickSolutionOfLength, ruledOutLetters, type Mark } from './game/words';
+import { BALLS_PER_OVER, bowlingLengthLabel, pickBowlingLength, pickSolutionOfLength, ruledOutLetters, type Mark } from './game/words';
 import { setPlateValue, setAppealPlates, flyRuns, clearRunFlight } from './ui/scoreboard';
 import { ballScorecard, overRuns, renderBallScorecard } from './ui/ballScorecard';
 import { guessHistoryRows } from './ui/guessHistory';
@@ -40,8 +40,9 @@ app.innerHTML = `
 <button id="continue" type="button" hidden></button>
 </div>
 <div id="utility">
-<details class="rules"><summary>How to play</summary><p>Each over is short (4 letters), good length (5 letters), or full (6 letters). Every over lasts six balls unless dismissed: one valid guess per ball. Solve early and a new word of the same length appears immediately; the ball count, score and HOWZAT letters carry over. Previous guesses remain on the scorecard until the next over; active letter clues reset for each new word. Discover a new letter to avoid an appeal; a new correct position scores one run, up to four. Solve on actual over balls 1–3 for six runs or balls 4–5 for four. On ball six, solving scores only newly correct positions (up to four), with no appeal. Solving on balls 1–6 removes up to 6, 4, 3, 2, 1 or 0 HOWZAT letters respectively. On the sixth ball the over ends, without revealing any unsolved answer. An incorrect valid guess with no new discoveries adds one HOWZAT letter. Complete HOWZAT and you're out. The ball-by-ball scorecard shows runs, • for a dot ball, ! for an appeal and W for dismissal. Invalid words do not count.</p></details>
-<footer>Development build · <a href="./dictionary-notices.txt" target="_blank" rel="noopener">Dictionary credits</a></footer>
+<details class="rules"><summary>How to play</summary><p>Each over is short (4 letters), good length (5 letters), or full (6 letters). Every over lasts six balls unless dismissed: one valid guess per ball. Solve early and a new word of the same length appears immediately; the ball count, score and HOWZAT letters carry over. Previous guesses remain on the scorecard until the next over; active letter clues reset for each new word. Discover a new letter to avoid an appeal; a new correct position scores one run, up to four. Solve on actual over balls 1–3 for six runs or balls 4–5 for four. On ball six, solving scores only newly correct positions (up to four), with no appeal. Solving on balls 1–6 removes up to 6, 4, 3, 2, 1 or 0 HOWZAT letters respectively. On the sixth ball the over ends. An unsolved word and all its clues return the next time that length is bowled; use Earlier clues to revisit its prior guesses. Previously scored positions cannot earn runs again. An incorrect valid guess with no new discoveries adds one HOWZAT letter. Complete HOWZAT and you're out. The ball-by-ball scorecard shows runs, • for a dot ball, ! for an appeal and W for dismissal. Invalid words do not count.</p></details>
+<details id="prior-clues" hidden><summary>Earlier clues</summary><div id="prior-panel" role="region" aria-label="Earlier guesses for this word"></div></details>
+<footer><a href="./dictionary-notices.txt" target="_blank" rel="noopener">Dictionary credits</a></footer>
 </div></div>`;
 
 const stadium = new StadiumScene();
@@ -49,7 +50,7 @@ new Phaser.Game({ type:Phaser.CANVAS, parent:'stadium-canvas', width:320, height
   scale:{ mode:Phaser.Scale.FIT, autoCenter:Phaser.Scale.CENTER_BOTH }, scene:stadium,
   banner:false, audio:{noAudio:true} });
 const played = new Set<string>();
-let innings = startInnings(pickSolution(played));
+let innings = startInnings(pickSolutionOfLength(pickBowlingLength(),played));
 let input = '';
 let last: Delivery | undefined;
 let feedback = `Find a ${innings.over.wordLength}-letter word to start your innings.`;
@@ -77,7 +78,7 @@ function describe(d: Delivery):string {
   }
   if(innings.status==='between-overs'){
     const result=d.outcome==='appeal'?'One HOWZAT letter added.':d.runs>0?`${d.runs} run${d.runs===1?'':'s'}.`:'Dot ball.';
-    return `${result} Over complete — next over awaits.`;
+    return `${result} Over complete. Your unfinished word will return at this length.`;
   }
   if(d.outcome==='appeal')return 'HOWZAT! No new discoveries. One appeal letter added.';
   if(d.outcome==='dot')return 'Dot ball. New letter discovered — no appeal.';
@@ -97,7 +98,27 @@ function render(message = feedback) {
   el('word-number').textContent=`THIS OVER · WORD ${over.wordNumber}`;
   if(renderedOver!==over){
     renderedOver=over;
-    el('letter-labels').innerHTML=`<span></span>${Array.from({length:over.wordLength}, (_,i)=>`<span>${i+1}</span>`).join('')}<span>R</span>`;
+    const earlier=over.priorDeliveries;
+    // Only show letters established by actual previous guesses; never the hidden answer.
+    const earlierExact=Array.from({length:over.wordLength},(_,i)=>earlier.find(d=>d.marks[i]==='exact')?.word[i]);
+    el('letter-labels').innerHTML=`<span></span>${earlierExact.map((letter,i)=>letter?`<span class="carry-exact">${letter}</span>`:`<span>${i+1}</span>`).join('')}<span>R</span>`;
+    const prior=el('prior-clues') as HTMLDetailsElement;
+    prior.hidden=earlier.length===0;
+    if(!earlier.length)prior.open=false;
+    const panel=el('prior-panel');
+    panel.replaceChildren();
+    if(earlier.length){
+      const title=document.createElement('strong');title.textContent='Earlier guesses · same word';panel.append(title);
+      earlier.forEach((d,i)=>{
+        const row=document.createElement('div');row.className='prior-row';
+        const number=document.createElement('span');number.textContent=String(i+1);row.append(number);
+        d.marks.forEach((mark,j)=>{
+          const cell=document.createElement('span');cell.className='letter '+mark;
+          cell.textContent=d.word[j];cell.setAttribute('aria-label',d.word[j]+': '+mark);row.append(cell);
+        });
+        panel.append(row);
+      });
+    }
     const balls=ballScorecard(over.deliveries,innings.status);
     renderBallScorecard(el('ball-scorecard'),balls);
     const runs=overRuns(over.deliveries);
@@ -188,7 +209,7 @@ function key(value:string){
     if(last){
       const delivery=last;
       const animateRuns=()=>{if(resultCell)flyRuns(resultCell,el('score'),delivery.runs,delivery.outcome==='four'||delivery.outcome==='six');};
-      if(stadium.playShot(delivery.outcome,innings.status==='out')){
+      if(stadium.playShot(delivery,innings.status==='out')){
         clearRunFlight();
         shotOverlay.show(shotPresentation(delivery,innings.status==='out'),animateRuns);
       }else animateRuns();
@@ -215,10 +236,16 @@ for(const [label,value] of [['Delete','Backspace'],['Play shot','Enter']]){
 }
 el('keyboard').append(actions);
 function proceed(){
-  if(innings.status==='between-overs'){innings=nextOver(innings,pickSolution(played,Math.random,innings.over.answer));feedback=`New over. Find a ${innings.over.wordLength}-letter word.`;}
-  else if(innings.status==='out'){played.clear();innings=startInnings(pickSolution(played));last=undefined;feedback=`Find a ${innings.over.wordLength}-letter word to start your innings.`;}
+  if(innings.status==='between-overs'){
+    const length=pickBowlingLength(),previous=innings.over.answer;
+    innings=nextOver(innings,length,l=>pickSolutionOfLength(l,played,Math.random,previous));
+    feedback=innings.over.priorDeliveries.length
+      ? `Back to your unfinished ${length}-letter word. Earlier clues are available.`
+      : `New over. Find a ${length}-letter word.`;
+  }
+  else if(innings.status==='out'){played.clear();innings=startInnings(pickSolutionOfLength(pickBowlingLength(),played));last=undefined;feedback=`Find a ${innings.over.wordLength}-letter word to start your innings.`;}
   else return;
-  shotOverlay.cancel();clearRunFlight();clearGuessError();input='';render();
+  (el('prior-clues') as HTMLDetailsElement).open=false;shotOverlay.cancel();clearRunFlight();clearGuessError();input='';render();
 }
 window.addEventListener('keydown', e=>{
   if(e.ctrlKey||e.metaKey||e.altKey)return;

@@ -5,6 +5,8 @@ export type WordLength = typeof WORD_LENGTHS[number];
 export const isWordLength = (length: number): length is WordLength => WORD_LENGTHS.some(value => value === length);
 export const bowlingLengthLabel = (length: WordLength) => ({4:'Short',5:'Good length',6:'Full'})[length];
 export const BALLS_PER_OVER = 6;
+export const pickBowlingLength = (random = Math.random): WordLength =>
+  WORD_LENGTHS[Math.floor(random() * WORD_LENGTHS.length)];
 export const solutions: readonly string[] = solutionList;
 export const acceptedGuesses: ReadonlySet<string> = new Set(acceptedList);
 const pools = WORD_LENGTHS.map(length => solutions.filter(word => word.length === length));

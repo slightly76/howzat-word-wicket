@@ -51,11 +51,11 @@ describe('bowling lengths', () => {
   it('switches length between overs without resetting the innings', () => {
     let match = bowl(startInnings('WICKET'),'TICKET').innings;
     for(let i=0;i<5;i++) match = bowl(match,'BANANA').innings;
-    const short = nextOver(match,'BOWL');
+    const short = nextOver(match,4,()=>'BOWL');
     expect(short).toMatchObject({score:4,appeals:5,completedOvers:1,status:'playing',over:{wordLength:4,deliveries:[],exactPositions:[false,false,false,false]}});
     let continued = nextWord(bowl(short,'BOWL').innings,'CATS');
     for(let i=0;i<5;i++) continued=bowl(continued,'BOWL').innings;
-    const good = nextOver(continued,'BOWLS');
+    const good = nextOver(continued,5,()=>'BOWLS');
     expect(good).toMatchObject({score:10,appeals:5,completedOvers:2,over:{wordLength:5,exactPositions:Array(5).fill(false),wordNumber:1,wordStart:0}});
   });
   it('picks unused replacements of the same length and recycles only that length if exhausted', () => {

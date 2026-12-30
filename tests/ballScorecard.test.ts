@@ -28,7 +28,7 @@ describe('ball-by-ball scoreboard', () => {
     for(let i=0;i<5;i++) match=bowl(match,'BANANA').innings;
     expect(match.status).toBe('between-overs');
     expect(overRuns(match.over.deliveries)).toBe(6);
-    const next = nextOver(match,'BOWL');
+    const next = nextOver(match,4,()=>'BOWL');
     expect(overRuns(next.over.deliveries)).toBe(0);
     expect(ballScorecard(next.over.deliveries,next.status)[0].kind).toBe('next');
     expect(next.score).toBe(6);

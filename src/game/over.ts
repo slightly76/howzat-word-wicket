@@ -21,6 +21,8 @@ export type Over = {
   answer: string;
   wordLength: WordLength;
   deliveries: Delivery[];
+  /** Earlier overs of this unfinished word; never counted as balls this over. */
+  priorDeliveries: readonly Delivery[];
   /** Index of the first delivery to the current word within the over. */
   wordStart: number;
   wordNumber: number;
@@ -28,10 +30,17 @@ export type Over = {
   knownCounts: Readonly<Record<string, number>>;
   solved: boolean;
 };
+export type SavedWord = {
+  answer: string;
+  exactPositions: boolean[];
+  knownCounts: Readonly<Record<string, number>>;
+  deliveries: readonly Delivery[];
+};
 export type Innings = {
   score: number;
   appeals: number;
   completedOvers: number;
+  pendingWords: Partial<Record<WordLength, SavedWord>>;
   over: Over;
   status: 'playing' | 'between-words' | 'between-overs' | 'out';
 };
@@ -39,20 +48,29 @@ export type Innings = {
 function startOver(answer: string): Over {
   const word = normalise(answer);
   if (!isWordLength(word.length) || !acceptedGuesses.has(word)) throw new Error('Answer is not in the dictionary');
-  return { answer: word, wordLength: word.length, deliveries: [], wordStart: 0, wordNumber: 1, exactPositions: Array(word.length).fill(false), knownCounts: {}, solved: false };
+  return { answer: word, wordLength: word.length, deliveries: [], priorDeliveries: [], wordStart: 0, wordNumber: 1, exactPositions: Array(word.length).fill(false), knownCounts: {}, solved: false };
 }
 export function startInnings(answer: string): Innings {
-  return { score: 0, appeals: 0, completedOvers: 0, over: startOver(answer), status: 'playing' };
+  return { score: 0, appeals: 0, completedOvers: 0, pendingWords: {}, over: startOver(answer), status: 'playing' };
 }
 
-export function nextOver(innings: Innings, answer: string): Innings {
+/** Resume the unfinished word of the selected length, or lazily draw a fresh one. */
+export function nextOver(innings: Innings, length: WordLength, pickAnswer: (length: WordLength) => string): Innings {
   if (innings.status !== 'between-overs') throw new Error('Finish the current over first');
-  return { ...innings, over: startOver(answer), status: 'playing' };
+  const saved = innings.pendingWords[length];
+  const fresh = startOver(saved?.answer ?? pickAnswer(length));
+  if (fresh.wordLength !== length) throw new Error('Answer does not match bowling length');
+  const pendingWords = {...innings.pendingWords};
+  delete pendingWords[length];
+  const over = saved ? {
+    ...fresh, exactPositions: [...saved.exactPositions], knownCounts: {...saved.knownCounts}, priorDeliveries: saved.deliveries,
+  } : fresh;
+  return { ...innings, pendingWords, over, status: 'playing' };
 }
 
 /** Only the current word's clues affect the active keyboard and discoveries. */
 export function currentWordDeliveries(over: Over): readonly Delivery[] {
-  return over.deliveries.slice(over.wordStart);
+  return [...over.priorDeliveries, ...over.deliveries.slice(over.wordStart)];
 }
 
 export function nextWord(innings: Innings, answer: string): Innings {
@@ -127,11 +145,18 @@ export function bowl(innings: Innings, input: string): { innings: Innings; deliv
   const delivery: Delivery = { word, marks, newExact, newExactPositions, newLetters, runs, appealDelta, outcome };
   const overComplete = ball === BALLS_PER_OVER;
   const status = appeals === HOWZAT.length ? 'out' : overComplete ? 'between-overs' : solved ? 'between-words' : 'playing';
+  const updatedOver = { ...over, deliveries: [...over.deliveries, delivery], exactPositions, knownCounts, solved };
+  const pendingWords = {...innings.pendingWords};
+  if (status === 'between-overs' && !solved) {
+    pendingWords[over.wordLength] = {answer:over.answer, exactPositions, knownCounts, deliveries:currentWordDeliveries(updatedOver)};
+  }
+  // A dismissed innings cannot resume its unfinished words.
   return {
     innings: {
+      pendingWords: status === 'out' ? {} : pendingWords,
       score: innings.score + runs, appeals,
       completedOvers: innings.completedOvers + (status === 'between-overs' ? 1 : 0),
-      over: { ...over, deliveries: [...over.deliveries, delivery], exactPositions, knownCounts, solved },
+      over: updatedOver,
       status,
     },
     delivery,

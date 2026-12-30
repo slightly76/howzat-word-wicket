@@ -33,7 +33,7 @@ describe('persistent over guess history', () => {
     expect(rows.map(r=>r.ball)).toEqual([1,2,3,4,5,6]);
     expect(rows.map(r=>r.wordNumber)).toEqual([1,2,3,4,5,6]);
     expect(rows.map(r=>r.startsWord)).toEqual([false,true,true,true,true,true]);
-    const next=nextOver(match,'LETTER');
+    const next=nextOver(match,6,()=>'LETTER');
     expect(guessHistoryRows(next.over,next.status).map(r=>r.kind)).toEqual(['empty','pending','pending','pending','pending','pending']);
   });
   it('never shows a hidden answer or extra prompt on dismissal or a missed final ball', () => {

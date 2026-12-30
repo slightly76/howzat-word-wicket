@@ -159,10 +159,11 @@ describe('innings scoring', () => {
     expect(finished.over).toMatchObject({ solved:false });
     expect(finished.over.deliveries).toHaveLength(6);
     expect(bowl(finished,'WICKET').innings).toBe(finished);
-    const continued = nextOver(finished,'LETTER');
+    const continued = nextOver(finished,6,()=>'LETTER');
     expect(continued).toMatchObject({ score:4, appeals:5, completedOvers:1, status:'playing' });
     expect(continued.over.deliveries).toHaveLength(0);
-    const solved = bowl(continued,'LETTER');
+    expect(continued.over.answer).toBe('WICKET');
+    const solved = bowl(continued,'WICKET');
     expect(solved.innings).toMatchObject({ score:10, appeals:0, completedOvers:1, status:'between-words' });
     expect(solved.delivery?.appealDelta).toBe(-5);
   });
@@ -179,7 +180,7 @@ describe('innings scoring', () => {
     expect(match).toMatchObject({ score:0, appeals:HOWZAT.length, status:'out' });
     expect(match.over.deliveries).toHaveLength(6);
     expect(bowl(match,'WICKET').innings).toBe(match);
-    expect(() => nextOver(match,'LETTER')).toThrow();
+    expect(() => nextOver(match,6,()=>'LETTER')).toThrow();
     const early = bowl({ ...startInnings('WICKET'), appeals: 5 },'BANANA').innings;
     expect(early.status).toBe('out');
     expect(early.over.deliveries).toHaveLength(1);

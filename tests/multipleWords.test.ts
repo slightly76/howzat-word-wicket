@@ -24,7 +24,7 @@ describe('multiple words per six-ball over', () => {
     expect(ballScorecard(match.over.deliveries,match.status).map(p=>p.symbol)).toEqual(['6','6','6','4','4','4']);
     expect(ballScorecard(match.over.deliveries,match.status)[5].kind).toBe('runs');
     expect(()=>nextWord(match,'WALK')).toThrow();
-    const fresh=nextOver(match,'WICKET');
+    const fresh=nextOver(match,6,()=>'WICKET');
     expect(fresh.over).toMatchObject({wordLength:6,wordNumber:1,wordStart:0,deliveries:[]});
     expect(fresh.score).toBe(30);
   });
@@ -35,7 +35,7 @@ describe('multiple words per six-ball over', () => {
     match=bowl(match,'WICKET').innings;
     expect(ruledOutLetters(currentWordDeliveries(match.over))).toEqual(new Set(['B','A','N']));
     expect(match.status).toBe('between-words');
-    expect(()=>nextOver(match,'LETTER')).toThrow();
+    expect(()=>nextOver(match,6,()=>'LETTER')).toThrow();
     expect(()=>nextWord(match,'BOWL')).toThrow();
     expect(()=>nextWord(match,'WICKET')).toThrow();
     expect(bowl(match,'LETTER').innings).toBe(match);
@@ -75,6 +75,6 @@ describe('multiple words per six-ball over', () => {
     expect(out).toMatchObject({status:'out',score:6,appeals:6,completedOvers:0});
     expect(ballScorecard(out.over.deliveries,out.status).map(p=>p.symbol)).toEqual(['6','W','–','–','–','–']);
     expect(()=>nextWord(out,'GAME')).toThrow();
-    expect(()=>nextOver(out,'GAME')).toThrow();
+    expect(()=>nextOver(out,4,()=>'GAME')).toThrow();
   });
 });
