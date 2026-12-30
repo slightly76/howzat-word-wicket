@@ -56,8 +56,11 @@ describe('keyboard letter feedback', () => {
 describe('innings scoring', () => {
   it('invalid words never count towards guesses, score or appeals', () => {
     const initial = startInnings('WICKET');
-    expect(bowl(initial, 'abc').innings).toBe(initial);
-    expect(bowl(initial, 'zzzzzz').innings).toBe(initial);
+    expect(bowl(initial, 'abc')).toEqual({innings:initial,error:'Use 6 letters.'});
+    const invalid=bowl(initial, 'zzzzzz');
+    expect(invalid).toEqual({innings:initial,error:'Not in the dictionary.'});
+    expect(bowl(invalid.innings,'ZZZZZZ').innings).toBe(initial);
+    expect(bowl(invalid.innings,'WICKET').delivery).toMatchObject({outcome:'six',runs:6});
     expect(initial.over.deliveries).toHaveLength(0);
   });
   it('scores new positions only; moving a misplaced letter into its correct position earns a run', () => {

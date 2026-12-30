@@ -74,3 +74,15 @@
 .delivery-completed .row-appeal{color:#d8a695}
 .delivery-solved .letter{border:2px solid #f2c965}
 .delivery-solved .ballnum,.delivery-solved .row-result{color:#ffe198;font-weight:800}
+
+/* Invalid guesses leave the typed letters in place and never consume a ball. */
+#entry.entry-rejected{animation:entry-reject 260ms ease-in-out}
+#entry.entry-rejected span{border-color:#eb987d;box-shadow:inset 0 0 0 1px #b56755;background:#482e2a}
+@keyframes entry-reject{
+  0%,100%{transform:translateX(0)}
+  16%,50%,83%{transform:translateX(-5px)}
+  33%,66%{transform:translateX(5px)}
+}
+@media(prefers-reduced-motion:reduce){
+  #entry.entry-rejected{animation:none}
+}

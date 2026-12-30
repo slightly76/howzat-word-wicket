@@ -129,11 +129,26 @@ function render(message = feedback) {
   button.hidden=playing;
   button.textContent=innings.status==='out'?'New innings':'Next over';
 }
+function clearGuessError(){
+  const entry=el('entry');
+  entry.classList.remove('entry-rejected');
+  entry.removeAttribute('aria-invalid');
+}
+function rejectGuess(message:string){
+  render(message);
+  const entry=el('entry');
+  // Restart the animation even if the same invalid word is submitted again.
+  entry.classList.remove('entry-rejected');
+  void entry.offsetWidth;
+  entry.classList.add('entry-rejected');
+  entry.setAttribute('aria-invalid','true');
+}
 function key(value:string){
   if(innings.status!=='playing')return;
   if(value==='Enter'){
     const result=bowl(innings,input);
-    if(result.error){render(result.error);return;}
+    if(result.error){rejectGuess(result.error);return;}
+    clearGuessError();
     innings=result.innings;last=result.delivery;input='';
     if(last){feedback=describe(last);stadium.playShot(last.outcome,innings.status==='out');}
     const replacement=innings.status==='between-words';
@@ -146,8 +161,12 @@ function key(value:string){
     const resultCell=el('deliveries').querySelector<HTMLElement>(`.delivery:nth-child(${innings.over.deliveries.length}) .row-result`);
     if(last && resultCell)flyRuns(resultCell,el('score'),last.runs,last.outcome==='four'||last.outcome==='six');
     return;
-  }else if(value==='Backspace')input=input.slice(0,-1);
-  else if(/^[A-Z]$/.test(value)&&input.length<innings.over.wordLength)input+=value;
+  }else if(value==='Backspace'){
+    if(!input.length)return;
+    input=input.slice(0,-1);
+  }else if(/^[A-Z]$/.test(value)&&input.length<innings.over.wordLength)input+=value;
+  else return;
+  clearGuessError();
   render();
 }
 for(const letters of ['QWERTYUIOP','ASDFGHJKL','ZXCVBNM']){
@@ -166,7 +185,7 @@ function proceed(){
   if(innings.status==='between-overs'){innings=nextOver(innings,pickSolution(played,Math.random,innings.over.answer));feedback=`New over. Find a ${innings.over.wordLength}-letter word.`;}
   else if(innings.status==='out'){played.clear();innings=startInnings(pickSolution(played));last=undefined;feedback=`Find a ${innings.over.wordLength}-letter word to start your innings.`;}
   else return;
-  clearRunFlight();input='';render();
+  clearRunFlight();clearGuessError();input='';render();
 }
 window.addEventListener('keydown', e=>{
   if(e.ctrlKey||e.metaKey||e.altKey)return;
