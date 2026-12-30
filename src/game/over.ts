@@ -1,3 +1,4 @@
+import { MATCH_FORMATS, startAttack, advanceAttack, bowlerForOver, attackEnd, type BowlingAttack, type MatchMode } from './match';
 import { swingBonus, type BowlingStyle } from './bowling';
 import { acceptedGuesses, evaluateGuess, normalise, isWordLength, BALLS_PER_OVER, type WordLength, type Mark } from './words';
 
@@ -44,12 +45,14 @@ export type SavedWord = {
   deliveries: readonly Delivery[];
 };
 export type Innings = {
+  mode: MatchMode;
+  attack?: BowlingAttack;
   score: number;
   appeals: number;
   completedOvers: number;
   pendingWords: Partial<Record<WordLength, SavedWord>>;
   over: Over;
-  status: 'playing' | 'between-words' | 'between-overs' | 'out';
+  status: 'playing' | 'between-words' | 'between-overs' | 'out' | 'complete';
 };
 
 function startOver(answer: string, bowlingStyle: BowlingStyle = 'medium'): Over {
@@ -57,22 +60,38 @@ function startOver(answer: string, bowlingStyle: BowlingStyle = 'medium'): Over 
   if (!isWordLength(word.length) || !acceptedGuesses.has(word)) throw new Error('Answer is not in the dictionary');
   return { answer: word, bowlingStyle, spinDotStreak: 0, wordLength: word.length, deliveries: [], priorDeliveries: [], wordStart: 0, wordNumber: 1, exactPositions: Array(word.length).fill(false), knownCounts: {}, solved: false };
 }
-export function startInnings(answer: string, bowlingStyle: BowlingStyle = 'medium'): Innings {
-  return { score: 0, appeals: 0, completedOvers: 0, pendingWords: {}, over: startOver(answer,bowlingStyle), status: 'playing' };
+export function startInnings(answer: string, bowlingStyle: BowlingStyle = 'medium', mode:MatchMode='test'): Innings {
+  return { mode, score: 0, appeals: 0, completedOvers: 0, pendingWords: {}, over: startOver(answer,bowlingStyle), status: 'playing' };
+}
+
+/** A match, unlike an isolated rules-engine innings, has a bowling partnership. */
+export function startMatch(answer:string,mode:MatchMode,random:()=>number=Math.random,opening:BowlingStyle='medium'):Innings {
+  const attack=startAttack(mode,random,opening);
+  return {...startInnings(answer,attack.pair[0],mode),attack};
+}
+
+export function nextBowler(innings:Innings):{style:BowlingStyle;change:boolean}|undefined {
+  if(!innings.attack || innings.status==='out' || innings.status==='complete')return;
+  const next=innings.completedOvers+(innings.status==='between-overs'?0:1);
+  const limit=MATCH_FORMATS[innings.mode].maxOvers;
+  if(limit!==null&&next>=limit)return;
+  return {style:bowlerForOver(innings.attack,next),change:next===attackEnd(innings.attack)};
 }
 
 /** Resume the unfinished word of the selected length, or lazily draw a fresh one. */
-export function nextOver(innings: Innings, length: WordLength, pickAnswer: (length: WordLength) => string, bowlingStyle: BowlingStyle = 'medium'): Innings {
+export function nextOver(innings: Innings, length: WordLength, pickAnswer: (length: WordLength) => string, bowlingStyle: BowlingStyle = 'medium', random:()=>number=Math.random): Innings {
   if (innings.status !== 'between-overs') throw new Error('Finish the current over first');
+  const attack=innings.attack?advanceAttack(innings.attack,innings.completedOvers,innings.mode,random):undefined;
+  const style=attack?bowlerForOver(attack,innings.completedOvers):bowlingStyle;
   const saved = innings.pendingWords[length];
-  const fresh = startOver(saved?.answer ?? pickAnswer(length),bowlingStyle);
+  const fresh = startOver(saved?.answer ?? pickAnswer(length),style);
   if (fresh.wordLength !== length) throw new Error('Answer does not match bowling length');
   const pendingWords = {...innings.pendingWords};
   delete pendingWords[length];
   const over = saved ? {
     ...fresh, exactPositions: [...saved.exactPositions], knownCounts: {...saved.knownCounts}, priorDeliveries: saved.deliveries,
   } : fresh;
-  return { ...innings, pendingWords, over, status: 'playing' };
+  return { ...innings, ...(attack?{attack}:{}), pendingWords, over, status: 'playing' };
 }
 
 /** Only the current word's clues affect the active keyboard and discoveries. */
@@ -173,18 +192,22 @@ export function bowl(innings: Innings, input: string): { innings: Innings; deliv
   const appeals = Math.min(HOWZAT.length, innings.appeals + appealDelta);
   const delivery: Delivery = { word, marks, newExact, newExactPositions, newPresentPositions, newLetters, runs, appealDelta, outcome, ...(spinPressure?{spinPressure:true}:{}) };
   const overComplete = ball === BALLS_PER_OVER;
-  const status = appeals === HOWZAT.length ? 'out' : overComplete ? 'between-overs' : solved ? 'between-words' : 'playing';
+  const completedOvers=innings.completedOvers+(overComplete?1:0);
+  const limit=MATCH_FORMATS[innings.mode].maxOvers;
+  const limitReached=overComplete&&limit!==null&&completedOvers>=limit;
+  const status = appeals === HOWZAT.length ? 'out' : limitReached ? 'complete' : overComplete ? 'between-overs' : solved ? 'between-words' : 'playing';
   const updatedOver = { ...over, deliveries: [...over.deliveries, delivery], spinDotStreak, exactPositions, knownCounts, solved };
   const pendingWords = {...innings.pendingWords};
   if (status === 'between-overs' && !solved) {
     pendingWords[over.wordLength] = {answer:over.answer, exactPositions, knownCounts, deliveries:currentWordDeliveries(updatedOver)};
   }
-  // A dismissed innings cannot resume its unfinished words.
+  // A finished innings cannot resume its unfinished words.
   return {
     innings: {
-      pendingWords: status === 'out' ? {} : pendingWords,
+      ...innings,
+      pendingWords: status === 'out' || status === 'complete' ? {} : pendingWords,
       score: innings.score + runs, appeals,
-      completedOvers: innings.completedOvers + (status === 'between-overs' ? 1 : 0),
+      completedOvers,
       over: updatedOver,
       status,
     },

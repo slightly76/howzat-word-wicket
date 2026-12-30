@@ -1,15 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { bowl, nextWord, nextOver, startInnings } from '../src/game/over';
-import { pickBowlingStyle, swingBonus, BOWLING_STYLES } from '../src/game/bowling';
+import { swingBonus, BOWLING_STYLES } from '../src/game/bowling';
 import { ballScorecard } from '../src/ui/ballScorecard';
 import { isDismissalWarning } from '../src/ui/scoreboard';
 import { bowlerIcon } from '../src/ui/bowlerPresentation';
 
 describe('bowling styles',()=>{
-  it('starts medium and selects all four styles later',()=>{
-    expect(pickBowlingStyle(0,()=>.99)).toBe('medium');
-    expect([0,.25,.5,.75].map(r=>pickBowlingStyle(1,()=>r))).toEqual(BOWLING_STYLES);
-  });
   it('fast doubles newly correct positions, capped at four, not previously scored positions',()=>{
     const one=bowl(startInnings('WICKET','fast'),'WOMBAT');
     expect(one.delivery).toMatchObject({newExact:2,runs:4});

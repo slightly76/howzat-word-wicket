@@ -8,11 +8,6 @@ export const BOWLER_RULES: Record<BowlingStyle, {name:string; colour:string; rul
   spin: {name:'Spin',colour:'#b7a0e8',rule:'Two consecutive safe dot balls add one HOWZAT letter. Runs, an appeal or a solve reset the streak.',shortRule:'2 consecutive safe dots = 1 HOWZAT letter'},
 };
 
-/** The first over is always medium; later overs select independently of length. */
-export function pickBowlingStyle(completedOvers:number, random = Math.random): BowlingStyle {
-  return completedOvers === 0 ? 'medium' : BOWLING_STYLES[Math.floor(random()*BOWLING_STYLES.length)];
-}
-
 /** Known occurrences not yet established in exact positions can earn the swing
  * bonus once each. Count by occurrence, not just by distinct letter. */
 export function swingBonus(word:string, newExactPositions:readonly boolean[], previousExact:readonly boolean[], answer:string, knownCounts:Readonly<Record<string,number>>):number {
