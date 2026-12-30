@@ -18,7 +18,7 @@ app.innerHTML = `
   <div class="scoreboard-body">
   <div class="score-stats">
     <div><span>RUNS</span><strong id="score">000</strong></div>
-    <div><span>OVERS</span><strong id="over-number">01</strong></div>
+    <div><span>OVERS</span><strong id="over-number">00</strong></div>
     <div><span>LAST</span><strong id="last-runs">–</strong></div>
   </div>
   <div class="appeal" id="appeal" aria-label="HOWZAT: no letters revealed"></div>
@@ -118,7 +118,7 @@ function render(message = feedback) {
   app.style.setProperty('--word-length', String(over.wordLength));
   el('word-over-heading').textContent=`${bowlingLengthLabel(over.wordLength).toUpperCase()} · ${over.wordLength} LETTERS`;
   setPlateValue(el('score'),String(innings.score).padStart(3,'0'));
-  setPlateValue(el('over-number'),String(innings.completedOvers+(innings.status==='between-overs'?0:1)).padStart(2,'0'));
+  setPlateValue(el('over-number'),String(innings.completedOvers).padStart(2,'0'));
   setPlateValue(el('last-runs'),last ? String(last.runs) : '–');
   el('match-status').textContent=innings.status==='out'?'ALL OUT':innings.status==='between-overs'?'OVER COMPLETE':isDismissalWarning(innings.appeals,HOWZAT.length)?'ONE APPEAL LEFT':'AT THE CREASE';
   setAppealPlates(el('appeal'),HOWZAT,innings.appeals);
