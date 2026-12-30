@@ -14,12 +14,11 @@
 .appeal{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-top:8px;text-align:center}.appeal>span{font-size:19px;font-weight:bold;padding:2px 0}.appeal .waiting{color:#77786a}.appeal .revealed{background:linear-gradient(#943f35 48%,#c17760 49%,#713027 51%);color:#fff5d7;border-color:#dc9169}
 #stadium{width:100%;aspect-ratio:320/104;background:#36534a;border:3px solid #b4b78a;overflow:hidden;image-rendering:pixelated;margin-top:8px}
 .scorecard{margin-top:8px;padding:8px;background:#203d32;border:2px solid #789274;box-shadow:3px 3px #071911}
-.delivery,.ball-labels{display:grid;grid-template-columns:18px repeat(var(--word-length,6),minmax(0,1fr)) 24px;gap:3px;margin:3px 0;align-items:center;text-align:center}.ball-labels{font-size:10px;color:#b9caac}.ballnum,.row-result{font-size:11px;color:#e5d8b1}.row-result{font-weight:bold}.row-appeal{color:#ffab91}#deliveries{max-height:126px;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
+.delivery,.ball-labels{display:grid;grid-template-columns:18px repeat(var(--word-length,6),minmax(0,1fr)) 24px;gap:3px;margin:3px 0;align-items:center;text-align:center}.ball-labels{font-size:10px;color:#b9caac}.ballnum,.row-result{font-size:11px;color:#e5d8b1}.row-result{font-weight:bold}.row-appeal{color:#ffab91}#deliveries{overflow:visible}
 .letter{height:26px;display:flex;align-items:center;justify-content:center;gap:2px;font-weight:bold;font-size:15px;background:#152b24;border:1px solid #526e5e}.letter small{font-size:9px}.exact{color:#10291a;background:#a3d68a!important}.present{color:#36260d;background:#eed082!important}.absent{color:#f1e5d0;background:#5a625b!important}.empty{color:#648273}
 .legend{display:flex;gap:7px;justify-content:space-between;font-size:9px;margin-top:6px;flex-wrap:wrap}.legend b{display:inline-block;padding:1px 3px}#message{min-height:28px;margin:7px 0 0;font-size:12px;color:#f7dd8d}
 #entry{display:grid;grid-template-columns:repeat(var(--word-length,6),minmax(0,1fr));gap:5px;margin:8px auto;max-width:320px;text-align:center;font-size:22px;font-weight:bold}#entry span{border:1px solid #7e937a;background:#203d32;padding:4px}
 .keyrow{display:flex;gap:4px;justify-content:center;margin:4px 0}.keyrow button{flex:1;min-width:0;padding:0;height:42px;font:inherit;font-weight:bold;color:#18261f;background:#e0d7b7;border:0;border-bottom:4px solid #93876b;border-radius:2px;touch-action:manipulation;cursor:pointer}.keyrow button:active{transform:translateY(2px);border-bottom-width:2px}.actions button:last-child,#continue{background:#f7dd8d;color:#1d3429}button:focus-visible,summary:focus-visible,#deliveries:focus-visible{outline:3px solid #ffac72;outline-offset:2px}#continue{border:0;font:inherit;font-weight:bold;min-height:44px;width:100%;margin-top:8px;cursor:pointer}.rules{margin-top:8px;font-size:11px;color:#d2dabb}.rules summary{cursor:pointer}.rules p{line-height:1.5;margin:5px 0}footer{text-align:center;font-size:10px;color:#a3b99e;margin-top:8px}footer a{color:inherit;text-decoration:underline}
-@media(min-height:780px){#deliveries{max-height:174px}}
 
 .keyrow button.key-ruled-out{background:#34433c;color:#d5dcd0;border-bottom-color:#1d2b25}
 
@@ -63,3 +62,15 @@
 .ball-appeal .ball-symbol{color:#ffd3b3}
 .ball-wicket{background:#963f35;border-color:#ef9e81}
 .ball-wicket .ball-symbol,.ball-wicket .ball-index{color:#fff0d9}
+
+/* Keep all six submitted balls in view; finished words retain their result,
+   while previous attempts recede without losing readable letter clues. */
+.delivery-word-start{border-top:1px solid #789274;padding-top:5px;margin-top:5px}
+.delivery-completed .letter.exact{background:#4b6846!important;color:#e6f2db;border-color:#668460}
+.delivery-completed .letter.present{background:#695a3b!important;color:#fff1cc;border-color:#8a7950}
+.delivery-completed .letter.absent{background:#34443c!important;color:#d6e2d7;border-color:#54695c}
+.delivery-completed .letter.new-exact{outline-color:#ae9659;box-shadow:none}
+.delivery-completed .ballnum,.delivery-completed .row-result{color:#a4b5a4}
+.delivery-completed .row-appeal{color:#d8a695}
+.delivery-solved .letter{border:2px solid #f2c965}
+.delivery-solved .ballnum,.delivery-solved .row-result{color:#ffe198;font-weight:800}

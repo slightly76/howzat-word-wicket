@@ -4,6 +4,7 @@ import { bowl, nextOver, nextWord, currentWordDeliveries, startInnings, HOWZAT, 
 import { BALLS_PER_OVER, bowlingLengthLabel, pickSolution, pickSolutionOfLength, ruledOutLetters, type Mark } from './game/words';
 import { setPlateValue, setAppealPlates, flyRuns, clearRunFlight } from './ui/scoreboard';
 import { ballScorecard, overRuns, renderBallScorecard } from './ui/ballScorecard';
+import { guessHistoryRows } from './ui/guessHistory';
 import './style.css';
 
 const app = document.querySelector<HTMLElement>('#app')!;
@@ -24,14 +25,14 @@ app.innerHTML = `
 <section class="scorecard" aria-label="Current over">
   <div class="scorehead"><h2 id="word-over-heading">WORD OVER</h2><span id="guesses">0 guesses</span></div>
   <div class="ball-labels" id="letter-labels" aria-hidden="true"></div>
-  <div id="deliveries" role="list" aria-label="Current word guess history" tabindex="0"></div>
+  <div id="deliveries" role="list" aria-label="Over guess history" tabindex="0"></div>
   <div class="legend"><span><b class="exact new-exact">✓</b> New right spot</span><span><b class="exact">✓</b> Known right spot</span><span><b class="present">↔</b> Wrong spot</span><span><b class="absent">•</b> No match</span></div>
   <p id="message" role="status" aria-live="polite"></p>
 </section>
 <div id="entry" aria-label="Current guess"></div>
 <div id="keyboard" aria-label="On-screen keyboard"></div>
 <button id="continue" type="button" hidden></button>
-<details class="rules"><summary>How to play</summary><p>Each over is short (4 letters), good length (5 letters), or full (6 letters). Every over lasts six balls unless dismissed: one valid guess per ball. Solve early and a new word of the same length appears immediately; the ball count, score and HOWZAT letters carry over. Letter clues reset for each word. Discover a new letter to avoid an appeal; a new correct position scores one run, up to four. Solve on actual over balls 1–3 for six runs or balls 4–5 for four. On ball six, solving scores only newly correct positions (up to four), with no appeal. Solving on balls 1–6 removes up to 6, 4, 3, 2, 1 or 0 HOWZAT letters respectively. On the sixth ball the over ends, without revealing any unsolved answer. An incorrect valid guess with no new discoveries adds one HOWZAT letter. Complete HOWZAT and you're out. The ball-by-ball scorecard shows runs, • for a dot ball, ! for an appeal and W for dismissal. Invalid words do not count.</p></details>
+<details class="rules"><summary>How to play</summary><p>Each over is short (4 letters), good length (5 letters), or full (6 letters). Every over lasts six balls unless dismissed: one valid guess per ball. Solve early and a new word of the same length appears immediately; the ball count, score and HOWZAT letters carry over. Previous guesses remain on the scorecard until the next over; active letter clues reset for each new word. Discover a new letter to avoid an appeal; a new correct position scores one run, up to four. Solve on actual over balls 1–3 for six runs or balls 4–5 for four. On ball six, solving scores only newly correct positions (up to four), with no appeal. Solving on balls 1–6 removes up to 6, 4, 3, 2, 1 or 0 HOWZAT letters respectively. On the sixth ball the over ends, without revealing any unsolved answer. An incorrect valid guess with no new discoveries adds one HOWZAT letter. Complete HOWZAT and you're out. The ball-by-ball scorecard shows runs, • for a dot ball, ! for an appeal and W for dismissal. Invalid words do not count.</p></details>
 <footer>Development build · <a href="./dictionary-notices.txt" target="_blank" rel="noopener">Dictionary credits</a></footer>`;
 
 const stadium = new StadiumScene();
@@ -94,11 +95,12 @@ function render(message = feedback) {
       button.setAttribute('aria-label',absent?`${letter}, not in word`:letter);
     }
     el('deliveries').replaceChildren();
-    const rows=wordDeliveries.length?wordDeliveries:[undefined];
-    rows.forEach((d,i)=>{
+    guessHistoryRows(over,innings.status).forEach(({delivery:d,ball,kind,startsWord,wordNumber})=>{
       const row=document.createElement('div');
-      row.className='delivery';row.setAttribute('role','listitem');
-      const label=document.createElement('span');label.className='ballnum';label.textContent=d?String(over.wordStart+i+1):'–';row.append(label);
+      row.className='delivery delivery-'+kind+(startsWord?' delivery-word-start':'');
+      row.setAttribute('role','listitem');
+      row.setAttribute('aria-label',`Ball ${ball}, word ${wordNumber}${kind==='solved'?', solved':kind==='completed'?', completed word':kind==='empty'?', next guess':''}`);
+      const label=document.createElement('span');label.className='ballnum';label.textContent=String(ball);row.append(label);
       for(let j=0;j<over.wordLength;j++){
         const cell=document.createElement('span');cell.className='letter'+(d?' '+d.marks[j]:' empty');
         cell.textContent=d?d.word[j]:'·';
@@ -110,11 +112,10 @@ function render(message = feedback) {
         }
         row.append(cell);
       }
-      const result=document.createElement('span');result.className='row-result'+(d?.outcome==='appeal'?' row-appeal':'');result.textContent=d?balls[over.wordStart+i].symbol:'–';
-      result.setAttribute('aria-label',d?balls[over.wordStart+i].description:'No result yet');row.append(result);
+      const result=document.createElement('span');result.className='row-result'+(d?.outcome==='appeal'?' row-appeal':'');result.textContent=d?balls[ball-1].symbol:'–';
+      result.setAttribute('aria-label',d?balls[ball-1].description:'No result yet');row.append(result);
       el('deliveries').append(row);
     });
-    el('deliveries').scrollTop=el('deliveries').scrollHeight;
   }
   el('entry').replaceChildren(...Array.from({length:over.wordLength},(_,i)=>{
     const tile=document.createElement('span');tile.textContent=input[i]??'·';return tile;
@@ -141,10 +142,8 @@ function key(value:string){
       innings=nextWord(innings,pickSolutionOfLength(wordLength,played,Math.random,answer));
     }
     render();
-    // The old guess row disappears immediately when a new word starts.
-    const resultCell=replacement
-      ? el('ball-scorecard').querySelector<HTMLElement>(`.ball-plate:nth-child(${innings.over.deliveries.length}) .ball-symbol`)
-      : el('deliveries').querySelector<HTMLElement>('.delivery:last-child .row-result');
+    // The most recent submitted ball stays in the history even after a solve.
+    const resultCell=el('deliveries').querySelector<HTMLElement>(`.delivery:nth-child(${innings.over.deliveries.length}) .row-result`);
     if(last && resultCell)flyRuns(resultCell,el('score'),last.runs,last.outcome==='four'||last.outcome==='six');
     return;
   }else if(value==='Backspace')input=input.slice(0,-1);

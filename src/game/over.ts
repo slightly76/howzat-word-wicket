@@ -50,7 +50,7 @@ export function nextOver(innings: Innings, answer: string): Innings {
   return { ...innings, over: startOver(answer), status: 'playing' };
 }
 
-/** Only the current word's clues belong in its grid and keyboard. */
+/** Only the current word's clues affect the active keyboard and discoveries. */
 export function currentWordDeliveries(over: Over): readonly Delivery[] {
   return over.deliveries.slice(over.wordStart);
 }
