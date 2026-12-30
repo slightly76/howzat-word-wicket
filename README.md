@@ -51,7 +51,7 @@ The first over is medium pace. Later overs independently select medium, fast, sw
 - **Spin:** a second consecutive safe dot ball (new misplaced discovery with no runs) adds one HOWZAT letter; the discovery still counts. Runs, appeals, solves and over changes reset pressure.
 - **Medium:** baseline rules.
 
-Quick-solve four/six rewards and HOWZAT recovery remain unchanged. Late solves use modified position scoring, never an appeal. Invalid guesses are still free. New overs briefly replace the scoreboard with an animated bowler introduction; tap or begin typing to skip. A persistent stitched-ball icon beside the length opens a rule reminder. Fast is light blue, swing orange and spin purple. The scorecard shows !! when an appeal adds two letters. A fast bowler can dismiss you from HOWZ, so the danger warning also activates there. For local development, add `?preview=fast`, `?preview=swing` `?preview=spin` or `?preview=medium` to preview an intro and play against that bowler.
+Quick-solve four/six rewards and HOWZAT recovery remain unchanged. Late solves use modified position scoring, never an appeal. Invalid guesses are still free. New overs briefly replace the scoreboard with an animated bowler introduction; tap or begin typing to skip. A larger, smooth vector stitched-ball icon to the left of the bowler name and length opens a rule reminder. Fast is light blue, swing orange and spin purple. The scorecard shows !! when an appeal adds two letters. A fast bowler can dismiss you from HOWZ, so the danger warning also activates there. For local development, add `?preview=fast`, `?preview=swing` `?preview=spin` or `?preview=medium` to preview an intro and play against that bowler.
 
 ## Offline dictionary
 

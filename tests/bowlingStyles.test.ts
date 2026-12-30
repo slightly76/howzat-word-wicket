@@ -74,10 +74,11 @@ describe('bowling styles',()=>{
     expect(resumed.over.priorDeliveries).toHaveLength(6);
   });
   it('all icons contain an actual stitched ball and the approved colours',()=>{
-    for(const [style,colour] of [['fast','#88d7ff'],['swing','#f5a043'],['spin','#b7a0e8']] as const){
+    for(const [style,colour] of [['medium','#ddd5b7'],['fast','#88d7ff'],['swing','#f5a043'],['spin','#b7a0e8']] as const){
       expect(bowlerIcon(style)).toContain(colour);
-      expect(bowlerIcon(style)).toContain('shape-rendering="crispEdges"');
-      expect(bowlerIcon(style)).toContain('M5 0h8');
+      expect(bowlerIcon(style)).not.toContain('shape-rendering');
+      expect(bowlerIcon(style)).toContain('<circle r="21"');
+      expect(bowlerIcon(style)).toContain('M-6 -20 Q10 0 -6 20');
     }
   });
 });

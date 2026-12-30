@@ -2,17 +2,27 @@ import { BOWLER_RULES, type BowlingStyle } from '../game/bowling';
 
 export const BOWLER_INTRO_MS = 2400;
 
-/** Small, original pixel-art symbols; all four use the same stitched ball. */
+/** Smooth, high-contrast interface symbols. The cutaway portraits remain pixel art. */
 export function bowlerIcon(style:BowlingStyle):string{
   const colour=BOWLER_RULES[style].colour;
   const trail={
     medium:'',
-    fast:'<path d="M1 7h12v2H1zM0 13h12v2H0zM3 19h10v2H3z"/>',
-    swing:'<path d="M2 13h2V9h2V6h4V4h10V2l6 4-6 4V7h-9v2H7v4zM30 15h-2v4h-2v3h-4v2H12v2l-6-4 6-4v3h9v-2h4v-4z"/>',
-    spin:'<path d="M5 17H3V9h2V5h4V3h14v2h4v4h2v10h-2v4h-4v2H9v-2H5v-4h2v-3l-5 4 5 3v-4h2v2h14v-2h2v-10h-2V7H9v2H7v8z"/>',
+    fast:'<path d="M10 23H47 M2 40H42 M15 57H47"/>',
+    swing:'<path d="M9 28 Q36 1 81 15 L69 3 M81 15 L64 19 M91 52 Q64 79 19 65 L31 77 M19 65 L36 61"/>',
+    spin:'<path d="M24 63 A34 34 0 1 1 79 60 L78 47 M79 60 L66 61"/>',
   }[style];
-  const x=style==='fast'?12:7;
-  return `<svg viewBox="0 0 32 28" aria-hidden="true" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg"><g fill="${colour}">${trail}<g transform="translate(${x} 5)"><path d="M5 0h8v2h3v3h2v8h-2v3h-3v2H5v-2H2v-3H0V5h2V2h3z"/><path fill="#263b39" d="M5 1h2v3h2v4h2v4H9v4H7v2H5v-3h2v-4h2V9H7V5H5zM10 3h2v2h-2zM12 7h2v2h-2zM12 11h2v2h-2zM10 15h2v2h-2z"/><path fill="#fff5d7" opacity=".65" d="M3 3h2v2H3z"/></g></g></svg>`;
+  const x=style==='fast'?68:50;
+  return `<svg viewBox="0 0 100 80" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <g stroke="${colour}" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round">${trail}</g>
+    <g transform="translate(${x} 40) rotate(-32)">
+      <circle r="21" fill="${colour}"/>
+      <g stroke="#203d32" stroke-width="2.8" fill="none" stroke-linecap="round">
+        <path d="M-6 -20 Q10 0 -6 20 M0 -21 Q16 0 0 21"/>
+        <path d="M-3 -15 L4 -17 M1 -8 L8 -10 M3 0 H10 M1 8 L8 10 M-3 15 L4 17"/>
+      </g>
+      <path d="M-15 -7 Q-13 -13 -8 -15" stroke="#fff" opacity=".65" stroke-width="3" stroke-linecap="round" fill="none"/>
+    </g>
+  </svg>`;
 }
 
 /** Original pixel-art portrait, animated with CSS in the scoreboard cutaway.

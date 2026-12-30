@@ -34,7 +34,7 @@ app.innerHTML = `
   </div>
 </section>
 <section class="scorecard" aria-label="Current over">
-  <div class="scorehead"><div class="word-heading-group"><h2 id="word-over-heading">WORD OVER</h2><button id="bowler-badge" type="button" aria-expanded="false" aria-controls="bowler-help"></button></div><span id="guesses">0 guesses</span></div>
+  <div class="scorehead"><div class="word-heading-group"><button id="bowler-badge" type="button" aria-expanded="false" aria-controls="bowler-help"></button><span id="bowler-name"></span><h2 id="word-over-heading">WORD OVER</h2></div><div id="guesses"><span id="balls-count">0 balls</span><span id="recovery-count"></span></div></div>
   <div id="bowler-help" role="region" aria-label="Bowler rule" hidden></div>
   <div id="resumed-row" hidden><strong>RESUMED WORD</strong><button id="prior-toggle" type="button" aria-controls="prior-panel" aria-expanded="false">Earlier guesses</button></div>
   <div class="ball-labels" id="letter-labels" aria-hidden="true"></div>
@@ -121,7 +121,9 @@ function renderBowler(){
   if(badge.dataset.style!==style||badge.dataset.pressure!==String(pressure)){
     badge.dataset.style=style;badge.dataset.pressure=String(pressure);
     badge.style.setProperty('--bowler-colour',data.colour);
-    badge.innerHTML=bowlerIcon(style)+`<span>${data.name.toUpperCase()}${pressure?' · 1/2':''}</span>`;
+    badge.innerHTML=bowlerIcon(style);
+    el('bowler-name').textContent=data.name.toUpperCase()+(pressure?' · 1/2':'');
+    el('bowler-name').style.color=data.colour;
     badge.setAttribute('aria-label',`${data.name} bowler${pressure?', one safe dot — next safe dot adds an appeal':''}. Show rule`);
     el('bowler-help').textContent=data.rule+(pressure?' One safe dot already bowled — next safe dot adds an appeal.':'');
   }
@@ -158,7 +160,8 @@ function render(message = feedback) {
   el('match-status').textContent=innings.status==='out'?'ALL OUT':innings.status==='between-overs'?'OVER COMPLETE':isDismissalWarning(innings.appeals,HOWZAT.length,penalty)?'ONE APPEAL LEFT':'AT THE CREASE';
   setAppealPlates(el('appeal'),HOWZAT,innings.appeals,penalty);
   const recovery=recoveryForBall(over.deliveries.length+1);
-  el('guesses').textContent=`${over.deliveries.length}/${BALLS_PER_OVER} balls${innings.status==='playing'?(recovery>0?' · Recover up to '+recovery:' · No recovery'):''}`;
+  el('balls-count').textContent=`${over.deliveries.length}/${BALLS_PER_OVER} balls`;
+  el('recovery-count').textContent=innings.status==='playing'?(recovery>0?'Recover up to '+recovery:'No recovery'):'';
   const attempts=currentWordDeliveries(over).length;
   el('word-number').textContent=innings.status==='playing'
     ?`WORD ${over.wordNumber} · GUESS ${attempts+1}`
