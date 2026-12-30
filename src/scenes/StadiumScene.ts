@@ -1,7 +1,9 @@
 import Phaser from 'phaser';
 import type { Delivery } from '../game/over';
 import { SHOT_MOTION_SCALE } from '../ui/shotOverlay';
-import { shotVisual, type ShotVisual } from '../ui/shotVisual';
+import { shotVisual, umpireSignalForVisual, type ShotVisual } from '../ui/shotVisual';
+
+import { UmpireInset } from './UmpireInset';
 
 type Player = { body: Phaser.GameObjects.Container; legs: Phaser.GameObjects.Graphics };
 type Motion = Phaser.Types.Tweens.TweenBuilderConfig & {duration:number};
@@ -18,6 +20,7 @@ export class StadiumScene extends Phaser.Scene {
   private bat!: Phaser.GameObjects.Container;
   private ball!: Phaser.GameObjects.Rectangle;
   private fieldBall!: Phaser.GameObjects.Rectangle;
+  private umpire!: UmpireInset;
   private stumps!: Phaser.GameObjects.Container;
   private active: Phaser.Tweens.Tween[] = [];
   private shotId = 0;
@@ -108,6 +111,7 @@ export class StadiumScene extends Phaser.Scene {
     this.fielder=this.player(this.outfield,183,66,0x6c5037);
     this.fieldBall=this.add.rectangle(-8,83,4,4,0xad3d38).setVisible(false);
     this.outfield.add(this.fieldBall);
+    this.umpire=new UmpireInset(this);
     this.ready=true;
   }
 
@@ -115,6 +119,7 @@ export class StadiumScene extends Phaser.Scene {
     this.shotId++;
     for(const tween of this.active)tween.stop();
     this.active=[];
+    this.umpire.hide();
     this.pitch.setVisible(true);this.outfield.setVisible(false);
     this.bowler.body.setPosition(74,79);this.batter.body.setPosition(224,79);
     this.nonStriker.body.setPosition(103,86);this.fielder.body.setPosition(183,66);
@@ -128,6 +133,17 @@ export class StadiumScene extends Phaser.Scene {
     this.active.push(this.tweens.add({...config,duration:config.duration*SHOT_MOTION_SCALE,
       onComplete:(...args)=>{if(id===this.shotId&&done)done(...args);},
     }));
+  }
+  private showUmpire(visual:ShotVisual){
+    const signal=umpireSignalForVisual(visual);
+    if(!signal)return;
+    this.umpire.show(signal);
+    if(signal==='not-out')return;
+    const pose={progress:0};
+    this.motion({targets:pose,progress:1,duration:signal==='four'?650:350,ease:'Linear',
+      onUpdate:()=>this.umpire.draw(signal,pose.progress),
+      onComplete:()=>this.umpire.draw(signal,1),
+    });
   }
   private runLeg(runner:Player,x:number,y:number,done?:()=>void){
     this.motion({targets:runner.body,x,y,duration:360,ease:'Linear',
@@ -156,12 +172,12 @@ export class StadiumScene extends Phaser.Scene {
     }else if(visual==='ground-four'){
       this.fielder.body.setVisible(false);
       ball.setPosition(-8,83).setVisible(true);
-      this.motion({targets:ball,x:269,duration:780,ease:'Sine.easeOut'});
+      this.motion({targets:ball,x:269,duration:780,ease:'Sine.easeOut',onComplete:()=>this.showUmpire(visual)});
     }else if(visual==='aerial-six'){
       this.fielder.body.setVisible(false);
       ball.setPosition(-8,58).setVisible(true);
       this.motion({targets:ball,x:155,y:10,duration:340,ease:'Sine.easeOut',onComplete:()=>{
-        this.motion({targets:ball,x:294,y:48,duration:390,ease:'Sine.easeIn'});
+        this.motion({targets:ball,x:294,y:48,duration:390,ease:'Sine.easeIn',onComplete:()=>this.showUmpire(visual)});
       }});
     }
   }
@@ -179,6 +195,7 @@ export class StadiumScene extends Phaser.Scene {
           if(visual==='appeal'||visual==='wicket'){
             this.motion({targets:ball,x:248,y:78,duration:100,onComplete:()=>{
               if(visual==='wicket')this.motion({targets:this.stumps,angle:70,duration:180});
+              else this.showUmpire(visual);
               ball.setVisible(false);
             }});
             return;

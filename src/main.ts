@@ -80,7 +80,7 @@ function describe(d: Delivery):string {
     const result=d.outcome==='appeal'?'One HOWZAT letter added.':d.runs>0?`${d.runs} run${d.runs===1?'':'s'}.`:'Dot ball.';
     return `${result} Over complete. Your unfinished word will return at this length.`;
   }
-  if(d.outcome==='appeal')return 'HOWZAT! No new discoveries. One appeal letter added.';
+  if(d.outcome==='appeal')return 'HOWZAT? Not out. One appeal letter added.';
   if(d.outcome==='dot')return 'Dot ball. New letter discovered — no appeal.';
   return `${d.runs} run${d.runs===1?'':'s'}! ${d.newExact} new correct position${d.newExact===1?'':'s'}.`;
 }

@@ -15,7 +15,7 @@ export function shotPresentation(delivery: Pick<Delivery,'outcome' | 'runs'>, ou
   if (delivery.outcome === 'six' || delivery.outcome === 'four') {
     return { caption: delivery.outcome === 'six' ? 'SIX!' : 'FOUR!', duration, emphasis: 'boundary' };
   }
-  if (delivery.outcome === 'appeal') return { caption: 'HOWZAT!', duration, emphasis: 'appeal' };
+  if (delivery.outcome === 'appeal') return { caption: 'HOWZAT?', duration, emphasis: 'appeal' };
   return {
     caption: delivery.runs === 0 ? 'DOT BALL' : `${delivery.runs} RUN${delivery.runs === 1 ? '' : 'S'}`,
     duration, emphasis: 'ordinary',

@@ -17,7 +17,18 @@ export function shotVisual(delivery: Pick<Delivery,'outcome'|'runs'>, out: boole
   }
 }
 
+export type UmpireSignal = 'not-out' | 'four' | 'six';
+
+export function umpireSignalForVisual(visual:ShotVisual):UmpireSignal|undefined {
+  switch(visual){
+    case 'appeal':return 'not-out';
+    case 'ground-four':return 'four';
+    case 'aerial-six':return 'six';
+    default:return undefined;
+  }
+}
+
 export const SHOT_LINGER_MS: Record<ShotVisual,number> = {
-  appeal:2200, wicket:3100, defend:1800, single:2400, double:3000,
-  fielded:3400, 'ground-four':3000, 'aerial-six':3200,
+  appeal:2600, wicket:3100, defend:1800, single:2400, double:3000,
+  fielded:3400, 'ground-four':3600, 'aerial-six':3600,
 };
