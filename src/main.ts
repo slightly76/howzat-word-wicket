@@ -7,6 +7,7 @@ import { setPlateValue, setAppealPlates, isDismissalWarning, flyRuns, clearRunFl
 import { ballScorecard, overRuns, renderBallScorecard } from './ui/ballScorecard';
 import { guessHistoryRows } from './ui/guessHistory';
 import { carriedClueColumns } from './ui/carriedClues';
+import { dismissalPreviewRoll } from './ui/shotVisual';
 import { createShotOverlay, shotPresentation, SHOT_FADE_MS } from './ui/shotOverlay';
 import './style.css';
 
@@ -55,12 +56,19 @@ app.innerHTML = `
 </div></div>`;
 
 const stadium = new StadiumScene(()=>{
-  // Development-only animation preview: it never bowls a ball or awards runs.
-  if(import.meta.env.DEV && new URLSearchParams(window.location.search).get('preview')==='carpark-six'){
-    const delivery={outcome:'six',runs:6} as const;
-    const visual=stadium.playShot(delivery,false,()=>0);
-    if(visual)shotOverlay.show(shotPresentation(delivery,false,visual));
+  // Development-only animation previews: never bowl a ball or change the score.
+  if(!import.meta.env.DEV)return;
+  const preview=new URLSearchParams(window.location.search).get('preview');
+  const roll=dismissalPreviewRoll(preview);
+  if(preview==='carpark-six'||roll!==undefined){
+    const out=roll!==undefined;
+    const delivery=out?{outcome:'appeal',runs:0} as const:{outcome:'six',runs:6} as const;
+    const visual=stadium.playShot(delivery,out,()=>roll??0);
+    if(visual)shotOverlay.show(shotPresentation(delivery,out,visual));
   }
+},caption=>{
+  // The decision belongs to the current visual, not the innings state.
+  if(el('stadium').classList.contains('shot-visible'))el('shot-caption').textContent=caption;
 });
 const played = new Set<string>();
 let innings = startInnings(pickSolutionOfLength(pickBowlingLength(),played));

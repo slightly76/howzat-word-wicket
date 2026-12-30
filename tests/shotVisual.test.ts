@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { shotVisual, dotBallAction, CAR_PARK_SIX_CHANCE, umpireSignalForVisual, SHOT_LINGER_MS } from '../src/ui/shotVisual';
+import { shotVisual, dotBallAction, dismissalVisual, dismissalPreviewRoll, dismissalCaption, DISMISSAL_VARIANTS, CAR_PARK_SIX_CHANCE, umpireSignalForVisual, SHOT_LINGER_MS } from '../src/ui/shotVisual';
 import { shotPresentation } from '../src/ui/shotOverlay';
 
 describe('run-specific cricket scenes',()=>{
@@ -14,19 +14,20 @@ describe('run-specific cricket scenes',()=>{
     expect([0,1,2,3].map(n=>dotBallAction(visual,n))).toEqual([
       'defensive-shot','leave','defensive-shot','leave',
     ]);
-    for(const other of ['appeal','wicket','single','double','fielded','ground-four','aerial-six','car-park-six'] as const){
+    for(const other of ['appeal','wicket','single','double','fielded','ground-four','aerial-six','car-park-six','wicket-uprooted','caught-field','caught-behind','caught-bowled','lbw'] as const){
       expect(dotBallAction(other,1)).toBeUndefined();
     }
     expect(shotPresentation({outcome:'dot',runs:0},false)).toMatchObject({
       caption:'DOT BALL',emphasis:'ordinary',duration:SHOT_LINGER_MS.defend,
     });
   });
-  it('only adds umpire insets for a surviving appeal or a boundary cutaway',()=>{
+  it('adds correct umpire insets for appeals, boundaries and adjudicated dismissals',()=>{
     expect(umpireSignalForVisual('appeal')).toBe('not-out');
     expect(umpireSignalForVisual('ground-four')).toBe('four');
     expect(umpireSignalForVisual('aerial-six')).toBe('six');
     expect(umpireSignalForVisual('car-park-six')).toBe('six');
-    for(const visual of ['wicket','defend','single','double','fielded'] as const){
+    for(const visual of ['caught-field','caught-behind','caught-bowled','lbw'] as const)expect(umpireSignalForVisual(visual)).toBe('out');
+    for(const visual of ['wicket','wicket-uprooted','defend','single','double','fielded'] as const){
       expect(umpireSignalForVisual(visual)).toBeUndefined();
     }
   });
@@ -37,12 +38,34 @@ describe('run-specific cricket scenes',()=>{
     expect(shotVisual(six,false,()=>CAR_PARK_SIX_CHANCE-0.00001)).toBe('car-park-six');
     expect(shotVisual(six,false,()=>CAR_PARK_SIX_CHANCE)).toBe('aerial-six');
     expect(shotVisual(six,false,()=>0.9)).toBe('aerial-six');
-    expect(shotVisual(six,true,()=>0)).toBe('wicket');
+    expect(shotVisual(six,true,()=>0)).toBe('wicket-uprooted');
     expect(shotVisual({outcome:'four',runs:4},false,()=>0)).toBe('ground-four');
     expect(shotPresentation(six,false,'car-park-six')).toEqual({
       caption:'SIX!',emphasis:'boundary',duration:SHOT_LINGER_MS['car-park-six'],
     });
     expect(SHOT_LINGER_MS['car-park-six']).toBeGreaterThan(SHOT_LINGER_MS['aerial-six']);
+  });
+  it('chooses six dismissal scenes with a rare single-stump variant and deterministic previews',()=>{
+    const out={outcome:'appeal',runs:0} as const;
+    expect(DISMISSAL_VARIANTS.reduce((n,x)=>n+x.weight,0)).toBe(100);
+    expect(DISMISSAL_VARIANTS[0].weight).toBe(4);
+    expect(DISMISSAL_VARIANTS[0].weight).toBeLessThan(Math.min(...DISMISSAL_VARIANTS.slice(1).map(x=>x.weight)));
+    for(const {visual,preview} of DISMISSAL_VARIANTS){
+      const roll=dismissalPreviewRoll(preview)!;
+      expect(dismissalVisual(roll)).toBe(visual);
+      expect(shotVisual(out,true,()=>roll)).toBe(visual);
+      expect(shotVisual(out,false,()=>roll)).toBe('appeal');
+      expect(shotPresentation(out,true,visual)).toMatchObject({
+        caption:visual==='wicket'||visual==='wicket-uprooted'?'BOWLED!':'HOWZAT?',
+        duration:SHOT_LINGER_MS[visual],emphasis:'wicket',
+      });
+      expect(SHOT_LINGER_MS[visual]).toBeGreaterThan(SHOT_LINGER_MS.appeal);
+    }
+    expect(dismissalPreviewRoll('unknown')).toBeUndefined();
+    expect(dismissalCaption('caught-field')).toBe('CAUGHT!');
+    expect(dismissalCaption('caught-behind')).toBe('CAUGHT BEHIND!');
+    expect(dismissalCaption('caught-bowled')).toBe('CAUGHT & BOWLED!');
+    expect(dismissalCaption('lbw')).toBe('LBW!');
   });
   it('shows ground and airborne boundaries, not the same generic hit',()=>{
     expect(shotVisual({outcome:'four',runs:4},false)).toBe('ground-four');

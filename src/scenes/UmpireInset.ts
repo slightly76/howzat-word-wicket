@@ -27,7 +27,7 @@ export class UmpireInset {
   hide(){this.panel.setVisible(false);}
 
   show(signal:UmpireSignal){
-    this.caption.setText(signal==='not-out'?'NOT OUT':signal==='four'?'FOUR':'SIX');
+    this.caption.setText(signal==='not-out'?'NOT OUT':signal==='out'?'OUT':signal==='four'?'FOUR':'SIX');
     this.panel.setVisible(true);
     this.draw(signal,0);
   }
@@ -48,6 +48,9 @@ export class UmpireInset {
       const t=Math.min(1,progress*1.7);
       leftElbow=mix(leftElbow,[20,15],t);leftHand=mix(leftHand,[20,5],t);
       rightElbow=mix(rightElbow,[44,15],t);rightHand=mix(rightHand,[44,5],t);
+    }else if(signal==='out'){
+      const t=Math.min(1,progress*1.8);
+      leftElbow=mix(leftElbow,[20,16],t);leftHand=mix(leftHand,[20,7],t);
     }else if(signal==='four'){
       // Sweep one arm twice, finishing across the chest.
       const frames:Point[]=[[22,39],[9,25],[39,29],[9,25],[39,29]];
@@ -61,5 +64,6 @@ export class UmpireInset {
     r(27,13,10,9,skin);r(29,17,2,1,0x3c3730);r(34,17,2,1,0x3c3730);
     r(26,10,12,5,white);r(22,14,20,2,0xaaa997);r(24,13,16,1,white);
     arm([25,26],leftElbow,leftHand);arm([39,26],rightElbow,rightHand);
+    if(signal==='out'&&progress>=0.55)r(leftHand[0]-1,leftHand[1]-6,2,5,skin);
   }
 }

@@ -11,7 +11,7 @@ export type ShotPresentation = { caption: string; duration: number; emphasis: 'o
 
 export function shotPresentation(delivery: Pick<Delivery,'outcome' | 'runs'>, out: boolean, visual:ShotVisual=shotVisual(delivery,out)): ShotPresentation {
   const duration=SHOT_LINGER_MS[visual];
-  if (out) return { caption: 'WICKET!', duration, emphasis: 'wicket' };
+  if (out) return { caption: visual==='wicket'||visual==='wicket-uprooted'?'BOWLED!':'HOWZAT?', duration, emphasis: 'wicket' };
   if (delivery.outcome === 'six' || delivery.outcome === 'four') {
     return { caption: delivery.outcome === 'six' ? 'SIX!' : 'FOUR!', duration, emphasis: 'boundary' };
   }

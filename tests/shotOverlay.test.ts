@@ -11,7 +11,7 @@ describe('shot overlay',()=>{
     expect(ordinary).toMatchObject({caption:'4 RUNS',emphasis:'ordinary'});
     expect(boundary).toMatchObject({caption:'FOUR!',emphasis:'boundary'});
     expect(appeal.caption).toBe('HOWZAT?');
-    expect(out.caption).toBe('WICKET!');
+    expect(out.caption).toBe('BOWLED!');
     expect(boundary.duration).toBe(ordinary.duration);
     expect(boundary.duration).toBeGreaterThan(shotPresentation({outcome:'runs',runs:1},false).duration);
     expect(out.duration).toBeGreaterThan(appeal.duration);

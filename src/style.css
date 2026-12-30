@@ -22,6 +22,7 @@
 #stadium[data-emphasis="boundary"] #shot-caption{color:#fff5c5}
 #stadium.shot-visible[data-emphasis="boundary"] #shot-caption{animation:shot-pop .32s ease-out}
 #stadium[data-emphasis="appeal"] #shot-caption,#stadium[data-emphasis="wicket"] #shot-caption{color:#ffb09a}
+#stadium[data-emphasis="wicket"] #shot-caption{left:5%;right:5%;font-size:clamp(13px,4.5vw,21px)}
 #stadium.shot-visible[data-emphasis="appeal"] #shot-caption,#stadium.shot-visible[data-emphasis="wicket"] #shot-caption{animation:shot-pop .32s ease-out}
 @keyframes shot-pop{0%{transform:scale(.75)}70%{transform:scale(1.08)}100%{transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){#stadium{transition:none}#shot-caption{animation:none!important}}
