@@ -12,14 +12,21 @@
 .scorehead{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px}h1,h2{font-size:12px;letter-spacing:1px;margin:0}#match-status,#guesses{font-size:10px;color:#dddea7}
 .score-stats{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px;text-align:center}.score-stats>div{min-width:0;display:grid;gap:3px;font-size:10px;letter-spacing:1px}.score-stats strong,.appeal>span{display:block;background:linear-gradient(#141712 48%,#34372b 49%,#0f120e 51%);border:1px solid #514b3c;box-shadow:1px 2px #090b08;color:#fff5d7;font-variant-numeric:tabular-nums}.score-stats strong{font-size:clamp(18px,5vw,27px);padding:3px;line-height:1.2;overflow-wrap:anywhere}
 .appeal{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-top:8px;text-align:center}.appeal>span{font-size:19px;font-weight:bold;padding:2px 0}.appeal .waiting{color:#77786a}.appeal .revealed{background:linear-gradient(#943f35 48%,#c17760 49%,#713027 51%);color:#fff5d7;border-color:#dc9169}
-#stadium{position:relative;width:100%;aspect-ratio:320/104;container-type:inline-size;background:#afd1c8;border:3px solid #b4b78a;overflow:hidden;image-rendering:pixelated;margin-top:8px}
+/* The stadium is now an overlay of the existing scoreboard, never a layout row.
+   Visibility (not display:none) keeps Phaser's canvas parent measurable. */
+.scoreboard-body{position:relative}
+#stadium{position:absolute;inset:0;z-index:2;overflow:hidden;visibility:hidden;pointer-events:none;background:#36534a;border:1px solid #b4b78a;image-rendering:pixelated}
+#stadium.shot-visible{visibility:visible}
 #stadium-canvas{position:absolute;inset:0}
-/* The two pavilion roofs occupy x=9–87 and x=230–308; the open
-   sky ends at y=34 in the 320x104 scene. Scale the title with that space. */
-.stadium-brand{position:absolute;top:2.5%;left:27.5%;right:28.5%;z-index:1;text-align:center;pointer-events:none;white-space:nowrap}
-.stadium-brand .brand{margin:0;font-size:clamp(15px,5.5vw,27px);font-size:6.6cqw;font-weight:900;line-height:.95;letter-spacing:-.04em;color:#f7dd8d;text-shadow:-1px -1px #37443a,1px -1px #37443a,-1px 1px #37443a,1px 1px #37443a,2px 2px #613d2d}
-.stadium-brand .brand span{color:#e99a67}
-.stadium-brand .subtitle{margin-top:.4cqw;font-size:clamp(7px,2.1vw,10px);font-size:2.5cqw;line-height:1.08;letter-spacing:.13em;font-weight:800;color:#2c443a}
+#shot-caption{position:absolute;top:5%;left:27%;right:27%;z-index:1;text-align:center;font-size:clamp(14px,5vw,23px);font-weight:900;line-height:1;color:#f7dd8d;text-shadow:-1px -1px #37443a,1px -1px #37443a,-1px 1px #37443a,1px 1px #37443a,2px 2px #613d2d;white-space:nowrap}
+#stadium[data-emphasis="boundary"] #shot-caption{color:#fff5c5;animation:shot-pop .32s ease-out}
+#stadium[data-emphasis="appeal"] #shot-caption,#stadium[data-emphasis="wicket"] #shot-caption{color:#ffb09a;animation:shot-pop .32s ease-out}
+@keyframes shot-pop{0%{transform:scale(.75)}70%{transform:scale(1.08)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){#shot-caption{animation:none!important}}
+.board-title .brand{font-size:clamp(13px,4vw,19px);line-height:1;letter-spacing:-.04em;white-space:nowrap;color:#f7dd8d;font-weight:900}
+.board-title .brand span{color:#e99a67}
+.board-title .brand small{font-size:.53em;letter-spacing:.07em;font-weight:700;color:#e8d9b7}
+.board-title #match-status{text-align:right;font-size:9px;white-space:nowrap}
 .scorecard{margin-top:8px;padding:8px;background:#203d32;border:2px solid #789274;box-shadow:3px 3px #071911}
 .delivery,.ball-labels{display:grid;grid-template-columns:18px repeat(var(--word-length,6),minmax(0,1fr)) 24px;gap:3px;margin:3px 0;align-items:center;text-align:center}.ball-labels{font-size:10px;color:#b9caac}.ballnum,.row-result{font-size:11px;color:#e5d8b1}.row-result{font-weight:bold}.row-appeal{color:#ffab91}#deliveries{overflow:visible}
 .letter{height:26px;display:flex;align-items:center;justify-content:center;gap:2px;font-weight:bold;font-size:15px;background:#152b24;border:1px solid #526e5e}.letter small{font-size:9px}.exact{color:#10291a;background:#a3d68a!important}.present{color:#36260d;background:#eed082!important}.absent{color:#f1e5d0;background:#5a625b!important}.empty{color:#648273}
@@ -72,7 +79,7 @@
 
 /* Keep all six submitted balls in view; finished words retain their result,
    while previous attempts recede without losing readable letter clues. */
-.delivery-word-start{border-top:1px solid #789274;padding-top:5px;margin-top:5px}
+.delivery-word-start::before{content:"";position:absolute;top:-3px;left:0;right:0;border-top:1px solid #789274;pointer-events:none}
 .delivery-completed .letter.exact{background:#4b6846!important;color:#e6f2db;border-color:#668460}
 .delivery-completed .letter.present{background:#695a3b!important;color:#fff1cc;border-color:#8a7950}
 .delivery-completed .letter.absent{background:#34443c!important;color:#d6e2d7;border-color:#54695c}
@@ -92,4 +99,59 @@
 }
 @media(prefers-reduced-motion:reduce){
   #entry.entry-rejected{animation:none}
+}
+
+/* A stable portrait playfield. The six history rows share a bounded central
+   region; on exceptionally short screens only that region scrolls. */
+body{height:100vh;height:100dvh;overflow:hidden}
+#app{height:calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom));height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;padding:6px 10px 5px;--key-height:clamp(34px,5.8dvh,44px)}
+.scoreboard{flex:none;padding:6px 8px}
+.score-stats strong{flex-wrap:nowrap;height:31px;overflow:hidden}
+.appeal{margin-top:5px}
+.appeal>span{font-size:17px}
+.over-score-head{margin-top:5px}
+.scorecard{flex:1;min-height:0;display:flex;flex-direction:column;margin:0;padding:6px;overflow:hidden}
+.scorecard .scorehead{flex:none;min-height:24px;margin:0;gap:4px}
+#word-over-heading{font-size:11px;line-height:1.1}
+#guesses{text-align:right;line-height:1.1;white-space:nowrap}
+.ball-labels{flex:none;margin:2px 0 3px}
+#deliveries{position:relative;flex:1;min-height:0;display:grid;grid-template-rows:repeat(6,minmax(22px,1fr));gap:4px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.delivery{position:relative;min-height:0;margin:0;align-items:stretch}
+.delivery .letter{height:100%;min-height:0}
+.delivery .ballnum,.delivery .row-result{align-self:center}
+.delivery-empty .letter{border-color:#789274}
+.delivery-empty .ballnum{color:#f7dd8d;font-weight:700}
+.delivery-pending .letter,.delivery-unbowled .letter{background:#192f27;border-color:#3b5649}
+.delivery-pending .ballnum,.delivery-pending .row-result,.delivery-unbowled .ballnum,.delivery-unbowled .row-result{color:#81958a}
+.legend{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:2px 6px;margin:4px 0 0;font-size:9px;line-height:1.2}
+.legend span{white-space:nowrap}
+#message{flex:none;height:3.6em;min-height:0;line-height:1.2;font-size:11px;margin:4px 0 0;overflow:auto}
+#control-dock{flex:none;margin:0;min-width:0}
+#controls-area{position:relative}
+#entry{width:100%;height:36px;max-width:320px;margin:0 auto 5px;align-items:stretch;font-size:20px}
+#entry span{display:grid;place-items:center;line-height:1;padding:0}
+#keyboard{display:flex;flex-direction:column;gap:4px}
+.keyrow{margin:0}
+.keyrow button{height:var(--key-height)}
+#controls-area[data-playing="false"] #entry,#controls-area[data-playing="false"] #keyboard{visibility:hidden;pointer-events:none}
+#continue{position:absolute;top:50%;left:0;transform:translateY(-50%);margin:0}
+#utility{position:relative;display:flex;align-items:center;justify-content:space-between;gap:5px;margin-top:4px;font-size:10px}
+#utility footer,#utility .rules{margin:0}
+#utility .rules p{position:absolute;z-index:30;bottom:100%;left:0;right:0;max-height:45dvh;overflow:auto;overscroll-behavior:contain;background:#203d32;border:2px solid #789274;padding:10px;box-shadow:2px 2px #071911;margin:0}
+@media(max-height:650px){
+  #app{gap:4px;--key-height:34px}
+  .scoreboard{padding:4px 6px;border-width:3px}
+  .score-stats strong{height:27px;min-height:27px;font-size:19px}
+  .appeal>span{font-size:15px}
+  .ball-symbol{font-size:16px}
+  .ball-dot .ball-symbol{font-size:17px}
+  #entry{height:30px;margin-bottom:3px;font-size:18px}
+  #keyboard{gap:3px}
+  #message{font-size:10px}
+}
+
+/* On very short landscape viewports keep controls reachable rather than clip. */
+@media(max-height:420px){
+  body{overflow:auto}
+  #app{min-height:420px}
 }

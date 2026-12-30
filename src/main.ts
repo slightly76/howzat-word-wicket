@@ -5,12 +5,14 @@ import { BALLS_PER_OVER, bowlingLengthLabel, pickSolution, pickSolutionOfLength,
 import { setPlateValue, setAppealPlates, flyRuns, clearRunFlight } from './ui/scoreboard';
 import { ballScorecard, overRuns, renderBallScorecard } from './ui/ballScorecard';
 import { guessHistoryRows } from './ui/guessHistory';
+import { createShotOverlay, shotPresentation } from './ui/shotOverlay';
 import './style.css';
 
 const app = document.querySelector<HTMLElement>('#app')!;
 app.innerHTML = `
 <section class="scoreboard" aria-label="Cricket scoreboard">
-  <div class="scorehead"><h2>INNINGS</h2><span id="match-status">AT THE CREASE</span></div>
+  <div class="scorehead board-title"><h1 class="brand">HOWZAT<span>!</span> <small>WORD WICKET</small></h1><span id="match-status">AT THE CREASE</span></div>
+  <div class="scoreboard-body">
   <div class="score-stats">
     <div><span>RUNS</span><strong id="score">000</strong></div>
     <div><span>OVER</span><strong id="over-number">01</strong></div>
@@ -19,14 +21,12 @@ app.innerHTML = `
   <div class="appeal" id="appeal" aria-label="HOWZAT: no letters revealed"></div>
   <div class="over-score-head"><span id="word-number">THIS OVER · WORD 1</span><strong id="over-runs">0 runs</strong></div>
   <div id="ball-scorecard" role="list" aria-label="Ball-by-ball scorecard"></div>
+  <div id="stadium" aria-hidden="true">
+    <div id="stadium-canvas"></div>
+    <div id="shot-caption"></div>
+  </div>
+  </div>
 </section>
-<div id="stadium">
-  <div id="stadium-canvas" aria-hidden="true"></div>
-  <header class="stadium-brand" aria-label="Howzat! Word Wicket">
-    <h1 class="brand">HOWZAT<span>!</span></h1>
-    <div class="subtitle">WORD WICKET</div>
-  </header>
-</div>
 <section class="scorecard" aria-label="Current over">
   <div class="scorehead"><h2 id="word-over-heading">WORD OVER</h2><span id="guesses">0 guesses</span></div>
   <div class="ball-labels" id="letter-labels" aria-hidden="true"></div>
@@ -34,11 +34,15 @@ app.innerHTML = `
   <div class="legend"><span><b class="exact new-exact">✓</b> New right spot</span><span><b class="exact">✓</b> Known right spot</span><span><b class="present">↔</b> Wrong spot</span><span><b class="absent">•</b> No match</span></div>
   <p id="message" role="status" aria-live="polite"></p>
 </section>
+<div id="control-dock"><div id="controls-area">
 <div id="entry" aria-label="Current guess"></div>
 <div id="keyboard" aria-label="On-screen keyboard"></div>
 <button id="continue" type="button" hidden></button>
+</div>
+<div id="utility">
 <details class="rules"><summary>How to play</summary><p>Each over is short (4 letters), good length (5 letters), or full (6 letters). Every over lasts six balls unless dismissed: one valid guess per ball. Solve early and a new word of the same length appears immediately; the ball count, score and HOWZAT letters carry over. Previous guesses remain on the scorecard until the next over; active letter clues reset for each new word. Discover a new letter to avoid an appeal; a new correct position scores one run, up to four. Solve on actual over balls 1–3 for six runs or balls 4–5 for four. On ball six, solving scores only newly correct positions (up to four), with no appeal. Solving on balls 1–6 removes up to 6, 4, 3, 2, 1 or 0 HOWZAT letters respectively. On the sixth ball the over ends, without revealing any unsolved answer. An incorrect valid guess with no new discoveries adds one HOWZAT letter. Complete HOWZAT and you're out. The ball-by-ball scorecard shows runs, • for a dot ball, ! for an appeal and W for dismissal. Invalid words do not count.</p></details>
-<footer>Development build · <a href="./dictionary-notices.txt" target="_blank" rel="noopener">Dictionary credits</a></footer>`;
+<footer>Development build · <a href="./dictionary-notices.txt" target="_blank" rel="noopener">Dictionary credits</a></footer>
+</div></div>`;
 
 const stadium = new StadiumScene();
 new Phaser.Game({ type:Phaser.CANVAS, parent:'stadium-canvas', width:320, height:104, pixelArt:true,
@@ -51,6 +55,12 @@ let last: Delivery | undefined;
 let feedback = `Find a ${innings.over.wordLength}-letter word to start your innings.`;
 let renderedOver: Over | undefined;
 const el = (id:string) => document.getElementById(id)!;
+const shotOverlay = createShotOverlay(shot=>{
+  const overlay=el('stadium');
+  overlay.dataset.emphasis=shot.emphasis;
+  el('shot-caption').textContent=shot.caption;
+  overlay.classList.add('shot-visible');
+},()=>el('stadium').classList.remove('shot-visible'));
 const symbols: Record<Mark,string> = {exact:'✓',present:'↔',absent:'•'};
 function describe(d: Delivery):string {
   if(innings.status==='out')return `HOWZAT! All out for ${innings.score}.`;
@@ -104,11 +114,11 @@ function render(message = feedback) {
       const row=document.createElement('div');
       row.className='delivery delivery-'+kind+(startsWord?' delivery-word-start':'');
       row.setAttribute('role','listitem');
-      row.setAttribute('aria-label',`Ball ${ball}, word ${wordNumber}${kind==='solved'?', solved':kind==='completed'?', completed word':kind==='empty'?', next guess':''}`);
+      row.setAttribute('aria-label',wordNumber===undefined?`Ball ${ball}, ${kind==='pending'?'yet to be bowled':'not bowled'}`:`Ball ${ball}, word ${wordNumber}${kind==='solved'?', solved':kind==='completed'?', completed word':kind==='empty'?', next guess':''}`);
       const label=document.createElement('span');label.className='ballnum';label.textContent=String(ball);row.append(label);
       for(let j=0;j<over.wordLength;j++){
         const cell=document.createElement('span');cell.className='letter'+(d?' '+d.marks[j]:' empty');
-        cell.textContent=d?d.word[j]:'·';
+        cell.textContent=d?d.word[j]:kind==='empty'?'·':'';
         if(d){
           const fresh=d.newExactPositions[j];
           if(fresh)cell.classList.add('new-exact');
@@ -121,6 +131,15 @@ function render(message = feedback) {
       result.setAttribute('aria-label',d?balls[ball-1].description:'No result yet');row.append(result);
       el('deliveries').append(row);
     });
+    // Only needed if the viewport is too short to show all six reserved rows.
+    const activeIndex=innings.status==='playing'?Math.min(over.deliveries.length,BALLS_PER_OVER-1):Math.max(0,over.deliveries.length-1);
+    const activeRow=el('deliveries').children[activeIndex] as HTMLElement|undefined;
+    if(activeRow){
+      const history=el('deliveries');
+      if(activeRow.offsetTop+activeRow.offsetHeight>history.scrollTop+history.clientHeight){
+        history.scrollTop=activeRow.offsetTop+activeRow.offsetHeight-history.clientHeight;
+      }else if(activeRow.offsetTop<history.scrollTop)history.scrollTop=activeRow.offsetTop;
+    }
   }
   el('entry').replaceChildren(...Array.from({length:over.wordLength},(_,i)=>{
     const tile=document.createElement('span');tile.textContent=input[i]??'·';return tile;
@@ -128,8 +147,9 @@ function render(message = feedback) {
   el('entry').setAttribute('aria-label',`Current guess: ${input || 'empty'}`);
   el('message').textContent=message;
   const playing=innings.status==='playing';
-  el('entry').hidden=!playing;
-  el('keyboard').hidden=!playing;
+  el('controls-area').dataset.playing=String(playing);
+  el('entry').inert=!playing;
+  el('keyboard').inert=!playing;
   const button=el('continue') as HTMLButtonElement;
   button.hidden=playing;
   button.textContent=innings.status==='out'?'New innings':'Next over';
@@ -152,10 +172,10 @@ function key(value:string){
   if(innings.status!=='playing')return;
   if(value==='Enter'){
     const result=bowl(innings,input);
-    if(result.error){rejectGuess(result.error);return;}
-    clearGuessError();
+    if(result.error){shotOverlay.cancel();rejectGuess(result.error);return;}
+    shotOverlay.cancel();clearGuessError();
     innings=result.innings;last=result.delivery;input='';
-    if(last){feedback=describe(last);stadium.playShot(last.outcome,innings.status==='out');}
+    if(last)feedback=describe(last);
     const replacement=innings.status==='between-words';
     if(replacement){
       const {wordLength,answer}=innings.over;
@@ -164,14 +184,21 @@ function key(value:string){
     render();
     // The most recent submitted ball stays in the history even after a solve.
     const resultCell=el('deliveries').querySelector<HTMLElement>(`.delivery:nth-child(${innings.over.deliveries.length}) .row-result`);
-    if(last && resultCell)flyRuns(resultCell,el('score'),last.runs,last.outcome==='four'||last.outcome==='six');
+    if(last){
+      const delivery=last;
+      const animateRuns=()=>{if(resultCell)flyRuns(resultCell,el('score'),delivery.runs,delivery.outcome==='four'||delivery.outcome==='six');};
+      if(stadium.playShot(delivery.outcome,innings.status==='out')){
+        clearRunFlight();
+        shotOverlay.show(shotPresentation(delivery,innings.status==='out'),animateRuns);
+      }else animateRuns();
+    }
     return;
   }else if(value==='Backspace'){
     if(!input.length)return;
     input=input.slice(0,-1);
   }else if(/^[A-Z]$/.test(value)&&input.length<innings.over.wordLength)input+=value;
   else return;
-  clearGuessError();
+  shotOverlay.cancel();clearGuessError();
   render();
 }
 for(const letters of ['QWERTYUIOP','ASDFGHJKL','ZXCVBNM']){
@@ -190,7 +217,7 @@ function proceed(){
   if(innings.status==='between-overs'){innings=nextOver(innings,pickSolution(played,Math.random,innings.over.answer));feedback=`New over. Find a ${innings.over.wordLength}-letter word.`;}
   else if(innings.status==='out'){played.clear();innings=startInnings(pickSolution(played));last=undefined;feedback=`Find a ${innings.over.wordLength}-letter word to start your innings.`;}
   else return;
-  clearRunFlight();clearGuessError();input='';render();
+  shotOverlay.cancel();clearRunFlight();clearGuessError();input='';render();
 }
 window.addEventListener('keydown', e=>{
   if(e.ctrlKey||e.metaKey||e.altKey)return;

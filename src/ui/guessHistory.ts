@@ -1,14 +1,15 @@
 import type { Delivery, Innings, Over } from '../game/over';
+import { BALLS_PER_OVER } from '../game/words';
 
 export type GuessHistoryRow = {
   ball: number;
-  wordNumber: number;
+  wordNumber?: number;
   delivery?: Delivery;
-  kind: 'active' | 'completed' | 'solved' | 'empty';
+  kind: 'active' | 'completed' | 'solved' | 'empty' | 'pending' | 'unbowled';
   startsWord: boolean;
 };
 
-/** Each visible row is a real delivery, or the next ball's empty prompt.
+/** Reserve one row for each ball, including the next prompt and unused balls.
  * Previous words stay on the scorecard without becoming current-word clues.
  * Derive solved rows only from submitted marks, never from a hidden answer.
  */
@@ -23,8 +24,11 @@ export function guessHistoryRows(over: Over, status: Innings['status']): GuessHi
     if (solved) wordNumber++;
     return row;
   });
-  if (status === 'playing' && over.deliveries.length === over.wordStart) {
-    rows.push({ ball: over.deliveries.length + 1, wordNumber, kind: 'empty', startsWord });
+  while (rows.length < BALLS_PER_OVER) {
+    const next = (status === 'playing' || status === 'between-words') && rows.length === over.deliveries.length;
+    rows.push(next
+      ? { ball: rows.length + 1, wordNumber, kind: 'empty', startsWord }
+      : { ball: rows.length + 1, kind: status === 'playing' || status === 'between-words' ? 'pending' : 'unbowled', startsWord: false });
   }
   return rows;
 }

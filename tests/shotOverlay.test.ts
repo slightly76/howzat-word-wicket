@@ -1,0 +1,49 @@
+import { describe, expect, it, vi, afterEach } from 'vitest';
+import { createShotOverlay, shotPresentation } from '../src/ui/shotOverlay';
+
+afterEach(()=>vi.useRealTimers());
+describe('shot overlay',()=>{
+  it('distinguishes real boundaries from four ordinary runs and keeps important shots on screen longer',()=>{
+    const ordinary=shotPresentation({outcome:'runs',runs:4},false);
+    const boundary=shotPresentation({outcome:'four',runs:4},false);
+    const appeal=shotPresentation({outcome:'appeal',runs:0},false);
+    const out=shotPresentation({outcome:'appeal',runs:0},true);
+    expect(ordinary).toMatchObject({caption:'4 RUNS',emphasis:'ordinary'});
+    expect(boundary).toMatchObject({caption:'FOUR!',emphasis:'boundary'});
+    expect(appeal.caption).toBe('HOWZAT!');
+    expect(out.caption).toBe('WICKET!');
+    expect(boundary.duration).toBeGreaterThan(ordinary.duration);
+    expect(out.duration).toBeGreaterThan(appeal.duration);
+  });
+  it('automatically returns to the scoreboard and runs the completion callback once',()=>{
+    vi.useFakeTimers();
+    const show=vi.fn(),hide=vi.fn(),done=vi.fn();
+    const overlay=createShotOverlay(show,hide);
+    const shot=shotPresentation({outcome:'runs',runs:1},false);
+    overlay.show(shot,done);
+    expect(show).toHaveBeenCalledWith(shot);
+    vi.advanceTimersByTime(shot.duration-1);
+    expect(hide).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(hide).toHaveBeenCalledTimes(1);
+    expect(done).toHaveBeenCalledTimes(1);
+  });
+  it('cancels on input and never lets an old timer hide a newer delivery',()=>{
+    vi.useFakeTimers();
+    const show=vi.fn(),hide=vi.fn(),done=vi.fn();
+    const overlay=createShotOverlay(show,hide);
+    const ordinary=shotPresentation({outcome:'dot',runs:0},false);
+    const boundary=shotPresentation({outcome:'six',runs:6},false);
+    overlay.show(ordinary,done);
+    vi.advanceTimersByTime(400);
+    overlay.show(boundary,done);
+    expect(hide).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(ordinary.duration);
+    expect(hide).toHaveBeenCalledTimes(1);
+    overlay.cancel();
+    expect(hide).toHaveBeenCalledTimes(2);
+    vi.runAllTimers();
+    expect(done).not.toHaveBeenCalled();
+    expect(hide).toHaveBeenCalledTimes(2);
+  });
+});

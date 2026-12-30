@@ -50,13 +50,13 @@ export class StadiumScene extends Phaser.Scene {
     this.ball=this.add.rectangle(78,68,4,4,0xad3d38).setVisible(false);
   }
   playShot(outcome:Outcome, out:boolean) {
-    if(!this.bowler||!this.batter||!this.bat||!this.ball||!this.stumps)return;
+    if(!this.bowler||!this.batter||!this.bat||!this.ball||!this.stumps)return false;
     const bowler=this.bowler,bat=this.bat,ball=this.ball,stumps=this.stumps;
     for(const tween of this.active)tween.stop();
     this.active=[];
     bowler.setPosition(74,79);bat.setAngle(0);stumps.setAngle(0);
     ball.setVisible(false).setPosition(78,68);
-    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return false;
     const tween=(config:Phaser.Types.Tweens.TweenBuilderConfig)=>this.active.push(this.tweens.add(config));
     tween({targets:bowler,x:96,duration:170,onComplete:()=>{
       ball.setVisible(true).setPosition(103,68);
@@ -76,5 +76,6 @@ export class StadiumScene extends Phaser.Scene {
       }});
       tween({targets:bowler,x:74,duration:400});
     }});
+    return true;
   }
 }
