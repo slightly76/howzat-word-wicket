@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import type { Delivery } from '../game/over';
 import { SHOT_MOTION_SCALE } from '../ui/shotOverlay';
-import { shotVisual, umpireSignalForVisual, type ShotVisual } from '../ui/shotVisual';
+import { shotVisual, dotBallAction, umpireSignalForVisual, type ShotVisual } from '../ui/shotVisual';
 
 import { UmpireInset } from './UmpireInset';
 
@@ -17,6 +17,8 @@ export class StadiumScene extends Phaser.Scene {
   private batter!: Player;
   private nonStriker!: Player;
   private fielder!: Player;
+  private keeper!: Player;
+  private dotsPlayed = 0;
   private bat!: Phaser.GameObjects.Container;
   private ball!: Phaser.GameObjects.Rectangle;
   private fieldBall!: Phaser.GameObjects.Rectangle;
@@ -83,7 +85,13 @@ export class StadiumScene extends Phaser.Scene {
     this.wicket(89);this.stumps=this.wicket(245);
     this.bowler=this.player(this.pitch,74,79,0xe6dab4);
     this.player(this.pitch,94,57,0x3c3e39);
-    this.player(this.pitch,278,63,0x6c5037);
+    this.keeper=this.player(this.pitch,278,75,0x283b40);
+    const gloves=this.graphics(this.keeper.body);
+    // Distinct wicketkeeping gloves and pads.
+    this.rect(gloves,-11,-11,5,5,0xdce5dc);
+    this.rect(gloves,-8,-6,5,4,0xaebeb7);
+    this.rect(gloves,-4,-3,3,8,0xe8e9d8);
+    this.rect(gloves,1,-3,3,8,0xe8e9d8);
     this.nonStriker=this.player(this.pitch,103,86,0x283b40);
     this.batter=this.player(this.pitch,224,79,0x283b40);
     const batSprite=this.add.rectangle(0,8,3,19,0xb47742);
@@ -123,7 +131,8 @@ export class StadiumScene extends Phaser.Scene {
     this.pitch.setVisible(true);this.outfield.setVisible(false);
     this.bowler.body.setPosition(74,79);this.batter.body.setPosition(224,79);
     this.nonStriker.body.setPosition(103,86);this.fielder.body.setPosition(183,66);
-    for(const player of [this.bowler,this.batter,this.nonStriker,this.fielder]){player.body.setAngle(0);this.drawLegs(player);}
+    this.keeper.body.setPosition(278,75);
+    for(const player of [this.bowler,this.batter,this.nonStriker,this.fielder,this.keeper]){player.body.setAngle(0);this.drawLegs(player);}
     this.bat.setAngle(0);this.stumps.setAngle(0);
     this.ball.setVisible(false).setPosition(78,68);
     this.fieldBall.setVisible(false).setPosition(-8,83);
@@ -187,11 +196,30 @@ export class StadiumScene extends Phaser.Scene {
     this.reset();
     if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return false;
     const visual=shotVisual(delivery,out);
+    const dot=dotBallAction(visual,this.dotsPlayed);
+    if(dot)this.dotsPlayed++;
     const bowler=this.bowler.body,ball=this.ball;
     this.motion({targets:bowler,x:96,duration:170,delay:100,onComplete:()=>{
       ball.setVisible(true).setPosition(103,68);
-      this.motion({targets:ball,x:164,y:88,duration:165,onComplete:()=>{
-        this.motion({targets:ball,x:224,y:73,duration:180,onComplete:()=>{
+      this.motion({targets:ball,x:164,y:dot==='leave'?75:88,duration:165,onComplete:()=>{
+        if(dot==='leave'){
+          // Shoulder arms and let the ball pass outside the stumps.
+          this.motion({targets:this.batter.body,y:87,duration:140});
+          this.motion({targets:this.bat,angle:-155,duration:140});
+          this.motion({targets:ball,x:250,y:64,duration:240,ease:'Linear',onComplete:()=>{
+            this.motion({targets:this.keeper.body,x:275,y:76,duration:140});
+            this.motion({targets:ball,x:265,y:66,duration:170,ease:'Linear',onComplete:()=>{
+              ball.setVisible(false);
+              this.motion({targets:this.keeper.body,angle:12,duration:100,yoyo:true});
+            }});
+          }});
+          return;
+        }
+        if(dot==='defensive-shot'){
+          // Meet the delivery with a short, downward bat movement, not a drive.
+          this.motion({targets:this.bat,angle:18,duration:125});
+        }
+        this.motion({targets:ball,x:dot==='defensive-shot'?228:224,y:dot==='defensive-shot'?78:73,duration:180,onComplete:()=>{
           if(visual==='appeal'||visual==='wicket'){
             this.motion({targets:ball,x:248,y:78,duration:100,onComplete:()=>{
               if(visual==='wicket')this.motion({targets:this.stumps,angle:70,duration:180});
@@ -200,11 +228,15 @@ export class StadiumScene extends Phaser.Scene {
             }});
             return;
           }
-          this.motion({targets:this.bat,angle:visual==='aerial-six'?-145:-95,duration:100,yoyo:true});
-          if(visual==='defend'){
-            this.motion({targets:ball,x:239,y:89,duration:180,onComplete:()=>ball.setVisible(false)});
+          if(dot==='defensive-shot'){
+            this.motion({targets:ball,x:218,y:89,duration:130,ease:'Sine.easeIn',onComplete:()=>{
+              // The ball trickles a few pixels and remains on the pitch.
+              this.motion({targets:ball,x:210,y:89,duration:230,ease:'Quad.easeOut'});
+            }});
+            this.motion({targets:this.bat,angle:0,duration:220});
             return;
           }
+          this.motion({targets:this.bat,angle:visual==='aerial-six'?-145:-95,duration:100,yoyo:true});
           const cut=visual==='fielded'||visual==='ground-four'||visual==='aerial-six';
           this.motion({targets:ball,x:328,y:visual==='aerial-six'?-8:85,duration:230,onComplete:()=>{
             ball.setVisible(false);
