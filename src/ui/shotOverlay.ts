@@ -1,5 +1,5 @@
 import type { Delivery } from '../game/over';
-import { shotVisual, SHOT_LINGER_MS } from './shotVisual';
+import { shotVisual, SHOT_LINGER_MS, type ShotVisual } from './shotVisual';
 
 // Keep presentation timings separate from game rules, so a future animation
 // speed/disable setting can change them without affecting the innings.
@@ -9,8 +9,8 @@ export const SHOT_MOTION_SCALE = 1.35;
 
 export type ShotPresentation = { caption: string; duration: number; emphasis: 'ordinary' | 'boundary' | 'appeal' | 'wicket' };
 
-export function shotPresentation(delivery: Pick<Delivery,'outcome' | 'runs'>, out: boolean): ShotPresentation {
-  const duration=SHOT_LINGER_MS[shotVisual(delivery,out)];
+export function shotPresentation(delivery: Pick<Delivery,'outcome' | 'runs'>, out: boolean, visual:ShotVisual=shotVisual(delivery,out)): ShotPresentation {
+  const duration=SHOT_LINGER_MS[visual];
   if (out) return { caption: 'WICKET!', duration, emphasis: 'wicket' };
   if (delivery.outcome === 'six' || delivery.outcome === 'four') {
     return { caption: delivery.outcome === 'six' ? 'SIX!' : 'FOUR!', duration, emphasis: 'boundary' };

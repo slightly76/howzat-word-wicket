@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import Phaser from 'phaser';
 import { StadiumScene } from './scenes/StadiumScene';
 import { bowl, nextOver, nextWord, currentWordDeliveries, startInnings, HOWZAT, recoveryForBall, type Delivery, type Over } from './game/over';
@@ -45,10 +46,14 @@ app.innerHTML = `
 <footer><a href="./dictionary-notices.txt" target="_blank" rel="noopener">Dictionary credits</a></footer>
 </div></div>`;
 
-const stadium = new StadiumScene();
-new Phaser.Game({ type:Phaser.CANVAS, parent:'stadium-canvas', width:320, height:104, pixelArt:true,
-  scale:{ mode:Phaser.Scale.FIT, autoCenter:Phaser.Scale.CENTER_BOTH }, scene:stadium,
-  banner:false, audio:{noAudio:true} });
+const stadium = new StadiumScene(()=>{
+  // Development-only animation preview: it never bowls a ball or awards runs.
+  if(import.meta.env.DEV && new URLSearchParams(window.location.search).get('preview')==='carpark-six'){
+    const delivery={outcome:'six',runs:6} as const;
+    const visual=stadium.playShot(delivery,false,()=>0);
+    if(visual)shotOverlay.show(shotPresentation(delivery,false,visual));
+  }
+});
 const played = new Set<string>();
 let innings = startInnings(pickSolutionOfLength(pickBowlingLength(),played));
 let input = '';
@@ -209,9 +214,10 @@ function key(value:string){
     if(last){
       const delivery=last;
       const animateRuns=()=>{if(resultCell)flyRuns(resultCell,el('score'),delivery.runs,delivery.outcome==='four'||delivery.outcome==='six');};
-      if(stadium.playShot(delivery,innings.status==='out')){
+      const visual=stadium.playShot(delivery,innings.status==='out');
+      if(visual){
         clearRunFlight();
-        shotOverlay.show(shotPresentation(delivery,innings.status==='out'),animateRuns);
+        shotOverlay.show(shotPresentation(delivery,innings.status==='out',visual),animateRuns);
       }else animateRuns();
     }
     return;
@@ -258,3 +264,6 @@ window.addEventListener('keydown', e=>{
 });
 el('continue').onclick=proceed;
 render();
+new Phaser.Game({ type:Phaser.CANVAS, parent:'stadium-canvas', width:320, height:104, pixelArt:true,
+  scale:{ mode:Phaser.Scale.FIT, autoCenter:Phaser.Scale.CENTER_BOTH }, scene:stadium,
+  banner:false, audio:{noAudio:true} });
