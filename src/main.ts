@@ -51,7 +51,7 @@ app.innerHTML = `
 <button id="continue" type="button" hidden></button>
 </div>
 <div id="utility">
-<details class="rules"><summary>How to play</summary><p>Each over is short (4 letters), good length (5 letters), or full (6 letters). Every over lasts six balls unless dismissed: one valid guess per ball. Solve early and a new word of the same length appears immediately; the ball count, score and HOWZAT letters carry over. Previous guesses remain on the scorecard until the next over; active letter clues reset for each new word. Discover a new letter to avoid an appeal; a new correct position scores one run, up to four. Solve on actual over balls 1–3 for six runs or balls 4–5 for four. On ball six, solving scores only newly correct positions (up to four), with no appeal. Solving on balls 1–6 removes up to 6, 4, 3, 2, 1 or 0 HOWZAT letters respectively. On the sixth ball the over ends. An unsolved word and all its clues return the next time that length is bowled; use Earlier guesses to revisit its prior guesses. Previously scored positions cannot earn runs again. An incorrect valid guess with no new discoveries adds one HOWZAT letter. Complete HOWZAT and you're out. The ball-by-ball scorecard shows runs, • for a dot ball, ! for an appeal and W for dismissal. Invalid words do not count.</p></details>
+<details class="rules"><summary>How to play</summary><p>Each over is short (4 letters), good length (5 letters), or full (6 letters). Every over lasts six balls unless dismissed: one valid guess per ball. Solve early and a new word of the same length appears immediately; the ball count, score and HOWZAT letters carry over. Previous guesses remain on the scorecard until the next over; active letter clues reset for each new word. Discover a new letter to avoid an appeal; a new correct position scores one run, up to four. Solve a word in 1–3 valid guesses for six runs or 4–5 guesses for four. These guesses count across overs. From the sixth guess at the same word onwards, solving scores only newly correct positions (up to four), with no appeal. HOWZAT recovery is separate: solving on actual over balls 1–6 removes up to 6, 4, 3, 2, 1 or 0 letters respectively. On the sixth ball the over ends. An unsolved word and all its clues return the next time that length is bowled; use Earlier guesses to revisit its prior guesses. Previously scored positions cannot earn runs again. An incorrect valid guess with no new discoveries adds one HOWZAT letter. Complete HOWZAT and you're out. The ball-by-ball scorecard shows runs, • for a dot ball, ! for an appeal and W for dismissal. Invalid words do not count.</p></details>
 <footer><a href="./dictionary-notices.txt" target="_blank" rel="noopener">Dictionary credits</a></footer>
 </div></div>`;
 
@@ -96,15 +96,14 @@ function togglePriorPanel(open:boolean,restoreFocus=false){
 const symbols: Record<Mark,string> = {exact:'✓',present:'↔',absent:'•'};
 function describe(d: Delivery):string {
   if(innings.status==='out')return `HOWZAT! All out for ${innings.score}.`;
-  if(d.outcome==='six'||d.outcome==='four'){
-    const recovered=-d.appealDelta;
-    const recovery=recovered>0?` ${recovered} HOWZAT letter${recovered===1?'':'s'} removed.`:'';
-    const remaining=BALLS_PER_OVER-innings.over.deliveries.length;
-    return `${d.outcome==='six'?'SIX':'FOUR'}! Word solved on ball ${innings.over.deliveries.length}.${recovery} New word — ${remaining} ball${remaining===1?'':'s'} left.`;
-  }
   if(innings.over.solved){
-    const result=d.runs>0?`${d.runs} run${d.runs===1?'':'s'}.`:'Dot ball.';
-    return `Word solved on the final ball! ${result} No HOWZAT recovery.`;
+    const attempts=currentWordDeliveries(innings.over).length;
+    const recovered=-d.appealDelta;
+    const recovery=recovered>0?` ${recovered} HOWZAT letter${recovered===1?'':'s'} removed.`:' No HOWZAT letters removed.';
+    const remaining=BALLS_PER_OVER-innings.over.deliveries.length;
+    const result=d.outcome==='six'?'SIX!':d.outcome==='four'?'FOUR!':d.runs>0?`${d.runs} run${d.runs===1?'':'s'}!`:'Dot ball.';
+    const next=remaining>0?`New word — ${remaining} ball${remaining===1?'':'s'} left.`:'Over complete.';
+    return `${result} Solved in ${attempts} guess${attempts===1?'':'es'}.${recovery} ${next}`;
   }
   if(innings.status==='between-overs'){
     const result=d.outcome==='appeal'?'One HOWZAT letter added.':d.runs>0?`${d.runs} run${d.runs===1?'':'s'}.`:'Dot ball.';
@@ -125,7 +124,10 @@ function render(message = feedback) {
   setAppealPlates(el('appeal'),HOWZAT,innings.appeals);
   const recovery=recoveryForBall(over.deliveries.length+1);
   el('guesses').textContent=`${over.deliveries.length}/${BALLS_PER_OVER} balls${innings.status==='playing'?(recovery>0?' · Recover up to '+recovery:' · No recovery'):''}`;
-  el('word-number').textContent=`THIS OVER · WORD ${over.wordNumber}`;
+  const attempts=currentWordDeliveries(over).length;
+  el('word-number').textContent=innings.status==='playing'
+    ?`WORD ${over.wordNumber} · GUESS ${attempts+1}`
+    :`WORD ${over.wordNumber} · ${attempts} GUESS${attempts===1?'':'ES'}`;
   if(renderedOver!==over){
     renderedOver=over;
     const earlier=over.priorDeliveries;

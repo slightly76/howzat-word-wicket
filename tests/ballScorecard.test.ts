@@ -49,7 +49,7 @@ describe('ball-by-ball scoreboard', () => {
     expect(ballScorecard(innings.over.deliveries,innings.status).map(p=>p.symbol)).toEqual(['4','!','!','!','!','!']);
     expect(overRuns(innings.over.deliveries)).toBe(4);
   });
-  it('shows final-ball solves as ordinary runs or dots rather than boundary plates', () => {
+  it('shows six-attempt solves as ordinary runs or dots rather than boundary plates', () => {
     let match = bowl(startInnings('WICKET'),'TICKET').innings;
     for(let i=0;i<4;i++) match=bowl(match,'BANANA').innings;
     const solved=bowl(match,'WICKET').innings;
@@ -63,6 +63,17 @@ describe('ball-by-ball scoreboard', () => {
     for(let i=0;i<3;i++) allKnown=bowl(allKnown,'BANANA').innings;
     const dot=bowl(allKnown,'WICKET').innings;
     expect(ballScorecard(dot.over.deliveries,dot.status)[5]).toMatchObject({symbol:'•',kind:'dot'});
+  });
+  it('shows a boundary plate for a fresh word solved on the final ball',()=>{
+    const words=['BOWL','CATS','GAME','BALL','PLAY','TEST'];
+    let match=startInnings(words[0]);
+    for(let i=0;i<words.length;i++){
+      match=bowl(match,words[i]).innings;
+      if(i<words.length-1)match=nextWord(match,words[i+1]);
+    }
+    expect(ballScorecard(match.over.deliveries,match.status)[5]).toMatchObject({symbol:'6',kind:'boundary'});
+    expect(overRuns(match.over.deliveries)).toBe(36);
+    expect(match.status).toBe('between-overs');
   });
   it('does not count invalid guesses as balls', () => {
     const innings = bowl(startInnings('WICKET'),'ZZZZZZ').innings;

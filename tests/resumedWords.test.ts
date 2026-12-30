@@ -35,11 +35,33 @@ describe('unfinished words persist by bowling length',()=>{
     const repeat=bowl(match,'BOLT');
     expect(repeat.delivery).toMatchObject({runs:0,newExact:0,newLetters:0,outcome:'appeal'});
     const solved=bowl(match,'BOWL');
-    expect(solved.delivery).toMatchObject({runs:6,outcome:'six',newExact:2});
+    expect(solved.delivery).toMatchObject({runs:2,outcome:'runs',newExact:2});
     expect(solved.innings.pendingWords[4]).toBeUndefined();
     const fresh=nextWord(solved.innings,'CATS');
     expect(fresh.over.priorDeliveries).toHaveLength(0);
     expect(fresh.over.exactPositions).toEqual([false,false,false,false]);
+  });
+  it.each([
+    [1,6,'six'],[2,6,'six'],[3,4,'four'],[4,4,'four'],[5,4,'runs'],
+  ] as const)('retains %i prior attempts when awarding %i runs on the first ball of a resumed over', (prior,runs,outcome)=>{
+    const earlier=['BOWL','GAME','BALL','PLAY','TEST'];
+    const completed=6-prior;
+    let match=startInnings(earlier[0]);
+    for(let i=0;i<completed;i++){
+      match=bowl(match,earlier[i]).innings;
+      match=nextWord(match,i===completed-1?'CATS':earlier[i+1]);
+    }
+    for(let i=0;i<prior;i++)match=bowl(match,'BOWL').innings;
+    expect(match.status).toBe('between-overs');
+    expect(match.pendingWords[4]?.deliveries).toHaveLength(prior);
+    expect(match.appeals).toBe(prior);
+    match=nextOver(match,4,()=>{throw Error('must resume');});
+    expect(currentWordDeliveries(match.over)).toHaveLength(prior);
+    const result=bowl(match,'CATS');
+    expect(result.delivery).toMatchObject({runs,outcome,appealDelta:-prior});
+    expect(result.innings.appeals).toBe(0);
+    expect(result.innings.over.deliveries).toHaveLength(1);
+    expect(result.innings.status).toBe('between-words');
   });
   it('preserves only the final unfinished word and clears saved words when dismissed',()=>{
     let match=bowl(startInnings('BOWL'),'BOWL').innings;

@@ -149,10 +149,13 @@ export function bowl(innings: Innings, input: string): { innings: Innings; deliv
 
   const solved = word === over.answer;
   const ball = over.deliveries.length + 1;
-  const quick = solved && ball <= 3;
-  const boundary = solved && ball < BALLS_PER_OVER;
+  // Boundary rewards follow the word across overs and reset only for a new
+  // word. Recovery remains tied to the actual ball in the current over.
+  const attempt = currentWordDeliveries(over).length + 1;
+  const quick = solved && attempt <= 3;
+  const boundary = solved && attempt <= 5;
   const discovery = newExact > 0 || newLetters > 0;
-  // A last-ball solve is an ordinary scoring shot, never a boundary or appeal.
+  // A solve after five attempts uses ordinary position scoring, never an appeal.
   const outcome: Outcome = quick ? 'six' : boundary ? 'four' : newExact > 0 ? 'runs' : solved || discovery ? 'dot' : 'appeal';
   const runs = quick ? 6 : boundary ? 4 : Math.min(4, newExact);
   const recovered = solved ? Math.min(innings.appeals, recoveryForBall(ball)) : 0;

@@ -141,7 +141,7 @@ describe('innings scoring', () => {
     expect(currentWordDeliveries(continued.over)).toHaveLength(0);
     expect(continued.over.knownCounts).toEqual({});
     expect(continued.over.exactPositions).toEqual(Array(6).fill(false));
-    expect(bowl(continued,'LETTER').innings.score).toBe(10);
+    expect(bowl(continued,'LETTER').innings.score).toBe(12);
   });
   it('invalid guesses do not consume a ball or reduce recovery', () => {
     const start = { ...startInnings('WICKET'), appeals: 5 };
@@ -164,7 +164,8 @@ describe('innings scoring', () => {
     expect(continued.over.deliveries).toHaveLength(0);
     expect(continued.over.answer).toBe('WICKET');
     const solved = bowl(continued,'WICKET');
-    expect(solved.innings).toMatchObject({ score:10, appeals:0, completedOvers:1, status:'between-words' });
+    expect(solved.innings).toMatchObject({ score:5, appeals:0, completedOvers:1, status:'between-words' });
+    expect(solved.delivery).toMatchObject({runs:1,outcome:'runs'});
     expect(solved.delivery?.appealDelta).toBe(-5);
   });
   it('a missed sixth ball with new discoveries can still score and then end the over', () => {
