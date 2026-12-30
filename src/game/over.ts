@@ -52,17 +52,17 @@ export type Innings = {
   status: 'playing' | 'between-words' | 'between-overs' | 'out';
 };
 
-function startOver(answer: string, bowlingStyle: BowlingStyle = 'ordinary'): Over {
+function startOver(answer: string, bowlingStyle: BowlingStyle = 'medium'): Over {
   const word = normalise(answer);
   if (!isWordLength(word.length) || !acceptedGuesses.has(word)) throw new Error('Answer is not in the dictionary');
   return { answer: word, bowlingStyle, spinDotStreak: 0, wordLength: word.length, deliveries: [], priorDeliveries: [], wordStart: 0, wordNumber: 1, exactPositions: Array(word.length).fill(false), knownCounts: {}, solved: false };
 }
-export function startInnings(answer: string, bowlingStyle: BowlingStyle = 'ordinary'): Innings {
+export function startInnings(answer: string, bowlingStyle: BowlingStyle = 'medium'): Innings {
   return { score: 0, appeals: 0, completedOvers: 0, pendingWords: {}, over: startOver(answer,bowlingStyle), status: 'playing' };
 }
 
 /** Resume the unfinished word of the selected length, or lazily draw a fresh one. */
-export function nextOver(innings: Innings, length: WordLength, pickAnswer: (length: WordLength) => string, bowlingStyle: BowlingStyle = 'ordinary'): Innings {
+export function nextOver(innings: Innings, length: WordLength, pickAnswer: (length: WordLength) => string, bowlingStyle: BowlingStyle = 'medium'): Innings {
   if (innings.status !== 'between-overs') throw new Error('Finish the current over first');
   const saved = innings.pendingWords[length];
   const fresh = startOver(saved?.answer ?? pickAnswer(length),bowlingStyle);

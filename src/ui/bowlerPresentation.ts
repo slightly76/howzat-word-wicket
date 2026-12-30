@@ -6,7 +6,7 @@ export const BOWLER_INTRO_MS = 2400;
 export function bowlerIcon(style:BowlingStyle):string{
   const colour=BOWLER_RULES[style].colour;
   const trail={
-    ordinary:'',
+    medium:'',
     fast:'<path d="M1 7h12v2H1zM0 13h12v2H0zM3 19h10v2H3z"/>',
     swing:'<path d="M2 13h2V9h2V6h4V4h10V2l6 4-6 4V7h-9v2H7v4zM30 15h-2v4h-2v3h-4v2H12v2l-6-4 6-4v3h9v-2h4v-4z"/>',
     spin:'<path d="M5 17H3V9h2V5h4V3h14v2h4v4h2v10h-2v4h-4v2H9v-2H5v-4h2v-3l-5 4 5 3v-4h2v2h14v-2h2v-10h-2V7H9v2H7v8z"/>',

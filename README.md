@@ -44,14 +44,14 @@ The base game is an endless innings: each over consists of exactly six valid gue
 
 ## Bowling styles
 
-The first over is ordinary. Later overs independently select ordinary, fast, swing or spin with equal probability, at any of the three word lengths. The style stays fixed across all words in that over.
+The first over is medium pace. Later overs independently select medium, fast, swing or spin with equal probability, at any of the three word lengths. The style stays fixed across all words in that over.
 
 - **Fast:** two runs per newly correct position (cap four); no discovery adds two HOWZAT letters, limited by remaining letters.
 - **Swing:** one extra run per previously known misplaced occurrence newly placed correctly (cap four).
 - **Spin:** a second consecutive safe dot ball (new misplaced discovery with no runs) adds one HOWZAT letter; the discovery still counts. Runs, appeals, solves and over changes reset pressure.
-- **Ordinary:** baseline rules.
+- **Medium:** baseline rules.
 
-Quick-solve four/six rewards and HOWZAT recovery remain unchanged. Late solves use modified position scoring, never an appeal. Invalid guesses are still free. New overs briefly replace the scoreboard with an animated bowler introduction; tap or begin typing to skip. A persistent stitched-ball icon beside the length opens a rule reminder. Fast is light blue, swing orange and spin purple. The scorecard shows !! when an appeal adds two letters. A fast bowler can dismiss you from HOWZ, so the danger warning also activates there. For local development, add `?preview=fast`, `?preview=swing` or `?preview=spin` to preview an intro and play against that bowler.
+Quick-solve four/six rewards and HOWZAT recovery remain unchanged. Late solves use modified position scoring, never an appeal. Invalid guesses are still free. New overs briefly replace the scoreboard with an animated bowler introduction; tap or begin typing to skip. A persistent stitched-ball icon beside the length opens a rule reminder. Fast is light blue, swing orange and spin purple. The scorecard shows !! when an appeal adds two letters. A fast bowler can dismiss you from HOWZ, so the danger warning also activates there. For local development, add `?preview=fast`, `?preview=swing` `?preview=spin` or `?preview=medium` to preview an intro and play against that bowler.
 
 ## Offline dictionary
 

@@ -6,8 +6,8 @@ import { isDismissalWarning } from '../src/ui/scoreboard';
 import { bowlerIcon } from '../src/ui/bowlerPresentation';
 
 describe('bowling styles',()=>{
-  it('starts ordinary and selects all four styles later',()=>{
-    expect(pickBowlingStyle(0,()=>.99)).toBe('ordinary');
+  it('starts medium and selects all four styles later',()=>{
+    expect(pickBowlingStyle(0,()=>.99)).toBe('medium');
     expect([0,.25,.5,.75].map(r=>pickBowlingStyle(1,()=>r))).toEqual(BOWLING_STYLES);
   });
   it('fast doubles newly correct positions, capped at four, not previously scored positions',()=>{
