@@ -9,9 +9,8 @@ import './style.css';
 
 const app = document.querySelector<HTMLElement>('#app')!;
 app.innerHTML = `
-<header><div class="brand">HOWZAT<span>!</span></div><div class="subtitle">WORD WICKET</div></header>
 <section class="scoreboard" aria-label="Cricket scoreboard">
-  <div class="scorehead"><h1>INNINGS</h1><span id="match-status">AT THE CREASE</span></div>
+  <div class="scorehead"><h2>INNINGS</h2><span id="match-status">AT THE CREASE</span></div>
   <div class="score-stats">
     <div><span>RUNS</span><strong id="score">000</strong></div>
     <div><span>OVER</span><strong id="over-number">01</strong></div>
@@ -21,7 +20,13 @@ app.innerHTML = `
   <div class="over-score-head"><span id="word-number">THIS OVER · WORD 1</span><strong id="over-runs">0 runs</strong></div>
   <div id="ball-scorecard" role="list" aria-label="Ball-by-ball scorecard"></div>
 </section>
-<div id="stadium" aria-hidden="true"></div>
+<div id="stadium">
+  <div id="stadium-canvas" aria-hidden="true"></div>
+  <header class="stadium-brand" aria-label="Howzat! Word Wicket">
+    <h1 class="brand">HOWZAT<span>!</span></h1>
+    <div class="subtitle">WORD WICKET</div>
+  </header>
+</div>
 <section class="scorecard" aria-label="Current over">
   <div class="scorehead"><h2 id="word-over-heading">WORD OVER</h2><span id="guesses">0 guesses</span></div>
   <div class="ball-labels" id="letter-labels" aria-hidden="true"></div>
@@ -36,7 +41,7 @@ app.innerHTML = `
 <footer>Development build · <a href="./dictionary-notices.txt" target="_blank" rel="noopener">Dictionary credits</a></footer>`;
 
 const stadium = new StadiumScene();
-new Phaser.Game({ type:Phaser.CANVAS, parent:'stadium', width:320, height:104, pixelArt:true,
+new Phaser.Game({ type:Phaser.CANVAS, parent:'stadium-canvas', width:320, height:104, pixelArt:true,
   scale:{ mode:Phaser.Scale.FIT, autoCenter:Phaser.Scale.CENTER_BOTH }, scene:stadium,
   banner:false, audio:{noAudio:true} });
 const played = new Set<string>();
