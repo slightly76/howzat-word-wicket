@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import type { Outcome } from '../game/over';
+import { SHOT_MOTION_SCALE } from '../ui/shotOverlay';
 
 /** Original, deliberately temporary pixel-art wicket. The animation is feedback,
  * not an input/timing mechanic; the rules engine determines the result first.
@@ -57,8 +58,9 @@ export class StadiumScene extends Phaser.Scene {
     bowler.setPosition(74,79);bat.setAngle(0);stumps.setAngle(0);
     ball.setVisible(false).setPosition(78,68);
     if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return false;
-    const tween=(config:Phaser.Types.Tweens.TweenBuilderConfig)=>this.active.push(this.tweens.add(config));
-    tween({targets:bowler,x:96,duration:170,onComplete:()=>{
+    const tween=(config:Phaser.Types.Tweens.TweenBuilderConfig & {duration:number})=>
+      this.active.push(this.tweens.add({...config,duration:config.duration*SHOT_MOTION_SCALE}));
+    tween({targets:bowler,x:96,duration:170,delay:100,onComplete:()=>{
       ball.setVisible(true).setPosition(103,68);
       tween({targets:ball,x:164,y:88,duration:165,onComplete:()=>{
         tween({targets:ball,x:224,y:73,duration:180,onComplete:()=>{

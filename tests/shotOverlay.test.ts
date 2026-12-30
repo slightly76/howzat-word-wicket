@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
-import { createShotOverlay, shotPresentation } from '../src/ui/shotOverlay';
+import { createShotOverlay, shotPresentation, SHOT_FADE_MS } from '../src/ui/shotOverlay';
 
 afterEach(()=>vi.useRealTimers());
 describe('shot overlay',()=>{
@@ -26,6 +26,10 @@ describe('shot overlay',()=>{
     expect(hide).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
     expect(hide).toHaveBeenCalledTimes(1);
+    expect(done).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(SHOT_FADE_MS-1);
+    expect(done).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
     expect(done).toHaveBeenCalledTimes(1);
   });
   it('cancels on input and never lets an old timer hide a newer delivery',()=>{
@@ -45,5 +49,20 @@ describe('shot overlay',()=>{
     vi.runAllTimers();
     expect(done).not.toHaveBeenCalled();
     expect(hide).toHaveBeenCalledTimes(2);
+  });
+  it('does not complete an old fade when a new shot appears',()=>{
+    vi.useFakeTimers();
+    const show=vi.fn(),hide=vi.fn(),oldDone=vi.fn(),newDone=vi.fn();
+    const overlay=createShotOverlay(show,hide);
+    const shot=shotPresentation({outcome:'runs',runs:1},false);
+    overlay.show(shot,oldDone);
+    vi.advanceTimersByTime(shot.duration);
+    expect(hide).toHaveBeenCalledTimes(1);
+    overlay.show(shot,newDone);
+    vi.advanceTimersByTime(SHOT_FADE_MS);
+    expect(oldDone).not.toHaveBeenCalled();
+    expect(hide).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(shot.duration);
+    expect(newDone).toHaveBeenCalledTimes(1);
   });
 });

@@ -5,7 +5,7 @@ import { BALLS_PER_OVER, bowlingLengthLabel, pickSolution, pickSolutionOfLength,
 import { setPlateValue, setAppealPlates, flyRuns, clearRunFlight } from './ui/scoreboard';
 import { ballScorecard, overRuns, renderBallScorecard } from './ui/ballScorecard';
 import { guessHistoryRows } from './ui/guessHistory';
-import { createShotOverlay, shotPresentation } from './ui/shotOverlay';
+import { createShotOverlay, shotPresentation, SHOT_FADE_MS } from './ui/shotOverlay';
 import './style.css';
 
 const app = document.querySelector<HTMLElement>('#app')!;
@@ -57,6 +57,7 @@ let renderedOver: Over | undefined;
 const el = (id:string) => document.getElementById(id)!;
 const shotOverlay = createShotOverlay(shot=>{
   const overlay=el('stadium');
+  overlay.style.setProperty('--shot-fade-duration',`${SHOT_FADE_MS}ms`);
   overlay.dataset.emphasis=shot.emphasis;
   el('shot-caption').textContent=shot.caption;
   overlay.classList.add('shot-visible');
