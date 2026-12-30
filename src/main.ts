@@ -6,6 +6,7 @@ import { BALLS_PER_OVER, bowlingLengthLabel, pickBowlingLength, pickSolutionOfLe
 import { setPlateValue, setAppealPlates, isDismissalWarning, flyRuns, clearRunFlight } from './ui/scoreboard';
 import { ballScorecard, overRuns, renderBallScorecard } from './ui/ballScorecard';
 import { guessHistoryRows } from './ui/guessHistory';
+import { carriedClueColumns } from './ui/carriedClues';
 import { createShotOverlay, shotPresentation, SHOT_FADE_MS } from './ui/shotOverlay';
 import './style.css';
 
@@ -30,9 +31,17 @@ app.innerHTML = `
 </section>
 <section class="scorecard" aria-label="Current over">
   <div class="scorehead"><h2 id="word-over-heading">WORD OVER</h2><span id="guesses">0 guesses</span></div>
+  <div id="resumed-row" hidden><strong>RESUMED WORD</strong><button id="prior-toggle" type="button" aria-controls="prior-panel" aria-expanded="false">Earlier guesses</button></div>
   <div class="ball-labels" id="letter-labels" aria-hidden="true"></div>
-  <div id="deliveries" role="list" aria-label="Over guess history" tabindex="0"></div>
-  <div class="legend"><span><b class="exact new-exact">✓</b> New right spot</span><span><b class="exact">✓</b> Known right spot</span><span><b class="present">↔</b> Wrong spot</span><span><b class="absent">•</b> No match</span></div>
+  <div id="carry-clues" class="ball-labels" role="group" aria-label="Discoveries from previous overs by guessed position" hidden></div>
+  <div id="history-area">
+    <div id="deliveries" role="list" aria-label="Over guess history" tabindex="0"></div>
+    <section id="prior-panel" role="region" aria-label="Earlier guesses for this word" hidden>
+      <div class="prior-head"><strong>Earlier guesses · same word</strong><button id="prior-close" type="button" aria-label="Close earlier guesses">Close</button></div>
+      <div id="prior-list" tabindex="0"></div>
+    </section>
+  </div>
+  <div class="legend"><span><b class="exact new-exact">✓</b> New right spot</span><span><b class="exact">✓</b> Known right spot</span><span><b class="present new-present">↔</b> New letter</span><span><b class="present">↔</b> Known letter</span><span><b class="absent">•</b> No match</span></div>
   <p id="message" role="status" aria-live="polite"></p>
 </section>
 <div id="control-dock"><div id="controls-area">
@@ -41,8 +50,7 @@ app.innerHTML = `
 <button id="continue" type="button" hidden></button>
 </div>
 <div id="utility">
-<details class="rules"><summary>How to play</summary><p>Each over is short (4 letters), good length (5 letters), or full (6 letters). Every over lasts six balls unless dismissed: one valid guess per ball. Solve early and a new word of the same length appears immediately; the ball count, score and HOWZAT letters carry over. Previous guesses remain on the scorecard until the next over; active letter clues reset for each new word. Discover a new letter to avoid an appeal; a new correct position scores one run, up to four. Solve on actual over balls 1–3 for six runs or balls 4–5 for four. On ball six, solving scores only newly correct positions (up to four), with no appeal. Solving on balls 1–6 removes up to 6, 4, 3, 2, 1 or 0 HOWZAT letters respectively. On the sixth ball the over ends. An unsolved word and all its clues return the next time that length is bowled; use Earlier clues to revisit its prior guesses. Previously scored positions cannot earn runs again. An incorrect valid guess with no new discoveries adds one HOWZAT letter. Complete HOWZAT and you're out. The ball-by-ball scorecard shows runs, • for a dot ball, ! for an appeal and W for dismissal. Invalid words do not count.</p></details>
-<details id="prior-clues" hidden><summary>Earlier clues</summary><div id="prior-panel" role="region" aria-label="Earlier guesses for this word"></div></details>
+<details class="rules"><summary>How to play</summary><p>Each over is short (4 letters), good length (5 letters), or full (6 letters). Every over lasts six balls unless dismissed: one valid guess per ball. Solve early and a new word of the same length appears immediately; the ball count, score and HOWZAT letters carry over. Previous guesses remain on the scorecard until the next over; active letter clues reset for each new word. Discover a new letter to avoid an appeal; a new correct position scores one run, up to four. Solve on actual over balls 1–3 for six runs or balls 4–5 for four. On ball six, solving scores only newly correct positions (up to four), with no appeal. Solving on balls 1–6 removes up to 6, 4, 3, 2, 1 or 0 HOWZAT letters respectively. On the sixth ball the over ends. An unsolved word and all its clues return the next time that length is bowled; use Earlier guesses to revisit its prior guesses. Previously scored positions cannot earn runs again. An incorrect valid guess with no new discoveries adds one HOWZAT letter. Complete HOWZAT and you're out. The ball-by-ball scorecard shows runs, • for a dot ball, ! for an appeal and W for dismissal. Invalid words do not count.</p></details>
 <footer><a href="./dictionary-notices.txt" target="_blank" rel="noopener">Dictionary credits</a></footer>
 </div></div>`;
 
@@ -68,6 +76,15 @@ const shotOverlay = createShotOverlay(shot=>{
   el('shot-caption').textContent=shot.caption;
   overlay.classList.add('shot-visible');
 },()=>el('stadium').classList.remove('shot-visible'));
+function togglePriorPanel(open:boolean,restoreFocus=false){
+  const panel=el('prior-panel');
+  const toggle=el('prior-toggle');
+  panel.hidden=!open;
+  el('deliveries').inert=open;
+  toggle.setAttribute('aria-expanded',String(open));
+  if(open)el('prior-close').focus();
+  else if(restoreFocus&&!el('resumed-row').hidden)toggle.focus();
+}
 const symbols: Record<Mark,string> = {exact:'✓',present:'↔',absent:'•'};
 function describe(d: Delivery):string {
   if(innings.status==='out')return `HOWZAT! All out for ${innings.score}.`;
@@ -85,7 +102,7 @@ function describe(d: Delivery):string {
     const result=d.outcome==='appeal'?'One HOWZAT letter added.':d.runs>0?`${d.runs} run${d.runs===1?'':'s'}.`:'Dot ball.';
     return `${result} Over complete. Your unfinished word will return at this length.`;
   }
-  if(d.outcome==='appeal')return 'HOWZAT? Not out. One appeal letter added.';
+  if(d.outcome==='appeal')return 'HOWZAT? No new discoveries. One appeal letter added.';
   if(d.outcome==='dot')return 'Dot ball. New letter discovered — no appeal.';
   return `${d.runs} run${d.runs===1?'':'s'}! ${d.newExact} new correct position${d.newExact===1?'':'s'}.`;
 }
@@ -104,26 +121,49 @@ function render(message = feedback) {
   if(renderedOver!==over){
     renderedOver=over;
     const earlier=over.priorDeliveries;
-    // Only show letters established by actual previous guesses; never the hidden answer.
-    const earlierExact=Array.from({length:over.wordLength},(_,i)=>earlier.find(d=>d.marks[i]==='exact')?.word[i]);
-    el('letter-labels').innerHTML=`<span></span>${earlierExact.map((letter,i)=>letter?`<span class="carry-exact">${letter}</span>`:`<span>${i+1}</span>`).join('')}<span>R</span>`;
-    const prior=el('prior-clues') as HTMLDetailsElement;
-    prior.hidden=earlier.length===0;
-    if(!earlier.length)prior.open=false;
-    const panel=el('prior-panel');
-    panel.replaceChildren();
-    if(earlier.length){
-      const title=document.createElement('strong');title.textContent='Earlier guesses · same word';panel.append(title);
-      earlier.forEach((d,i)=>{
-        const row=document.createElement('div');row.className='prior-row';
-        const number=document.createElement('span');number.textContent=String(i+1);row.append(number);
-        d.marks.forEach((mark,j)=>{
-          const cell=document.createElement('span');cell.className='letter '+mark;
-          cell.textContent=d.word[j];cell.setAttribute('aria-label',d.word[j]+': '+mark);row.append(cell);
+    const resumed=earlier.length>0;
+    el('letter-labels').innerHTML=`<span></span>${Array.from({length:over.wordLength},(_,i)=>`<span>${i+1}</span>`).join('')}<span>R</span>`;
+    el('resumed-row').hidden=!resumed;
+    el('prior-toggle').textContent=`Earlier guesses (${earlier.length}) ›`;
+    const strip=el('carry-clues');
+    strip.hidden=!resumed;
+    strip.replaceChildren();
+    if(!resumed)togglePriorPanel(false);
+    if(resumed){
+      strip.append(document.createElement('span'));
+      for(const [index,{clues,overflow}] of carriedClueColumns(earlier,over.wordLength).entries()){
+        const column=document.createElement('div');
+        column.className='carry-column';
+        column.setAttribute('role','group');
+        column.setAttribute('aria-label',`Position ${index+1}`);
+        clues.forEach(({letter,mark},i)=>{
+          const chip=document.createElement('span');
+          chip.className='carry-chip '+mark;
+          chip.textContent=letter;
+          chip.setAttribute('aria-label',`${letter}, ${mark==='exact'?'correct position':'misplaced in this position'}`);
+          if(i===clues.length-1&&overflow){
+            const more=document.createElement('small');
+            more.textContent=`+${overflow}`;
+            more.title=`${overflow} more in Earlier guesses`;
+            chip.append(more);
+          }
+          column.append(chip);
         });
-        panel.append(row);
-      });
+        strip.append(column);
+      }
+      strip.append(document.createElement('span'));
     }
+    const panel=el('prior-list');
+    panel.replaceChildren();
+    earlier.forEach((d,i)=>{
+      const row=document.createElement('div');row.className='prior-row';
+      const number=document.createElement('span');number.textContent=String(i+1);row.append(number);
+      d.marks.forEach((mark,j)=>{
+        const cell=document.createElement('span');cell.className='letter '+mark;
+        cell.textContent=d.word[j];cell.setAttribute('aria-label',d.word[j]+': '+mark);row.append(cell);
+      });
+      panel.append(row);
+    });
     const balls=ballScorecard(over.deliveries,innings.status);
     renderBallScorecard(el('ball-scorecard'),balls);
     const runs=overRuns(over.deliveries);
@@ -148,8 +188,10 @@ function render(message = feedback) {
         cell.textContent=d?d.word[j]:kind==='empty'?'·':'';
         if(d){
           const fresh=d.newExactPositions[j];
+          const freshPresent=d.newPresentPositions[j];
           if(fresh)cell.classList.add('new-exact');
-          cell.setAttribute('aria-label',d.word[j]+': '+(fresh?'new correct position':d.marks[j]==='exact'?'previously correct position':d.marks[j]));
+          if(freshPresent)cell.classList.add('new-present');
+          cell.setAttribute('aria-label',d.word[j]+': '+(fresh?'new correct position':freshPresent?'new misplaced letter':d.marks[j]==='exact'?'previously correct position':d.marks[j]==='present'?'known misplaced letter':'not present'));
           const mark=document.createElement('small');mark.textContent=symbols[d.marks[j]];mark.setAttribute('aria-hidden','true');cell.append(mark);
         }
         row.append(cell);
@@ -197,6 +239,7 @@ function rejectGuess(message:string){
 }
 function key(value:string){
   if(innings.status!=='playing')return;
+  togglePriorPanel(false);
   if(value==='Enter'){
     const result=bowl(innings,input);
     if(result.error){shotOverlay.cancel();rejectGuess(result.error);return;}
@@ -246,14 +289,19 @@ function proceed(){
     const length=pickBowlingLength(),previous=innings.over.answer;
     innings=nextOver(innings,length,l=>pickSolutionOfLength(l,played,Math.random,previous));
     feedback=innings.over.priorDeliveries.length
-      ? `Back to your unfinished ${length}-letter word. Earlier clues are available.`
+      ? `Back to your unfinished ${length}-letter word. Earlier guesses are available.`
       : `New over. Find a ${length}-letter word.`;
   }
   else if(innings.status==='out'){played.clear();innings=startInnings(pickSolutionOfLength(pickBowlingLength(),played));last=undefined;feedback=`Find a ${innings.over.wordLength}-letter word to start your innings.`;}
   else return;
-  (el('prior-clues') as HTMLDetailsElement).open=false;shotOverlay.cancel();clearRunFlight();clearGuessError();input='';render();
+  togglePriorPanel(false);shotOverlay.cancel();clearRunFlight();clearGuessError();input='';render();
 }
+el('prior-toggle').onclick=()=>togglePriorPanel(el('prior-panel').hidden,true);
+el('prior-close').onclick=()=>togglePriorPanel(false,true);
 window.addEventListener('keydown', e=>{
+  if(e.key==='Escape'&&!el('prior-panel').hidden){e.preventDefault();togglePriorPanel(false,true);return;}
+  if(e.target instanceof HTMLElement && e.target.closest('#prior-panel'))return;
+  if(e.target instanceof HTMLElement && e.target.closest('#prior-toggle') && (e.key==='Enter'||e.key===' '))return;
   if(e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.target instanceof HTMLElement && (e.target.closest('details')||e.target.closest('a')))return;
   if(e.key==='Enter' && innings.status!=='playing'){e.preventDefault();proceed();return;}

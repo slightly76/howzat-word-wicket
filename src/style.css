@@ -44,8 +44,8 @@
 .score-stats strong{display:flex;justify-content:center;align-items:center;gap:2px;flex-wrap:wrap;line-height:1.2;min-height:31px;padding:3px}
 .score-digit{display:inline-block;min-width:.69em;padding:0 .035em;background:linear-gradient(#161a14 48%,#423c2c 49%,#11140f 51%);border:1px solid #4e493b;box-shadow:0 1px #080a07;font-variant-numeric:tabular-nums;transform-origin:center}
 .appeal>span{transform-origin:center;backface-visibility:hidden}
-.letter.new-exact,.legend .new-exact{outline:2px solid #ffd35e;outline-offset:-2px;box-shadow:inset 0 0 0 3px #9b651c}
-.legend .new-exact{padding:2px 5px}
+.letter.new-exact,.legend .new-exact,.letter.new-present,.legend .new-present{outline:2px solid #ffd35e;outline-offset:-2px;box-shadow:inset 0 0 0 3px #9b651c}
+.legend .new-exact,.legend .new-present{padding:2px 5px}
 .run-flight{position:fixed;z-index:20;pointer-events:none;white-space:nowrap;background:#282b20;color:#ffe8a0;border:2px solid #e3b65d;padding:3px 7px;font-weight:800;font-size:16px;box-shadow:2px 2px #0b1b13;border-radius:3px;transform:translate(-50%,-50%);opacity:0}
 .run-flight.boundary{background:#f7dd8d;color:#23342a;border-color:#fff1ba;font-size:20px}
 @media(prefers-reduced-motion:reduce){.run-flight{display:none}}
@@ -85,7 +85,7 @@
 .delivery-completed .letter.exact{background:#4b6846!important;color:#e6f2db;border-color:#668460}
 .delivery-completed .letter.present{background:#695a3b!important;color:#fff1cc;border-color:#8a7950}
 .delivery-completed .letter.absent{background:#34443c!important;color:#d6e2d7;border-color:#54695c}
-.delivery-completed .letter.new-exact{outline-color:#ae9659;box-shadow:none}
+.delivery-completed .letter.new-exact,.delivery-completed .letter.new-present{outline-color:#ae9659;box-shadow:none}
 .delivery-completed .ballnum,.delivery-completed .row-result{color:#a4b5a4}
 .delivery-completed .row-appeal{color:#d8a695}
 .delivery-solved .letter{border:2px solid #f2c965}
@@ -117,6 +117,7 @@ body{height:100vh;height:100dvh;overflow:hidden}
 #word-over-heading{font-size:11px;line-height:1.1}
 #guesses{text-align:right;line-height:1.1;white-space:nowrap}
 .ball-labels{flex:none;margin:2px 0 3px}
+#history-area{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
 #deliveries{position:relative;flex:1;min-height:0;display:grid;grid-template-rows:repeat(6,minmax(22px,1fr));gap:4px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .delivery{position:relative;min-height:0;margin:0;align-items:stretch}
 .delivery .letter{height:100%;min-height:0}
@@ -125,8 +126,9 @@ body{height:100vh;height:100dvh;overflow:hidden}
 .delivery-empty .ballnum{color:#f7dd8d;font-weight:700}
 .delivery-pending .letter,.delivery-unbowled .letter{background:#192f27;border-color:#3b5649}
 .delivery-pending .ballnum,.delivery-pending .row-result,.delivery-unbowled .ballnum,.delivery-unbowled .row-result{color:#81958a}
-.legend{flex:none;display:grid;grid-template-columns:1fr 1fr;justify-items:center;text-align:center;gap:2px 6px;margin:4px 0 0;font-size:10px;line-height:1.2}
-.legend span{white-space:nowrap}
+.legend{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));justify-items:center;text-align:center;gap:2px 4px;margin:4px 0 0;font-size:10px;line-height:1.2}
+.legend span{white-space:normal}
+.legend span:last-child{grid-column:auto}
 #message{flex:none;display:grid;align-content:safe center;text-align:center;height:3.6em;min-height:0;line-height:1.2;font-size:14px;font-weight:600;margin:4px 0 0;overflow:auto}
 #control-dock{flex:none;margin:0;min-width:0}
 #controls-area{position:relative}
@@ -158,13 +160,17 @@ body{height:100vh;height:100dvh;overflow:hidden}
   #app{min-height:420px}
 }
 
-/* Resumed clues use the existing label strip and a dock-level disclosure,
-   avoiding extra guess rows or a keyboard shift. */
-.ball-labels .carry-exact{background:#4b6846;color:#e6f2db;font-weight:800;border-radius:2px}
-#prior-clues{font-size:10px;color:#f7dd8d;white-space:nowrap}
-#prior-clues summary{cursor:pointer}
-#prior-panel{position:absolute;z-index:31;bottom:100%;left:0;right:0;max-height:45dvh;overflow:auto;overscroll-behavior:contain;background:#203d32;border:2px solid #789274;padding:9px;box-shadow:2px 2px #071911;white-space:normal}
-#prior-panel strong{display:block;margin-bottom:6px;font-size:12px;text-align:center}
+/* Five compact chips per resumed column. The fixed-height strip and the
+   overlay never expand with more clues or move the bottom keyboard. */
+#resumed-row{flex:none;display:flex;justify-content:space-between;align-items:center;gap:4px;color:#f7dd8d;font-size:10px;margin:2px 0}
+#prior-toggle,#prior-close{font:inherit;font-weight:700;background:#394634;color:#ffe5a2;border:1px solid #b9a36b;padding:3px 6px;cursor:pointer;min-height:24px}
+#carry-clues{align-items:start;background:#183128;padding:2px 0;--carry-chip-height:11px;--carry-chip-gap:1px}
+.carry-column{height:calc(5 * var(--carry-chip-height) + 4 * var(--carry-chip-gap));display:flex;flex-direction:column;gap:var(--carry-chip-gap);min-width:0}
+.carry-chip{position:relative;display:block;flex:none;line-height:var(--carry-chip-height);height:var(--carry-chip-height);font-size:10px;font-weight:800;border-radius:1px}
+.carry-chip small{position:absolute;right:2px;top:0;font-size:8px;line-height:inherit}
+#prior-panel{position:absolute;z-index:5;inset:0;display:flex;flex-direction:column;min-height:0;background:#203d32;border:2px solid #789274;padding:6px;box-shadow:2px 2px #071911}
+.prior-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:11px;color:#f7dd8d}
+#prior-list{min-height:0;overflow:auto;overscroll-behavior:contain;flex:1;margin-top:4px}
 .prior-row{display:grid;grid-template-columns:22px repeat(var(--word-length,6),minmax(0,1fr));gap:3px;align-items:center;text-align:center;margin:3px 0}
 .prior-row>span:first-child{font-size:10px;color:#b9caac}
 

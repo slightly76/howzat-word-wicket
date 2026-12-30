@@ -12,6 +12,8 @@ export type Delivery = {
   marks: Mark[];
   newExact: number;
   newExactPositions: boolean[];
+  /** Newly established misplaced occurrences, distinct from known yellow clues. */
+  newPresentPositions: boolean[];
   newLetters: number;
   runs: number;
   appealDelta: number;
@@ -101,6 +103,20 @@ export function bowl(innings: Innings, input: string): { innings: Innings; deliv
   const knownCounts = { ...over.knownCounts };
   const matchedCounts: Record<string, number> = {};
   const newExactPositions: boolean[] = Array(over.wordLength).fill(false);
+  const newPresentPositions: boolean[] = Array(over.wordLength).fill(false);
+  // Allocate known occurrences to exact matches first, then misplaced matches.
+  // This flags only the new yellow occurrences credited by the existing count
+  // rule, including a newly established second copy of a known letter.
+  const knownRemaining={...over.knownCounts};
+  marks.forEach((mark,i)=>{
+    if(mark==='exact')knownRemaining[word[i]]=Math.max(0,(knownRemaining[word[i]]??0)-1);
+  });
+  marks.forEach((mark,i)=>{
+    if(mark!=='present')return;
+    const letter=word[i];
+    if((knownRemaining[letter]??0)>0)knownRemaining[letter]--;
+    else newPresentPositions[i]=true;
+  });
   let newExact = 0, newLetters = 0;
   for (let i = 0; i < over.wordLength; i++) {
     if (marks[i] === 'exact' && !exactPositions[i]) {
@@ -142,7 +158,7 @@ export function bowl(innings: Innings, input: string): { innings: Innings; deliv
   const recovered = solved ? Math.min(innings.appeals, recoveryForBall(ball)) : 0;
   const appealDelta = outcome === 'appeal' ? 1 : recovered > 0 ? -recovered : 0;
   const appeals = Math.min(HOWZAT.length, innings.appeals + appealDelta);
-  const delivery: Delivery = { word, marks, newExact, newExactPositions, newLetters, runs, appealDelta, outcome };
+  const delivery: Delivery = { word, marks, newExact, newExactPositions, newPresentPositions, newLetters, runs, appealDelta, outcome };
   const overComplete = ball === BALLS_PER_OVER;
   const status = appeals === HOWZAT.length ? 'out' : overComplete ? 'between-overs' : solved ? 'between-words' : 'playing';
   const updatedOver = { ...over, deliveries: [...over.deliveries, delivery], exactPositions, knownCounts, solved };
