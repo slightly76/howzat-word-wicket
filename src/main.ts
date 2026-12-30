@@ -18,7 +18,7 @@ app.innerHTML = `
   <div class="scoreboard-body">
   <div class="score-stats">
     <div><span>RUNS</span><strong id="score">000</strong></div>
-    <div><span>OVER</span><strong id="over-number">01</strong></div>
+    <div><span>OVERS</span><strong id="over-number">01</strong></div>
     <div><span>LAST</span><strong id="last-runs">–</strong></div>
   </div>
   <div class="appeal" id="appeal" aria-label="HOWZAT: no letters revealed"></div>
