@@ -9,6 +9,8 @@ import { guessHistoryRows } from './ui/guessHistory';
 import { carriedClueColumns } from './ui/carriedClues';
 import { dismissalPreviewRoll } from './ui/shotVisual';
 import { createShotOverlay, shotPresentation, SHOT_FADE_MS } from './ui/shotOverlay';
+import { BOWLER_RULES, pickBowlingStyle, type BowlingStyle } from './game/bowling';
+import { bowlerIcon, bowlerPortrait, BOWLER_INTRO_MS } from './ui/bowlerPresentation';
 import './style.css';
 
 const app = document.querySelector<HTMLElement>('#app')!;
@@ -28,10 +30,12 @@ app.innerHTML = `
     <div id="stadium-canvas"></div>
     <div id="shot-caption"></div>
   </div>
+  <button id="bowler-intro" class="bowler-intro" type="button" hidden aria-label="Skip bowler introduction"></button>
   </div>
 </section>
 <section class="scorecard" aria-label="Current over">
-  <div class="scorehead"><h2 id="word-over-heading">WORD OVER</h2><span id="guesses">0 guesses</span></div>
+  <div class="scorehead"><div class="word-heading-group"><h2 id="word-over-heading">WORD OVER</h2><button id="bowler-badge" type="button" aria-expanded="false" aria-controls="bowler-help"></button></div><span id="guesses">0 guesses</span></div>
+  <div id="bowler-help" role="region" aria-label="Bowler rule" hidden></div>
   <div id="resumed-row" hidden><strong>RESUMED WORD</strong><button id="prior-toggle" type="button" aria-controls="prior-panel" aria-expanded="false">Earlier guesses</button></div>
   <div class="ball-labels" id="letter-labels" aria-hidden="true"></div>
   <div id="carry-clues" class="ball-labels" role="group" aria-label="Discoveries from previous overs by guessed position" hidden></div>
@@ -51,7 +55,7 @@ app.innerHTML = `
 <button id="continue" type="button" hidden></button>
 </div>
 <div id="utility">
-<details class="rules"><summary>How to play</summary><p>Each over is short (4 letters), good length (5 letters), or full (6 letters). Every over lasts six balls unless dismissed: one valid guess per ball. Solve early and a new word of the same length appears immediately; the ball count, score and HOWZAT letters carry over. Previous guesses remain on the scorecard until the next over; active letter clues reset for each new word. Discover a new letter to avoid an appeal; a new correct position scores one run, up to four. Solve a word in 1–3 valid guesses for six runs or 4–5 guesses for four. These guesses count across overs. From the sixth guess at the same word onwards, solving scores only newly correct positions (up to four), with no appeal. HOWZAT recovery is separate: solving on actual over balls 1–6 removes up to 6, 4, 3, 2, 1 or 0 letters respectively. On the sixth ball the over ends. An unsolved word and all its clues return the next time that length is bowled; use Earlier guesses to revisit its prior guesses. Previously scored positions cannot earn runs again. An incorrect valid guess with no new discoveries adds one HOWZAT letter. Complete HOWZAT and you're out. The ball-by-ball scorecard shows runs, • for a dot ball, ! for an appeal and W for dismissal. Invalid words do not count.</p></details>
+<details class="rules"><summary>How to play</summary><p>Each over is short (4 letters), good length (5 letters), or full (6 letters). Every over lasts six balls unless dismissed: one valid guess per ball. Solve early and a new word of the same length appears immediately; the ball count, score and HOWZAT letters carry over. Previous guesses remain on the scorecard until the next over; active letter clues reset for each new word. Discover a new letter to avoid an appeal; a new correct position scores one run, up to four. Solve a word in 1–3 valid guesses for six runs or 4–5 guesses for four. These guesses count across overs. From the sixth guess at the same word onwards, solving scores only newly correct positions (up to four), with no appeal. HOWZAT recovery is separate: solving on actual over balls 1–6 removes up to 6, 4, 3, 2, 1 or 0 letters respectively. On the sixth ball the over ends. An unsolved word and all its clues return the next time that length is bowled; use Earlier guesses to revisit its prior guesses. Previously scored positions cannot earn runs again. An incorrect valid guess with no new discoveries adds one HOWZAT letter. Complete HOWZAT and you're out. The ball-by-ball scorecard shows runs, • for a dot ball, ! for an appeal, !! for two letters added and W for dismissal. Invalid words do not count. From the second over, ordinary, fast, swing and spin bowlers may appear at any length. Fast doubles position runs (max four) and missed discoveries cost two HOWZAT letters. Swing doubles runs for previously misplaced occurrences moved into a new right spot (max four). Spin adds an appeal on every second consecutive safe dot ball. A score, appeal or solve resets spin pressure. Bowler rules last the whole over, even when a word changes, and never change quick-solve boundaries or recovery. Tap the bowler icon for a reminder.</p></details>
 <footer><a href="./dictionary-notices.txt" target="_blank" rel="noopener">Dictionary credits</a></footer>
 </div></div>`;
 
@@ -93,6 +97,35 @@ function togglePriorPanel(open:boolean,restoreFocus=false){
   if(open)el('prior-close').focus();
   else if(restoreFocus&&!el('resumed-row').hidden)toggle.focus();
 }
+let introTimer:ReturnType<typeof setTimeout>|undefined;
+function hideBowlerIntro(){
+  if(introTimer!==undefined)clearTimeout(introTimer);
+  introTimer=undefined;el('bowler-intro').hidden=true;
+}
+function announceBowler(style:BowlingStyle){
+  hideBowlerIntro();
+  const intro=el('bowler-intro'), data=BOWLER_RULES[style];
+  intro.dataset.style=style;
+  intro.style.setProperty('--bowler-colour',data.colour);
+  intro.innerHTML=`${bowlerPortrait(style)}<span class="bowler-intro-copy"><small>NOW BOWLING</small><strong>${data.name.toUpperCase()} BOWLER</strong><span>${data.shortRule}</span><span class="bowler-intro-symbol">${bowlerIcon(style)}</span></span>`;
+  intro.hidden=false;
+  introTimer=setTimeout(hideBowlerIntro,BOWLER_INTRO_MS);
+}
+function toggleBowlerHelp(open:boolean){
+  el('bowler-help').hidden=!open;
+  el('bowler-badge').setAttribute('aria-expanded',String(open));
+}
+function renderBowler(){
+  const style=innings.over.bowlingStyle, data=BOWLER_RULES[style], badge=el('bowler-badge');
+  const pressure=style==='spin'&&innings.over.spinDotStreak===1;
+  if(badge.dataset.style!==style||badge.dataset.pressure!==String(pressure)){
+    badge.dataset.style=style;badge.dataset.pressure=String(pressure);
+    badge.style.setProperty('--bowler-colour',data.colour);
+    badge.innerHTML=bowlerIcon(style)+`<span>${data.name.toUpperCase()}${pressure?' · 1/2':''}</span>`;
+    badge.setAttribute('aria-label',`${data.name} bowler${pressure?', one safe dot — next safe dot adds an appeal':''}. Show rule`);
+    el('bowler-help').textContent=data.rule+(pressure?' One safe dot already bowled — next safe dot adds an appeal.':'');
+  }
+}
 const symbols: Record<Mark,string> = {exact:'✓',present:'↔',absent:'•'};
 function describe(d: Delivery):string {
   if(innings.status==='out')return `HOWZAT! All out for ${innings.score}.`;
@@ -106,22 +139,24 @@ function describe(d: Delivery):string {
     return `${result} Solved in ${attempts} guess${attempts===1?'':'es'}.${recovery} ${next}`;
   }
   if(innings.status==='between-overs'){
-    const result=d.outcome==='appeal'?'One HOWZAT letter added.':d.runs>0?`${d.runs} run${d.runs===1?'':'s'}.`:'Dot ball.';
+    const result=d.outcome==='appeal'?`${d.spinPressure?'Spin pressure! ':''}${d.appealDelta} HOWZAT letter${d.appealDelta===1?'':'s'} added.`:d.runs>0?`${d.runs} run${d.runs===1?'':'s'}.`:'Dot ball.';
     return `${result} Over complete. Your unfinished word will return at this length.`;
   }
-  if(d.outcome==='appeal')return 'HOWZAT? No new discoveries. One appeal letter added.';
-  if(d.outcome==='dot')return 'Dot ball. New letter discovered — no appeal.';
+  if(d.outcome==='appeal')return `HOWZAT? ${d.spinPressure?'Spin pressure — two dots.':'No new discoveries.'} ${d.appealDelta} appeal letter${d.appealDelta===1?'':'s'} added.`;
+  if(d.outcome==='dot')return innings.over.bowlingStyle==='spin'?'Dot ball. Spin pressure — next safe dot adds an appeal.':'Dot ball. New letter discovered — no appeal.';
   return `${d.runs} run${d.runs===1?'':'s'}! ${d.newExact} new correct position${d.newExact===1?'':'s'}.`;
 }
 function render(message = feedback) {
   const {over}=innings;
+  renderBowler();
+  const penalty=over.bowlingStyle==='fast'?2:1;
   app.style.setProperty('--word-length', String(over.wordLength));
   el('word-over-heading').textContent=`${bowlingLengthLabel(over.wordLength).toUpperCase()} · ${over.wordLength} LETTERS`;
   setPlateValue(el('score'),String(innings.score).padStart(3,'0'));
   setPlateValue(el('over-number'),String(innings.completedOvers).padStart(2,'0'));
   setPlateValue(el('last-runs'),last ? String(last.runs) : '–');
-  el('match-status').textContent=innings.status==='out'?'ALL OUT':innings.status==='between-overs'?'OVER COMPLETE':isDismissalWarning(innings.appeals,HOWZAT.length)?'ONE APPEAL LEFT':'AT THE CREASE';
-  setAppealPlates(el('appeal'),HOWZAT,innings.appeals);
+  el('match-status').textContent=innings.status==='out'?'ALL OUT':innings.status==='between-overs'?'OVER COMPLETE':isDismissalWarning(innings.appeals,HOWZAT.length,penalty)?'ONE APPEAL LEFT':'AT THE CREASE';
+  setAppealPlates(el('appeal'),HOWZAT,innings.appeals,penalty);
   const recovery=recoveryForBall(over.deliveries.length+1);
   el('guesses').textContent=`${over.deliveries.length}/${BALLS_PER_OVER} balls${innings.status==='playing'?(recovery>0?' · Recover up to '+recovery:' · No recovery'):''}`;
   const attempts=currentWordDeliveries(over).length;
@@ -249,7 +284,7 @@ function rejectGuess(message:string){
 }
 function key(value:string){
   if(innings.status!=='playing')return;
-  togglePriorPanel(false);
+  togglePriorPanel(false);hideBowlerIntro();toggleBowlerHelp(false);
   if(value==='Enter'){
     const result=bowl(innings,input);
     if(result.error){shotOverlay.cancel();rejectGuess(result.error);return;}
@@ -295,23 +330,29 @@ for(const [label,value] of [['Delete','Backspace'],['Play shot','Enter']]){
 }
 el('keyboard').append(actions);
 function proceed(){
+  const advancing=innings.status==='between-overs';
   if(innings.status==='between-overs'){
     const length=pickBowlingLength(),previous=innings.over.answer;
-    innings=nextOver(innings,length,l=>pickSolutionOfLength(l,played,Math.random,previous));
+    innings=nextOver(innings,length,l=>pickSolutionOfLength(l,played,Math.random,previous),pickBowlingStyle(innings.completedOvers));
     feedback=innings.over.priorDeliveries.length
       ? `Back to your unfinished ${length}-letter word. Earlier guesses are available.`
       : `New over. Find a ${length}-letter word.`;
   }
   else if(innings.status==='out'){played.clear();innings=startInnings(pickSolutionOfLength(pickBowlingLength(),played));last=undefined;feedback=`Find a ${innings.over.wordLength}-letter word to start your innings.`;}
   else return;
-  togglePriorPanel(false);shotOverlay.cancel();clearRunFlight();clearGuessError();input='';render();
+  togglePriorPanel(false);shotOverlay.cancel();clearRunFlight();clearGuessError();input='';hideBowlerIntro();toggleBowlerHelp(false);render();
+  if(advancing)announceBowler(innings.over.bowlingStyle);
 }
-el('prior-toggle').onclick=()=>togglePriorPanel(el('prior-panel').hidden,true);
+el('bowler-intro').onclick=hideBowlerIntro;
+el('bowler-badge').onclick=()=>{hideBowlerIntro();toggleBowlerHelp(el('bowler-help').hidden);};
+el('prior-toggle').onclick=()=>{toggleBowlerHelp(false);togglePriorPanel(el('prior-panel').hidden,true);};
 el('prior-close').onclick=()=>togglePriorPanel(false,true);
 window.addEventListener('keydown', e=>{
+  if(e.key==='Escape'&&!el('bowler-help').hidden){e.preventDefault();toggleBowlerHelp(false);return;}
+  if(e.key==='Escape'&&!el('bowler-intro').hidden){e.preventDefault();hideBowlerIntro();return;}
   if(e.key==='Escape'&&!el('prior-panel').hidden){e.preventDefault();togglePriorPanel(false,true);return;}
   if(e.target instanceof HTMLElement && e.target.closest('#prior-panel'))return;
-  if(e.target instanceof HTMLElement && e.target.closest('#prior-toggle') && (e.key==='Enter'||e.key===' '))return;
+  if(e.target instanceof HTMLElement && e.target.closest('#prior-toggle,#bowler-badge,#bowler-intro') && (e.key==='Enter'||e.key===' '))return;
   if(e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.target instanceof HTMLElement && (e.target.closest('details')||e.target.closest('a')))return;
   if(e.key==='Enter' && innings.status!=='playing'){e.preventDefault();proceed();return;}
@@ -322,6 +363,13 @@ window.addEventListener('keydown', e=>{
 });
 el('continue').onclick=proceed;
 render();
+if(import.meta.env.DEV){
+  const preview=new URLSearchParams(location.search).get('preview');
+  if(preview==='fast'||preview==='swing'||preview==='spin'||preview==='ordinary'){
+    innings={...innings,over:{...innings.over,bowlingStyle:preview}};
+    render();announceBowler(preview);
+  }
+}
 new Phaser.Game({ type:Phaser.CANVAS, parent:'stadium-canvas', width:320, height:104, pixelArt:true,
   scale:{ mode:Phaser.Scale.FIT, autoCenter:Phaser.Scale.CENTER_BOTH }, scene:stadium,
   banner:false, audio:{noAudio:true} });

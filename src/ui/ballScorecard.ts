@@ -8,7 +8,7 @@ export type BallPlate = { ball: number; symbol: string; kind: BallKind; descript
  * visible across multiple words, including if dismissed before ball six.
  */
 export function ballScorecard(
-  deliveries: readonly Pick<Delivery, 'runs' | 'outcome'>[],
+  deliveries: readonly (Pick<Delivery, 'runs' | 'outcome'> & Partial<Pick<Delivery,'appealDelta'|'spinPressure'>>)[],
   status: Innings['status'],
 ): BallPlate[] {
   return Array.from({ length: BALLS_PER_OVER }, (_, index) => {
@@ -23,7 +23,7 @@ export function ballScorecard(
     if (delivery.outcome === 'appeal') {
       return status === 'out' && index === deliveries.length - 1
         ? { ball, symbol: 'W', kind: 'wicket', description: 'Wicket — innings over' }
-        : { ball, symbol: '!', kind: 'appeal', description: 'Appeal — one HOWZAT letter added' };
+        : { ball, symbol: delivery.appealDelta===2?'!!':'!', kind: 'appeal', description: delivery.spinPressure ? 'Spin pressure — one HOWZAT letter added' : `Appeal — ${delivery.appealDelta===2?'two HOWZAT letters':'one HOWZAT letter'} added` };
     }
     if (delivery.outcome === 'dot') return { ball, symbol: '•', kind: 'dot', description: 'Dot ball — no runs, no appeal' };
     const boundary = delivery.outcome === 'four' || delivery.outcome === 'six';

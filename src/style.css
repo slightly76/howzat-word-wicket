@@ -195,3 +195,35 @@ body{height:100vh;height:100dvh;overflow:hidden}
 @media(prefers-reduced-motion:reduce){
   .appeal-danger > .revealed{animation:none}
 }
+
+/* The bowler badge shares the existing heading; no new layout row. */
+.scorecard{position:relative}
+.word-heading-group{display:flex;align-items:center;gap:3px;min-width:0}
+#word-over-heading{letter-spacing:.35px}
+#bowler-badge{flex:none;display:flex;gap:2px;align-items:center;justify-content:center;min-height:24px;padding:0 3px;border:1px solid #526e5e;background:#152b24;font:700 9px/1 "Rubik Variable",sans-serif;color:var(--bowler-colour);cursor:pointer}
+#bowler-badge svg{width:25px;height:22px;display:block}
+#bowler-badge[data-pressure="true"]{border-color:var(--bowler-colour);box-shadow:0 0 0 1px var(--bowler-colour)}
+#bowler-help{position:absolute;top:31px;left:6px;right:6px;z-index:6;padding:9px;background:#152b24;border:2px solid #789274;box-shadow:2px 2px #071911;font-size:12px;color:#fff5d7}
+@media(max-width:365px){#bowler-badge span{display:none}#bowler-badge svg{width:23px}#word-over-heading{font-size:10px}}
+/* A skippable broadcast-style cutaway replaces the board itself. */
+.bowler-intro{position:absolute;inset:0;z-index:3;display:flex;align-items:stretch;width:100%;height:100%;border:1px solid var(--bowler-colour);padding:0;background:#172b23;color:#f7f0d8;text-align:left;cursor:pointer;overflow:hidden;animation:bowler-enter 220ms ease-out,bowler-leave 220ms 2180ms ease-in forwards;font:inherit}
+.bowler-portrait{width:36%;height:100%;object-fit:cover;background:#3b624a;flex:none;align-self:center}
+.bowler-intro-copy{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:3px;padding:6px 8px;border-left:2px solid var(--bowler-colour);min-width:0}
+.bowler-intro-copy small{font-size:9px;letter-spacing:1.4px;color:#d2d9b9}
+.bowler-intro-copy strong{font-size:clamp(14px,4.6vw,21px);line-height:1;color:var(--bowler-colour);font-weight:900}
+.bowler-intro-copy>span:not(.bowler-intro-symbol){font-size:clamp(10px,2.9vw,13px);font-weight:600;line-height:1.15}
+.bowler-intro-symbol svg{width:30px;height:26px;display:block}
+.bowler-intro-ball,.bowler-hand-left,.bowler-hand-right{transform-box:fill-box;transform-origin:center}
+.bowler-intro[data-style="fast"] .bowler-intro-ball{animation:polish-ball .35s steps(3,end) infinite alternate}
+.bowler-intro[data-style="fast"] .bowler-hand-left{animation:polish-hand .35s steps(3,end) infinite alternate}
+.bowler-intro[data-style="swing"] .bowler-intro-ball{animation:seam-check 1s steps(5,end) infinite alternate}
+.bowler-intro[data-style="swing"] .bowler-hand-right{animation:seam-hand 1s steps(5,end) infinite alternate}
+.bowler-intro[data-style="spin"] .bowler-intro-ball{animation:spin-toss .85s steps(8,end) infinite}
+@keyframes bowler-enter{from{opacity:0}to{opacity:1}}
+@keyframes bowler-leave{from{opacity:1}to{opacity:0}}
+@keyframes polish-ball{to{transform:translateX(-7px) rotate(25deg)}}
+@keyframes polish-hand{to{transform:translateX(5px)}}
+@keyframes seam-check{to{transform:translateY(-9px) rotate(65deg)}}
+@keyframes seam-hand{to{transform:translateY(-6px)}}
+@keyframes spin-toss{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-29px) rotate(180deg)}}
+@media(prefers-reduced-motion:reduce){.bowler-intro,.bowler-intro *{animation:none!important}}

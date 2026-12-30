@@ -1,3 +1,4 @@
+import { swingBonus, type BowlingStyle } from './bowling';
 import { acceptedGuesses, evaluateGuess, normalise, isWordLength, BALLS_PER_OVER, type WordLength, type Mark } from './words';
 
 export const HOWZAT = 'HOWZAT';
@@ -18,9 +19,13 @@ export type Delivery = {
   runs: number;
   appealDelta: number;
   outcome: Outcome;
+  /** Spin pressure appeal, despite a new misplaced discovery. */
+  spinPressure?: boolean;
 };
 export type Over = {
   answer: string;
+  bowlingStyle: BowlingStyle;
+  spinDotStreak: number;
   wordLength: WordLength;
   deliveries: Delivery[];
   /** Earlier overs of this unfinished word; never counted as balls this over. */
@@ -47,20 +52,20 @@ export type Innings = {
   status: 'playing' | 'between-words' | 'between-overs' | 'out';
 };
 
-function startOver(answer: string): Over {
+function startOver(answer: string, bowlingStyle: BowlingStyle = 'ordinary'): Over {
   const word = normalise(answer);
   if (!isWordLength(word.length) || !acceptedGuesses.has(word)) throw new Error('Answer is not in the dictionary');
-  return { answer: word, wordLength: word.length, deliveries: [], priorDeliveries: [], wordStart: 0, wordNumber: 1, exactPositions: Array(word.length).fill(false), knownCounts: {}, solved: false };
+  return { answer: word, bowlingStyle, spinDotStreak: 0, wordLength: word.length, deliveries: [], priorDeliveries: [], wordStart: 0, wordNumber: 1, exactPositions: Array(word.length).fill(false), knownCounts: {}, solved: false };
 }
-export function startInnings(answer: string): Innings {
-  return { score: 0, appeals: 0, completedOvers: 0, pendingWords: {}, over: startOver(answer), status: 'playing' };
+export function startInnings(answer: string, bowlingStyle: BowlingStyle = 'ordinary'): Innings {
+  return { score: 0, appeals: 0, completedOvers: 0, pendingWords: {}, over: startOver(answer,bowlingStyle), status: 'playing' };
 }
 
 /** Resume the unfinished word of the selected length, or lazily draw a fresh one. */
-export function nextOver(innings: Innings, length: WordLength, pickAnswer: (length: WordLength) => string): Innings {
+export function nextOver(innings: Innings, length: WordLength, pickAnswer: (length: WordLength) => string, bowlingStyle: BowlingStyle = 'ordinary'): Innings {
   if (innings.status !== 'between-overs') throw new Error('Finish the current over first');
   const saved = innings.pendingWords[length];
-  const fresh = startOver(saved?.answer ?? pickAnswer(length));
+  const fresh = startOver(saved?.answer ?? pickAnswer(length),bowlingStyle);
   if (fresh.wordLength !== length) throw new Error('Answer does not match bowling length');
   const pendingWords = {...innings.pendingWords};
   delete pendingWords[length];
@@ -77,8 +82,8 @@ export function currentWordDeliveries(over: Over): readonly Delivery[] {
 
 export function nextWord(innings: Innings, answer: string): Innings {
   if (innings.status !== 'between-words') throw new Error('Finish the current word first');
-  const fresh = startOver(answer);
   const previous = innings.over;
+  const fresh = startOver(answer,previous.bowlingStyle);
   if (fresh.wordLength !== previous.wordLength) throw new Error('Word length must stay the same within an over');
   if (fresh.answer === previous.answer) throw new Error('Choose a different word');
   return {
@@ -156,15 +161,20 @@ export function bowl(innings: Innings, input: string): { innings: Innings; deliv
   const boundary = solved && attempt <= 5;
   const discovery = newExact > 0 || newLetters > 0;
   // A solve after five attempts uses ordinary position scoring, never an appeal.
-  const outcome: Outcome = quick ? 'six' : boundary ? 'four' : newExact > 0 ? 'runs' : solved || discovery ? 'dot' : 'appeal';
-  const runs = quick ? 6 : boundary ? 4 : Math.min(4, newExact);
+  const safeDot = !solved && discovery && newExact === 0;
+  const spinPressure = over.bowlingStyle === 'spin' && safeDot && over.spinDotStreak === 1;
+  const spinDotStreak = over.bowlingStyle === 'spin' && safeDot && !spinPressure ? 1 : 0;
+  const outcome: Outcome = quick ? 'six' : boundary ? 'four' : newExact > 0 ? 'runs' : spinPressure ? 'appeal' : solved || discovery ? 'dot' : 'appeal';
+  const incremental = over.bowlingStyle === 'fast' ? newExact * 2
+    : newExact + (over.bowlingStyle === 'swing' ? swingBonus(word,newExactPositions,over.exactPositions,over.answer,over.knownCounts) : 0);
+  const runs = quick ? 6 : boundary ? 4 : Math.min(4, incremental);
   const recovered = solved ? Math.min(innings.appeals, recoveryForBall(ball)) : 0;
-  const appealDelta = outcome === 'appeal' ? 1 : recovered > 0 ? -recovered : 0;
+  const appealDelta = outcome === 'appeal' ? Math.min(HOWZAT.length-innings.appeals,over.bowlingStyle==='fast'?2:1) : recovered > 0 ? -recovered : 0;
   const appeals = Math.min(HOWZAT.length, innings.appeals + appealDelta);
-  const delivery: Delivery = { word, marks, newExact, newExactPositions, newPresentPositions, newLetters, runs, appealDelta, outcome };
+  const delivery: Delivery = { word, marks, newExact, newExactPositions, newPresentPositions, newLetters, runs, appealDelta, outcome, ...(spinPressure?{spinPressure:true}:{}) };
   const overComplete = ball === BALLS_PER_OVER;
   const status = appeals === HOWZAT.length ? 'out' : overComplete ? 'between-overs' : solved ? 'between-words' : 'playing';
-  const updatedOver = { ...over, deliveries: [...over.deliveries, delivery], exactPositions, knownCounts, solved };
+  const updatedOver = { ...over, deliveries: [...over.deliveries, delivery], spinDotStreak, exactPositions, knownCounts, solved };
   const pendingWords = {...innings.pendingWords};
   if (status === 'between-overs' && !solved) {
     pendingWords[over.wordLength] = {answer:over.answer, exactPositions, knownCounts, deliveries:currentWordDeliveries(updatedOver)};
