@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { evaluateGuess, solutions, acceptedGuesses, ruledOutLetters } from '../src/game/words';
-import { bowl, startInnings, nextOver, HOWZAT, recoveryForBall } from '../src/game/over';
+import { bowl, startInnings, nextOver, nextWord, currentWordDeliveries, HOWZAT, recoveryForBall } from '../src/game/over';
 import acceptedList from '../src/data/accepted-guesses.json';
 describe('word feedback', () => {
   it('marks exact and misplaced letters', () => {
@@ -50,7 +50,7 @@ describe('keyboard letter feedback', () => {
     const first = bowl(startInnings('WICKET'), 'BANANA').innings;
     const solved = bowl(first, 'WICKET').innings;
     expect(ruledOutLetters(solved.over.deliveries).size).toBe(3);
-    expect(ruledOutLetters(nextOver(solved, 'LETTER').over.deliveries).size).toBe(0);
+    expect(ruledOutLetters(currentWordDeliveries(nextWord(solved, 'LETTER').over)).size).toBe(0);
   });
 });
 describe('innings scoring', () => {
@@ -92,7 +92,7 @@ describe('innings scoring', () => {
   it('a solve in one guess earns six instead of incremental runs; appeals cannot become negative', () => {
     const result = bowl(startInnings('WICKET'), 'wicket');
     expect(result.delivery).toMatchObject({ outcome: 'six', runs: 6, appealDelta: 0, newExact: 6 });
-    expect(result.innings).toMatchObject({ score: 6, appeals: 0, completedOvers: 1, status: 'between-overs' });
+    expect(result.innings).toMatchObject({ score: 6, appeals: 0, completedOvers: 0, status: 'between-words' });
     expect(bowl(result.innings, 'TICKET').innings).toBe(result.innings);
   });
   it.each([
@@ -106,7 +106,7 @@ describe('innings scoring', () => {
     expect(recoveryForBall(ball)).toBe(recovery);
     const solved = bowl(match,'WICKET');
     expect(solved.delivery).toMatchObject({ runs, appealDelta: recovery ? -Math.min(5,recovery) : 0, outcome: ball<=3?'six':ball<=5?'four':'runs' });
-    expect(solved.innings).toMatchObject({ score:runs, appeals:5-Math.min(5,recovery), completedOvers:1, status:'between-overs' });
+    expect(solved.innings).toMatchObject({ score:runs, appeals:5-Math.min(5,recovery), completedOvers:ball===6?1:0, status:ball===6?'between-overs':'between-words' });
   });
   it('a final-ball solve scores only the one newly correct position and leaves five appeals intact', () => {
     let match = bowl({...startInnings('WICKET'), appeals:1},'TICKET').innings;
@@ -131,13 +131,14 @@ describe('innings scoring', () => {
     match = bowl(match, 'BANANA').innings;
     const result = bowl(match, 'WICKET');
     expect(result.delivery).toMatchObject({ outcome:'six', runs:6, appealDelta:-2 });
-    expect(result.innings).toMatchObject({ score:6, appeals:0, completedOvers:1, status:'between-overs' });
-    const continued = nextOver(result.innings, 'LETTER');
-    expect(continued).toMatchObject({ score:6, appeals:0, completedOvers:1, status:'playing' });
-    expect(continued.over.deliveries).toHaveLength(0);
+    expect(result.innings).toMatchObject({ score:6, appeals:0, completedOvers:0, status:'between-words' });
+    const continued = nextWord(result.innings, 'LETTER');
+    expect(continued).toMatchObject({ score:6, appeals:0, completedOvers:0, status:'playing' });
+    expect(continued.over.deliveries).toHaveLength(3);
+    expect(currentWordDeliveries(continued.over)).toHaveLength(0);
     expect(continued.over.knownCounts).toEqual({});
     expect(continued.over.exactPositions).toEqual(Array(6).fill(false));
-    expect(bowl(continued,'LETTER').innings.score).toBe(12);
+    expect(bowl(continued,'LETTER').innings.score).toBe(10);
   });
   it('invalid guesses do not consume a ball or reduce recovery', () => {
     const start = { ...startInnings('WICKET'), appeals: 5 };
@@ -159,7 +160,7 @@ describe('innings scoring', () => {
     expect(continued).toMatchObject({ score:4, appeals:5, completedOvers:1, status:'playing' });
     expect(continued.over.deliveries).toHaveLength(0);
     const solved = bowl(continued,'LETTER');
-    expect(solved.innings).toMatchObject({ score:10, appeals:0, completedOvers:2, status:'between-overs' });
+    expect(solved.innings).toMatchObject({ score:10, appeals:0, completedOvers:1, status:'between-words' });
     expect(solved.delivery?.appealDelta).toBe(-5);
   });
   it('a missed sixth ball with new discoveries can still score and then end the over', () => {

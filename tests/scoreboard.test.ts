@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { changedDigits } from '../src/ui/scoreboard';
-import { bowl, nextOver, startInnings } from '../src/game/over';
+import { bowl, nextWord, currentWordDeliveries, startInnings } from '../src/game/over';
 
 describe('mechanical score plates', () => {
   it('changes only the affected digits', () => {
@@ -33,6 +33,6 @@ describe('newly correct position outlines', () => {
     const solved = bowl(d.innings,'WICKET');
     expect(solved.delivery?.newExactPositions).toEqual([true,false,false,false,false,false]);
     expect(solved.delivery?.runs).toBe(6);
-    expect(nextOver(solved.innings,'LETTER').over.deliveries).toHaveLength(0);
+    expect(currentWordDeliveries(nextWord(solved.innings,'LETTER').over)).toHaveLength(0);
   });
 });

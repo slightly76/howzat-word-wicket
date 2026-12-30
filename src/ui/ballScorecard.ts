@@ -5,7 +5,7 @@ export type BallKind = 'next' | 'pending' | 'unbowled' | 'dot' | 'appeal' | 'wic
 export type BallPlate = { ball: number; symbol: string; kind: BallKind; description: string };
 
 /** A ball is a submitted guess, never a letter position. Six plates remain
- * visible even when a word is solved or the innings ends before ball six.
+ * visible across multiple words, including if dismissed before ball six.
  */
 export function ballScorecard(
   deliveries: readonly Pick<Delivery, 'runs' | 'outcome'>[],
@@ -15,7 +15,7 @@ export function ballScorecard(
     const ball = index + 1;
     const delivery = deliveries[index];
     if (!delivery) {
-      if (status !== 'playing') return { ball, symbol: '–', kind: 'unbowled', description: 'Not bowled' };
+      if (status !== 'playing' && status !== 'between-words') return { ball, symbol: '–', kind: 'unbowled', description: 'Not bowled' };
       return index === deliveries.length
         ? { ball, symbol: '–', kind: 'next', description: 'Next ball' }
         : { ball, symbol: '–', kind: 'pending', description: 'Yet to be bowled' };

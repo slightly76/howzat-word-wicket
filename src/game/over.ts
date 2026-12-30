@@ -21,6 +21,9 @@ export type Over = {
   answer: string;
   wordLength: WordLength;
   deliveries: Delivery[];
+  /** Index of the first delivery to the current word within the over. */
+  wordStart: number;
+  wordNumber: number;
   exactPositions: boolean[];
   knownCounts: Readonly<Record<string, number>>;
   solved: boolean;
@@ -30,13 +33,13 @@ export type Innings = {
   appeals: number;
   completedOvers: number;
   over: Over;
-  status: 'playing' | 'between-overs' | 'out';
+  status: 'playing' | 'between-words' | 'between-overs' | 'out';
 };
 
 function startOver(answer: string): Over {
   const word = normalise(answer);
   if (!isWordLength(word.length) || !acceptedGuesses.has(word)) throw new Error('Answer is not in the dictionary');
-  return { answer: word, wordLength: word.length, deliveries: [], exactPositions: Array(word.length).fill(false), knownCounts: {}, solved: false };
+  return { answer: word, wordLength: word.length, deliveries: [], wordStart: 0, wordNumber: 1, exactPositions: Array(word.length).fill(false), knownCounts: {}, solved: false };
 }
 export function startInnings(answer: string): Innings {
   return { score: 0, appeals: 0, completedOvers: 0, over: startOver(answer), status: 'playing' };
@@ -47,12 +50,29 @@ export function nextOver(innings: Innings, answer: string): Innings {
   return { ...innings, over: startOver(answer), status: 'playing' };
 }
 
+/** Only the current word's clues belong in its grid and keyboard. */
+export function currentWordDeliveries(over: Over): readonly Delivery[] {
+  return over.deliveries.slice(over.wordStart);
+}
+
+export function nextWord(innings: Innings, answer: string): Innings {
+  if (innings.status !== 'between-words') throw new Error('Finish the current word first');
+  const fresh = startOver(answer);
+  const previous = innings.over;
+  if (fresh.wordLength !== previous.wordLength) throw new Error('Word length must stay the same within an over');
+  if (fresh.answer === previous.answer) throw new Error('Choose a different word');
+  return {
+    ...innings, status: 'playing',
+    over: { ...fresh, deliveries: previous.deliveries, wordStart: previous.deliveries.length, wordNumber: previous.wordNumber + 1 },
+  };
+}
+
 /** One valid guess of the current word length is one ball in a six-ball over.
- * Discoveries persist only within that over. Correct positions can score once;
+ * Discoveries persist only within the current word. Correct positions can score once;
  * newly established letter multiplicity counts as a discovery, not as a run.
  */
 export function bowl(innings: Innings, input: string): { innings: Innings; delivery?: Delivery; error?: string } {
-  if (innings.status !== 'playing') return { innings, error: 'This over is complete.' };
+  if (innings.status !== 'playing') return { innings, error: innings.status === 'between-words' ? 'Start the next word first.' : 'This over is complete.' };
   const word = normalise(input);
   const { over } = innings;
   if (word.length !== over.wordLength || !/^[A-Z]+$/.test(word)) return { innings, error: `Use ${over.wordLength} letters.` };
@@ -105,8 +125,8 @@ export function bowl(innings: Innings, input: string): { innings: Innings; deliv
   const appealDelta = outcome === 'appeal' ? 1 : recovered > 0 ? -recovered : 0;
   const appeals = Math.min(HOWZAT.length, innings.appeals + appealDelta);
   const delivery: Delivery = { word, marks, newExact, newExactPositions, newLetters, runs, appealDelta, outcome };
-  const overComplete = solved || ball === BALLS_PER_OVER;
-  const status = appeals === HOWZAT.length ? 'out' : overComplete ? 'between-overs' : 'playing';
+  const overComplete = ball === BALLS_PER_OVER;
+  const status = appeals === HOWZAT.length ? 'out' : overComplete ? 'between-overs' : solved ? 'between-words' : 'playing';
   return {
     innings: {
       score: innings.score + runs, appeals,

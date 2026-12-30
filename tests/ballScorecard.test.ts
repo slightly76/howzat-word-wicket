@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ballScorecard, overRuns } from '../src/ui/ballScorecard';
-import { bowl, nextOver, startInnings } from '../src/game/over';
+import { bowl, nextOver, nextWord, startInnings } from '../src/game/over';
 
 describe('ball-by-ball scoreboard', () => {
   it('starts with six unbowled plates and one highlighted next ball', () => {
@@ -15,16 +15,20 @@ describe('ball-by-ball scoreboard', () => {
     for (const guess of ['TOWERS','BANANA','TICKET','WICKET']) innings = bowl(innings,guess).innings;
     const plates = ballScorecard(innings.over.deliveries, innings.status);
     expect(plates.map(p => p.symbol)).toEqual(['•','!','4','4','–','–']);
-    expect(plates.map(p => p.kind)).toEqual(['dot','appeal','runs','boundary','unbowled','unbowled']);
+    expect(plates.map(p => p.kind)).toEqual(['dot','appeal','runs','boundary','next','pending']);
     expect(overRuns(innings.over.deliveries)).toBe(8);
   });
-  it('shows a six on an early solve and marks unused balls as unbowled', () => {
+  it('keeps earlier plates and the next-ball marker across replacement words', () => {
     const innings = bowl(startInnings('WICKET'),'WICKET').innings;
     const plates = ballScorecard(innings.over.deliveries, innings.status);
     expect(plates.map(p => p.symbol)).toEqual(['6','–','–','–','–','–']);
-    expect(plates[0].kind).toBe('boundary');
-    expect(plates.slice(1).every(p => p.kind==='unbowled')).toBe(true);
-    const next = nextOver(innings,'LETTER');
+    expect(plates.map(p => p.kind)).toEqual(['boundary','next','pending','pending','pending','pending']);
+    let match = nextWord(innings,'LETTER');
+    expect(ballScorecard(match.over.deliveries,match.status)).toEqual(plates);
+    for(let i=0;i<5;i++) match=bowl(match,'BANANA').innings;
+    expect(match.status).toBe('between-overs');
+    expect(overRuns(match.over.deliveries)).toBe(6);
+    const next = nextOver(match,'BOWL');
     expect(overRuns(next.over.deliveries)).toBe(0);
     expect(ballScorecard(next.over.deliveries,next.status)[0].kind).toBe('next');
     expect(next.score).toBe(6);

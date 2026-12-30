@@ -21,6 +21,19 @@ export function pickSolution(played: Set<string>, random = Math.random, previous
   played.add(word);
   return word;
 }
+/** A replacement word cannot change the bowler's length. If the pool is
+ * exhausted, recycle only words of this length and avoid an immediate repeat. */
+export function pickSolutionOfLength(length: WordLength, played: Set<string>, random = Math.random, previous?: string): string {
+  const pool = pools[WORD_LENGTHS.indexOf(length)];
+  let available = pool.filter(word => !played.has(word) && word !== previous);
+  if (!available.length) {
+    for (const word of pool) played.delete(word);
+    available = pool.filter(word => word !== previous);
+  }
+  const word = available[Math.floor(random() * available.length)];
+  played.add(word);
+  return word;
+}
 export const normalise = (word: string) => word.trim().toUpperCase();
 export type Mark = 'exact' | 'present' | 'absent';
 
