@@ -60,10 +60,10 @@ const stadium = new StadiumScene(()=>{
   if(!import.meta.env.DEV)return;
   const preview=new URLSearchParams(window.location.search).get('preview');
   const roll=dismissalPreviewRoll(preview);
-  if(preview==='carpark-six'||roll!==undefined){
+  if(preview==='carpark-six'||preview==='four'||preview==='six'||roll!==undefined){
     const out=roll!==undefined;
-    const delivery=out?{outcome:'appeal',runs:0} as const:{outcome:'six',runs:6} as const;
-    const visual=stadium.playShot(delivery,out,()=>roll??0);
+    const delivery=out?{outcome:'appeal',runs:0} as const:preview==='four'?{outcome:'four',runs:4} as const:{outcome:'six',runs:6} as const;
+    const visual=stadium.playShot(delivery,out,()=>roll??(preview==='carpark-six'?0:0.5));
     if(visual)shotOverlay.show(shotPresentation(delivery,out,visual));
   }
 },caption=>{
@@ -101,7 +101,7 @@ function describe(d: Delivery):string {
     const recovered=-d.appealDelta;
     const recovery=recovered>0?` ${recovered} HOWZAT letter${recovered===1?'':'s'} removed.`:' No HOWZAT letters removed.';
     const remaining=BALLS_PER_OVER-innings.over.deliveries.length;
-    const result=d.outcome==='six'?'SIX!':d.outcome==='four'?'FOUR!':d.runs>0?`${d.runs} run${d.runs===1?'':'s'}!`:'Dot ball.';
+    const result=d.runs>0?`${d.runs} run${d.runs===1?'':'s'}!`:'Dot ball.';
     const next=remaining>0?`New word — ${remaining} ball${remaining===1?'':'s'} left.`:'Over complete.';
     return `${result} Solved in ${attempts} guess${attempts===1?'':'es'}.${recovery} ${next}`;
   }

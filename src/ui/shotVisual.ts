@@ -79,6 +79,15 @@ export function umpireSignalForVisual(visual:ShotVisual):UmpireSignal|undefined 
   }
 }
 
+/** The main animation caption is revealed at the same point as the
+ * umpire's boundary signal, not when the ball is first delivered. */
+export function boundarySignalCaption(delivery:Pick<Delivery,'outcome'|'runs'>,visual:ShotVisual):string|undefined {
+  const signal=umpireSignalForVisual(visual);
+  if(signal==='six')return 'SIX!';
+  if(signal==='four')return delivery.outcome==='four'?'FOUR!':'4 RUNS';
+  return undefined;
+}
+
 export const SHOT_LINGER_MS: Record<ShotVisual,number> = {
   appeal:2600, wicket:3100, 'wicket-uprooted':3500, 'caught-field':4300,
   'caught-behind':3500, 'caught-bowled':3800, lbw:3500, defend:2000, single:2400, double:3000,

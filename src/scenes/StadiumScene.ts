@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import type { Delivery } from '../game/over';
 import { SHOT_MOTION_SCALE } from '../ui/shotOverlay';
-import { shotVisual, dotBallAction, umpireSignalForVisual, isDismissalVisual, dismissalCaption, type DismissalVisual, type ShotVisual } from '../ui/shotVisual';
+import { shotVisual, dotBallAction, umpireSignalForVisual, boundarySignalCaption, isDismissalVisual, dismissalCaption, type DismissalVisual, type ShotVisual } from '../ui/shotVisual';
 
 import { UmpireInset } from './UmpireInset';
 import { CarParkCutaway } from './CarParkCutaway';
@@ -29,6 +29,7 @@ export class StadiumScene extends Phaser.Scene {
   private stumps!: Wicket;
   private active: Phaser.Tweens.Tween[] = [];
   private shotId = 0;
+  private pendingBoundaryCaption?:string;
   private ready = false;
   constructor(private readonly onReady?:()=>void, private readonly onDecision?:(caption:string)=>void) { super('stadium'); }
 
@@ -175,6 +176,7 @@ export class StadiumScene extends Phaser.Scene {
     this.shotId++;
     for(const tween of this.active)tween.stop();
     this.active=[];
+    this.pendingBoundaryCaption=undefined;
     this.umpire.hide();
     this.carPark.reset();
     this.pitch.setVisible(true);this.outfield.setVisible(false);
@@ -196,6 +198,10 @@ export class StadiumScene extends Phaser.Scene {
     const signal=umpireSignalForVisual(visual);
     if(!signal)return;
     this.umpire.show(signal);
+    if((signal==='four'||signal==='six')&&this.pendingBoundaryCaption){
+      this.onDecision?.(this.pendingBoundaryCaption);
+      this.pendingBoundaryCaption=undefined;
+    }
     if(signal==='not-out')return;
     const pose={progress:0};
     this.motion({targets:pose,progress:1,duration:signal==='four'?650:350,ease:'Linear',
@@ -322,6 +328,7 @@ export class StadiumScene extends Phaser.Scene {
     this.reset();
     if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return false;
     const visual=shotVisual(delivery,out,random);
+    this.pendingBoundaryCaption=boundarySignalCaption(delivery,visual);
     const isSix=visual==='aerial-six'||visual==='car-park-six';
     const dot=dotBallAction(visual,this.dotsPlayed);
     if(dot)this.dotsPlayed++;

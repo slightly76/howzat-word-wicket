@@ -41,7 +41,7 @@ describe('run-specific cricket scenes',()=>{
     expect(shotVisual(six,true,()=>0)).toBe('wicket-uprooted');
     expect(shotVisual({outcome:'four',runs:4},false,()=>0)).toBe('ground-four');
     expect(shotPresentation(six,false,'car-park-six')).toEqual({
-      caption:'SIX!',emphasis:'boundary',duration:SHOT_LINGER_MS['car-park-six'],
+      caption:'',emphasis:'boundary',duration:SHOT_LINGER_MS['car-park-six'],
     });
     expect(SHOT_LINGER_MS['car-park-six']).toBeGreaterThan(SHOT_LINGER_MS['aerial-six']);
   });

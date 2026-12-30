@@ -1,4 +1,5 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
+import { boundarySignalCaption } from '../src/ui/shotVisual';
 import { createShotOverlay, shotPresentation, SHOT_FADE_MS } from '../src/ui/shotOverlay';
 
 afterEach(()=>vi.useRealTimers());
@@ -8,13 +9,22 @@ describe('shot overlay',()=>{
     const boundary=shotPresentation({outcome:'four',runs:4},false);
     const appeal=shotPresentation({outcome:'appeal',runs:0},false);
     const out=shotPresentation({outcome:'appeal',runs:0},true);
-    expect(ordinary).toMatchObject({caption:'4 RUNS',emphasis:'ordinary'});
-    expect(boundary).toMatchObject({caption:'FOUR!',emphasis:'boundary'});
+    expect(ordinary).toMatchObject({caption:'',emphasis:'ordinary'});
+    expect(boundary).toMatchObject({caption:'',emphasis:'boundary'});
+    expect(boundarySignalCaption({outcome:'runs',runs:4},'ground-four')).toBe('4 RUNS');
+    expect(boundarySignalCaption({outcome:'four',runs:4},'ground-four')).toBe('FOUR!');
     expect(appeal.caption).toBe('HOWZAT?');
     expect(out.caption).toBe('BOWLED!');
     expect(boundary.duration).toBe(ordinary.duration);
     expect(boundary.duration).toBeGreaterThan(shotPresentation({outcome:'runs',runs:1},false).duration);
     expect(out.duration).toBeGreaterThan(appeal.duration);
+  });
+  it.each(['aerial-six','car-park-six'] as const)('keeps SIX hidden until the %s umpire signal',visual=>{
+    const delivery={outcome:'six',runs:6} as const;
+    expect(shotPresentation(delivery,false,visual).caption).toBe('');
+    expect(boundarySignalCaption(delivery,visual)).toBe('SIX!');
+    expect(boundarySignalCaption({outcome:'runs',runs:1},'single')).toBeUndefined();
+    expect(shotPresentation({outcome:'runs',runs:1},false).caption).toBe('1 RUN');
   });
   it('automatically returns to the scoreboard and runs the completion callback once',()=>{
     vi.useFakeTimers();

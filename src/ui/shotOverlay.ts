@@ -1,5 +1,5 @@
 import type { Delivery } from '../game/over';
-import { shotVisual, SHOT_LINGER_MS, type ShotVisual } from './shotVisual';
+import { shotVisual, boundarySignalCaption, SHOT_LINGER_MS, type ShotVisual } from './shotVisual';
 
 // Keep presentation timings separate from game rules, so a future animation
 // speed/disable setting can change them without affecting the innings.
@@ -13,11 +13,11 @@ export function shotPresentation(delivery: Pick<Delivery,'outcome' | 'runs'>, ou
   const duration=SHOT_LINGER_MS[visual];
   if (out) return { caption: visual==='wicket'||visual==='wicket-uprooted'?'BOWLED!':'HOWZAT?', duration, emphasis: 'wicket' };
   if (delivery.outcome === 'six' || delivery.outcome === 'four') {
-    return { caption: delivery.outcome === 'six' ? 'SIX!' : 'FOUR!', duration, emphasis: 'boundary' };
+    return { caption: '', duration, emphasis: 'boundary' };
   }
   if (delivery.outcome === 'appeal') return { caption: 'HOWZAT?', duration, emphasis: 'appeal' };
   return {
-    caption: delivery.runs === 0 ? 'DOT BALL' : `${delivery.runs} RUN${delivery.runs === 1 ? '' : 'S'}`,
+    caption: boundarySignalCaption(delivery,visual)!==undefined?'':delivery.runs === 0 ? 'DOT BALL' : `${delivery.runs} RUN${delivery.runs === 1 ? '' : 'S'}`,
     duration, emphasis: 'ordinary',
   };
 }
