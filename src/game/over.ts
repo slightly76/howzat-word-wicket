@@ -1,9 +1,10 @@
 import { acceptedGuesses, evaluateGuess, normalise, isWordLength, BALLS_PER_OVER, type WordLength, type Mark } from './words';
 
 export const HOWZAT = 'HOWZAT';
-/** A first-ball solve can clear six letters; a sixth-ball solve clears one. */
+/** Recovery allowance for a solve on balls one through six. */
+const RECOVERY_BY_BALL = [6, 4, 3, 2, 1, 0] as const;
 export function recoveryForBall(ball: number): number {
-  return Math.max(0, BALLS_PER_OVER + 1 - ball);
+  return RECOVERY_BY_BALL[ball - 1] ?? 0;
 }
 export type Outcome = 'appeal' | 'dot' | 'runs' | 'four' | 'six';
 export type Delivery = {
@@ -95,9 +96,11 @@ export function bowl(innings: Innings, input: string): { innings: Innings; deliv
   const solved = word === over.answer;
   const ball = over.deliveries.length + 1;
   const quick = solved && ball <= 3;
+  const boundary = solved && ball < BALLS_PER_OVER;
   const discovery = newExact > 0 || newLetters > 0;
-  const outcome: Outcome = quick ? 'six' : solved ? 'four' : newExact > 0 ? 'runs' : discovery ? 'dot' : 'appeal';
-  const runs = quick ? 6 : solved ? 4 : Math.min(4, newExact);
+  // A last-ball solve is an ordinary scoring shot, never a boundary or appeal.
+  const outcome: Outcome = quick ? 'six' : boundary ? 'four' : newExact > 0 ? 'runs' : solved || discovery ? 'dot' : 'appeal';
+  const runs = quick ? 6 : boundary ? 4 : Math.min(4, newExact);
   const recovered = solved ? Math.min(innings.appeals, recoveryForBall(ball)) : 0;
   const appealDelta = outcome === 'appeal' ? 1 : recovered > 0 ? -recovered : 0;
   const appeals = Math.min(HOWZAT.length, innings.appeals + appealDelta);

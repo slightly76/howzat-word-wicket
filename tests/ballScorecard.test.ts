@@ -45,6 +45,21 @@ describe('ball-by-ball scoreboard', () => {
     expect(ballScorecard(innings.over.deliveries,innings.status).map(p=>p.symbol)).toEqual(['4','!','!','!','!','!']);
     expect(overRuns(innings.over.deliveries)).toBe(4);
   });
+  it('shows final-ball solves as ordinary runs or dots rather than boundary plates', () => {
+    let match = bowl(startInnings('WICKET'),'TICKET').innings;
+    for(let i=0;i<4;i++) match=bowl(match,'BANANA').innings;
+    const solved=bowl(match,'WICKET').innings;
+    expect(ballScorecard(solved.over.deliveries,solved.status)[5]).toMatchObject({symbol:'1',kind:'runs'});
+    let noClues = startInnings('WICKET');
+    for(let i=0;i<5;i++) noClues=bowl(noClues,'BANANA').innings;
+    const four=bowl(noClues,'WICKET').innings;
+    expect(ballScorecard(four.over.deliveries,four.status)[5]).toMatchObject({symbol:'4',kind:'runs'});
+    let allKnown = bowl(startInnings('WICKET'),'TICKET').innings;
+    allKnown=bowl(allKnown,'WINTER').innings;
+    for(let i=0;i<3;i++) allKnown=bowl(allKnown,'BANANA').innings;
+    const dot=bowl(allKnown,'WICKET').innings;
+    expect(ballScorecard(dot.over.deliveries,dot.status)[5]).toMatchObject({symbol:'•',kind:'dot'});
+  });
   it('does not count invalid guesses as balls', () => {
     const innings = bowl(startInnings('WICKET'),'ZZZZZZ').innings;
     expect(ballScorecard(innings.over.deliveries,innings.status)[0].kind).toBe('next');

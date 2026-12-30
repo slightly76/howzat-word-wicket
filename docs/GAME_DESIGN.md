@@ -14,13 +14,14 @@ The player bats an endless innings. Each four-, five- or six-letter target is on
 
 | Guess outcome | Runs | HOWZAT |
 | --- | ---: | --- |
-| No new letter discoveries or newly correct positions | 0 | Add one letter |
+| Incorrect guess with no new letter discoveries or newly correct positions | 0 | Add one letter |
 | New letter occurrence in the wrong position, with no new correct position | 0 | No change |
 | New correct position(s), short of solving | 1 per newly correct position, capped at 4 | No change |
-| Full word solved on balls 4–6 | 4 (replaces position runs for that guess) | Clear up to 3, 2, or 1 letter respectively |
-| Full word solved on balls 1–3 | 6 (replaces position runs for that guess) | Clear up to 6, 5, or 4 letters respectively |
+| Full word solved on balls 4–5 | 4 (replaces position runs for that guess) | Clear up to 2 or 1 letter respectively |
+| Full word solved on balls 1–3 | 6 (replaces position runs for that guess) | Clear up to 6, 4, or 3 letters respectively |
+| Full word solved on ball 6 | 1 per newly correct position, capped at 4 (ordinary runs, not a boundary) | No change, even with zero new positions |
 
-Previously misplaced letters earn a run when moved into a newly correct position. Correct positions only score once per word; already discovered positions or letter occurrences do not protect against an appeal by themselves. Repeated letters are counted by occurrence, not just by distinct letter, and exact matches consume answer occurrences first. A valid duplicate guess is a failed guess (one appeal), while invalid words or incomplete guesses cost nothing. The full-word reward overrides incremental scoring. The recovery allowance counts the successful ball itself: 7 minus the ball number. Actual letters removed are capped at the number currently revealed. HOWZAT cannot go below zero. New word(s) reset per-word discovery history and guess count; score and appeals persist. The submitted guess history remains visible until the player advances. At game over show final runs (without revealing the unsolved word), with the option to start a new innings.
+Previously misplaced letters earn a run when moved into a newly correct position. Correct positions only score once per word; already discovered positions or letter occurrences do not protect against an appeal by themselves. Repeated letters are counted by occurrence, not just by distinct letter, and exact matches consume answer occurrences first. A valid duplicate guess is a failed guess (one appeal), while invalid words or incomplete guesses cost nothing. The full-word boundary reward overrides incremental scoring only on balls 1–5. A sixth-ball solve uses ordinary scoring and never adds an appeal. The recovery allowance for a solve on balls 1–6 is 6, 4, 3, 2, 1, 0 respectively (revised baseline, 30 December 2026). Actual letters removed are capped at the number currently revealed. HOWZAT cannot go below zero. New word(s) reset per-word discovery history and guess count; score and appeals persist. The submitted guess history remains visible until the player advances. At game over show final runs (without revealing the unsolved word), with the option to start a new innings.
 
 ## Visual direction
 - Original UK village/county cricket pixel-art wicket and players.

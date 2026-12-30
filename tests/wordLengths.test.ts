@@ -42,10 +42,10 @@ describe('bowling lengths', () => {
       let match = first;
       for(let i=0;i<3;i++) match = bowl(match,miss).innings;
       expect(match.appeals).toBe(3);
-      expect(bowl(match,answer)).toMatchObject({delivery:{runs:4,appealDelta:-3,outcome:'four'}});
+      expect(bowl(match,answer)).toMatchObject({delivery:{runs:4,appealDelta:-2,outcome:'four'}});
       for(let i=0;i<2;i++) match = bowl(match,miss).innings;
       expect(match.over.deliveries).toHaveLength(5);
-      expect(bowl(match,answer)).toMatchObject({delivery:{runs:4,appealDelta:-1}});
+      expect(bowl(match,answer)).toMatchObject({delivery:{runs:4,appealDelta:0,outcome:'runs'}});
       expect(bowl(match,miss).innings).toMatchObject({status:'out',appeals:6});
     });
   it('switches length between overs without resetting the innings', () => {

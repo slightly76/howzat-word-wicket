@@ -96,7 +96,7 @@ describe('innings scoring', () => {
     expect(bowl(result.innings, 'TICKET').innings).toBe(result.innings);
   });
   it.each([
-    [1,6,6], [2,6,5], [3,6,4], [4,4,3], [5,4,2], [6,4,1],
+    [1,6,6], [2,6,4], [3,6,3], [4,4,2], [5,4,1], [6,4,0],
   ])('ball %i solve awards %i runs and can recover up to %i letters', (ball,runs,recovery) => {
     // Simulate appeals carried from earlier overs so five letters are
     // revealed immediately before the successful guess at each ball.
@@ -105,8 +105,25 @@ describe('innings scoring', () => {
     expect(match.appeals).toBe(5);
     expect(recoveryForBall(ball)).toBe(recovery);
     const solved = bowl(match,'WICKET');
-    expect(solved.delivery).toMatchObject({ runs, appealDelta: -Math.min(5,recovery), outcome: ball<=3?'six':'four' });
+    expect(solved.delivery).toMatchObject({ runs, appealDelta: recovery ? -Math.min(5,recovery) : 0, outcome: ball<=3?'six':ball<=5?'four':'runs' });
     expect(solved.innings).toMatchObject({ score:runs, appeals:5-Math.min(5,recovery), completedOvers:1, status:'between-overs' });
+  });
+  it('a final-ball solve scores only the one newly correct position and leaves five appeals intact', () => {
+    let match = bowl({...startInnings('WICKET'), appeals:1},'TICKET').innings;
+    for(let i=0;i<4;i++) match=bowl(match,'BANANA').innings;
+    expect(match.appeals).toBe(5);
+    const result=bowl(match,'WICKET');
+    expect(result.delivery).toMatchObject({outcome:'runs',runs:1,newExact:1,appealDelta:0});
+    expect(result.innings).toMatchObject({score:5,appeals:5,status:'between-overs',completedOvers:1,over:{solved:true}});
+  });
+  it('a final-ball solve with all positions already known is a safe dot ball', () => {
+    let match = bowl({...startInnings('WICKET'), appeals:2},'TICKET').innings;
+    match = bowl(match,'WINTER').innings;
+    for(let i=0;i<3;i++) match=bowl(match,'BANANA').innings;
+    expect(match.appeals).toBe(5);
+    const result=bowl(match,'WICKET');
+    expect(result.delivery).toMatchObject({outcome:'dot',runs:0,newExact:0,appealDelta:0});
+    expect(result.innings).toMatchObject({score:5,appeals:5,status:'between-overs',completedOvers:1,over:{solved:true}});
   });
   it('early solves clamp recovery to the number of revealed letters and preserve the rest of the innings', () => {
     let match = startInnings('WICKET');
