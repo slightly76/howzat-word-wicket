@@ -106,6 +106,7 @@ function announceBowler(style:BowlingStyle){
   hideBowlerIntro();
   const intro=el('bowler-intro'), data=BOWLER_RULES[style];
   intro.dataset.style=style;
+  intro.style.setProperty('--bowler-intro-duration',`${BOWLER_INTRO_MS}ms`);
   intro.style.setProperty('--bowler-colour',data.colour);
   intro.innerHTML=`${bowlerPortrait(style)}<span class="bowler-intro-copy"><small>NOW BOWLING</small><strong>${data.name.toUpperCase()} BOWLER</strong><span>${data.shortRule}</span><span class="bowler-intro-symbol">${bowlerIcon(style)}</span></span>`;
   intro.hidden=false;

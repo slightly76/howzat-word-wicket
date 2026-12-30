@@ -1,6 +1,6 @@
 import { BOWLER_RULES, type BowlingStyle } from '../game/bowling';
 
-export const BOWLER_INTRO_MS = 2400;
+export const BOWLER_INTRO_MS = 3600;
 
 /** Smooth, high-contrast interface symbols. The cutaway portraits remain pixel art. */
 export function bowlerIcon(style:BowlingStyle):string{
