@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { StadiumScene } from './scenes/StadiumScene';
 import { bowl, nextOver, nextWord, currentWordDeliveries, startInnings, HOWZAT, recoveryForBall, type Delivery, type Over } from './game/over';
 import { BALLS_PER_OVER, bowlingLengthLabel, pickBowlingLength, pickSolutionOfLength, ruledOutLetters, type Mark } from './game/words';
-import { setPlateValue, setAppealPlates, flyRuns, clearRunFlight } from './ui/scoreboard';
+import { setPlateValue, setAppealPlates, isDismissalWarning, flyRuns, clearRunFlight } from './ui/scoreboard';
 import { ballScorecard, overRuns, renderBallScorecard } from './ui/ballScorecard';
 import { guessHistoryRows } from './ui/guessHistory';
 import { createShotOverlay, shotPresentation, SHOT_FADE_MS } from './ui/shotOverlay';
@@ -91,7 +91,7 @@ function render(message = feedback) {
   setPlateValue(el('score'),String(innings.score).padStart(3,'0'));
   setPlateValue(el('over-number'),String(innings.completedOvers+(innings.status==='between-overs'?0:1)).padStart(2,'0'));
   setPlateValue(el('last-runs'),last ? String(last.runs) : '–');
-  el('match-status').textContent=innings.status==='out'?'ALL OUT':innings.status==='between-overs'?'OVER COMPLETE':'AT THE CREASE';
+  el('match-status').textContent=innings.status==='out'?'ALL OUT':innings.status==='between-overs'?'OVER COMPLETE':isDismissalWarning(innings.appeals,HOWZAT.length)?'ONE APPEAL LEFT':'AT THE CREASE';
   setAppealPlates(el('appeal'),HOWZAT,innings.appeals);
   const recovery=recoveryForBall(over.deliveries.length+1);
   el('guesses').textContent=`${over.deliveries.length}/${BALLS_PER_OVER} balls${innings.status==='playing'?(recovery>0?' · Recover up to '+recovery:' · No recovery'):''}`;

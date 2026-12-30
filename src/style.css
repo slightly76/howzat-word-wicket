@@ -167,3 +167,23 @@ body{height:100vh;height:100dvh;overflow:hidden}
 #prior-panel strong{display:block;margin-bottom:6px;font-size:12px;text-align:center}
 .prior-row{display:grid;grid-template-columns:22px repeat(var(--word-length,6),minmax(0,1fr));gap:3px;align-items:center;text-align:center;margin:3px 0}
 .prior-row>span:first-child{font-size:10px;color:#b9caac}
+
+/* HOWZA: an urgent, repeated little shudder, with a pause between bursts.
+   Only revealed plates move; the sixth remains dormant. No layout changes. */
+.appeal-danger > .revealed{
+  border-color:#ffc09b;
+  box-shadow:inset 0 0 0 1px #ff8b65,1px 2px #090b08;
+  animation:appeal-jiggle 1.25s linear infinite;
+}
+.appeal-danger > .revealed:nth-child(2){animation-delay:35ms}
+.appeal-danger > .revealed:nth-child(3){animation-delay:70ms}
+.appeal-danger > .revealed:nth-child(4){animation-delay:105ms}
+.appeal-danger > .revealed:nth-child(5){animation-delay:140ms}
+@keyframes appeal-jiggle{
+  0%,38%,100%{transform:translateX(0) rotate(0)}
+  5%,15%,25%{transform:translateX(-1.5px) rotate(-2deg)}
+  10%,20%,30%{transform:translateX(1.5px) rotate(2deg)}
+}
+@media(prefers-reduced-motion:reduce){
+  .appeal-danger > .revealed{animation:none}
+}

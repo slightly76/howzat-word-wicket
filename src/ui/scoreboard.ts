@@ -63,6 +63,9 @@ export function setPlateValue(field: HTMLElement, value: string) {
   field.replaceChildren(...digits);
 }
 
+/** The next appeal will dismiss the batter, not just reveal another letter. */
+export const isDismissalWarning = (count: number, total: number) => total > 0 && count === total - 1;
+
 /** Preserve the appeal plate nodes so typing and unchanged guesses do not
  * replay a shuffle. A six-run recovery flips the newly hidden letter too.
  */
@@ -70,7 +73,9 @@ export function setAppealPlates(field: HTMLElement, letters: string, count: numb
   const previous = field.dataset.count === undefined ? undefined : Number(field.dataset.count);
   if (previous === count) return;
   field.dataset.count = String(count);
-  field.setAttribute('aria-label', `${letters}: ${count} of ${letters.length} letters revealed`);
+  const danger = isDismissalWarning(count, letters.length);
+  field.classList.toggle('appeal-danger', danger);
+  field.setAttribute('aria-label', `${letters}: ${count} of ${letters.length} letters revealed${danger ? '. One more appeal ends the innings.' : ''}`);
   if (previous === undefined) {
     field.replaceChildren(...Array.from(letters, letter => {
       const plate = document.createElement('span');
