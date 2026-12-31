@@ -1,28 +1,32 @@
 import {describe,it,expect} from 'vitest';
 import { BOWLING_STYLES } from '../src/game/bowling';
-import { approachPose, deliveryFlight, deliveryPreviewStyle, DELIVERY_PROFILES, RELEASE, deliveryDurationDelta, bounceProgress, deliveryTarget, DELIVERY_LENGTHS, NON_STRIKER_ORIGIN } from '../src/ui/deliveryMotion';
+import { deliveryFlight, deliveryPreviewStyle, DELIVERY_PROFILES, RELEASE, deliveryDurationDelta, bounceProgress, deliveryTarget, DELIVERY_LENGTHS, NON_STRIKER_ORIGIN } from '../src/ui/deliveryMotion';
 import { shotPresentation, SHOT_MOTION_SCALE } from '../src/ui/shotOverlay';
+import { bowlingPose } from '../src/ui/bowlingPose';
 import { WORD_LENGTHS } from '../src/game/words';
 import { SHOT_LINGER_MS } from '../src/ui/shotVisual';
 
 describe('style-specific bowling motion',()=>{
   const target={x:224,y:73};
-  it('keeps medium delivery timing and makes fast quickest and spin slowest',()=>{
-    expect(deliveryDurationDelta('medium')).toBe(0);
+  it('allows a longer natural action while keeping fast flight quickest and spin flight slowest',()=>{
+    expect(deliveryDurationDelta('medium')).toBe(DELIVERY_PROFILES.medium.approachMs-270);
     expect(DELIVERY_PROFILES.fast.flightMs).toBeLessThan(DELIVERY_PROFILES.medium.flightMs);
     expect(DELIVERY_PROFILES.swing.flightMs).toBeGreaterThan(DELIVERY_PROFILES.medium.flightMs);
     expect(DELIVERY_PROFILES.spin.flightMs).toBeGreaterThan(DELIVERY_PROFILES.swing.flightMs);
     expect(DELIVERY_PROFILES.fast.startX).toBeLessThan(DELIVERY_PROFILES.medium.startX);
     expect(DELIVERY_PROFILES.spin.startX).toBeGreaterThan(DELIVERY_PROFILES.medium.startX);
     for(const style of BOWLING_STYLES){
-      expect(approachPose(style,0).x).toBeLessThan(NON_STRIKER_ORIGIN.x);
-      expect(approachPose(style,1).x).toBeGreaterThan(NON_STRIKER_ORIGIN.x);
-      expect(approachPose(style,1).y).toBeLessThan(NON_STRIKER_ORIGIN.y);
+      expect(bowlingPose(style,0).hip.x).toBeLessThan(NON_STRIKER_ORIGIN.x);
+      expect(bowlingPose(style,DELIVERY_PROFILES[style].approachMs).hip.x).toBeGreaterThan(NON_STRIKER_ORIGIN.x);
+      expect(bowlingPose(style,DELIVERY_PROFILES[style].approachMs).hip.y).toBeLessThan(NON_STRIKER_ORIGIN.y);
     }
   });
   it.each(BOWLING_STYLES)('%s reaches the same release point and target, without reversal or discontinuities',style=>{
-    expect(approachPose(style,0)).toMatchObject({x:DELIVERY_PROFILES[style].startX,action:'rest'});
-    expect(approachPose(style,1)).toMatchObject({x:96,y:79,action:'release'});
+    expect(bowlingPose(style,0)).toMatchObject({hip:{x:DELIVERY_PROFILES[style].startX},phase:'rest'});
+    const release=bowlingPose(style,DELIVERY_PROFILES[style].approachMs);
+    expect(release.phase).toBe('release');
+    expect(release.near[1].x).toBeCloseTo(RELEASE.x);
+    expect(release.near[1].y).toBeCloseTo(RELEASE.y);
     for(const end of [target,{x:220,y:82},{x:228,y:78},{x:224,y:67}]){
       let prev=deliveryFlight(style,0,end);
       expect(prev).toMatchObject({...RELEASE,bounced:false});

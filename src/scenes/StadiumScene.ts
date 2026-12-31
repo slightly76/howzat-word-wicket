@@ -3,7 +3,8 @@ import type { Delivery } from '../game/over';
 import type { BowlingStyle } from '../game/bowling';
 import type { WordLength } from '../game/words';
 import { FIELD_FORMATIONS, FIELD_SETTINGS, type FieldSetting, type FieldPosition } from '../ui/fieldSettings';
-import { approachPose, deliveryFlight, deliveryTarget, DELIVERY_PROFILES, RELEASE, STRIKER_ORIGIN, NON_STRIKER_ORIGIN, type BowlingAction } from '../ui/deliveryMotion';
+import { deliveryFlight, deliveryTarget, DELIVERY_PROFILES, RELEASE, STRIKER_ORIGIN, NON_STRIKER_ORIGIN, type Position } from '../ui/deliveryMotion';
+import { bowlingPose, followThroughMs } from '../ui/bowlingPose';
 import { battingPose, batPoint, type BattingAction } from '../ui/battingPose';
 import { SHOT_MOTION_SCALE } from '../ui/shotOverlay';
 import { FOUR_SIGNAL_MS } from '../ui/umpirePose';
@@ -29,6 +30,7 @@ export class StadiumScene extends Phaser.Scene {
   private outfieldCrowd!: SpectatorCrowd;
   private crowdReacted=false;
   private bowler!: Player;
+  private bowlingGraphic!: Phaser.GameObjects.Graphics;
   private batter!: Player;
   private nonStriker!: Player;
   private fielder!: Player;
@@ -142,15 +144,35 @@ export class StadiumScene extends Phaser.Scene {
     }
     r(h.x-2,h.y-2,5,4,0xd8a47b);
   }
-  private drawBowlingAction(action:BowlingAction){
-    const player=this.bowler,g=player.arms;
-    if(action==='rest'){this.drawArms(player);return;}
-    g.clear();
-    const r=(x:number,y:number,w:number,h:number,c:number)=>this.rect(g,x,y,w,h,c);
-    const hand=action==='windup'?[-6,-23]:action==='release'?[6,-25]:action==='follow'?[12,-7]:[8,-7];
-    g.lineStyle(3,0xf0e7ce).lineBetween(3,-11,hand[0],hand[1]);
-    r(hand[0]-1,hand[1]-1,3,3,0xd8a47b);
-    r(-8,-11,2,7,0xd8a47b);
+  private drawBowling(style:BowlingStyle,time:number){
+    const p=bowlingPose(style,time),g=this.bowlingGraphic,player=this.bowler;
+    const x=p.hip.x,y=79;
+    player.body.setPosition(x,y);
+    player.core.setVisible(false);player.legs.setVisible(false);player.arms.setVisible(false);
+    g.clear().setVisible(true);
+    const r=(a:number,b:number,w:number,h:number,c:number)=>this.rect(g,Math.round(a-x),Math.round(b-y),w,h,c);
+    const line=(a:Position,b:Position,c:number,w:number)=>g.lineStyle(w,c).lineBetween(Math.round(a.x-x),Math.round(a.y-y),Math.round(b.x-x),Math.round(b.y-y));
+    const limb=(a:Position,b:Position,c:Position,colour:number,w=3)=>{line(a,b,colour,w);line(b,c,colour,w);};
+    // Far limbs behind the torso, near limbs above it. The whole bowler
+    // remains behind the foreground non-striker throughout the run-up.
+    limb({x:p.hip.x+1,y:p.hip.y},p.kb,p.back,0xd8d7c6);
+    r(p.back.x-2,p.back.y-1,5,2,0x36433c);
+    line({x:p.sh.x-2,y:p.sh.y+1},p.far[0],0xdad9c7,3);
+    line(p.far[0],p.far[1],0xc78f67,2);
+    limb({x:p.hip.x-1,y:p.hip.y},p.kf,p.front,0xfaf4dd);
+    r(p.front.x-2,p.front.y-1,6,2,0x36433c);
+    line(p.hip,p.sh,0xf0e7ce,7);
+    r(p.sh.x-3,p.sh.y-1,7,3,0xfaf4dd);
+    r(p.head.x-3,p.head.y-3,6,6,0xd8a47b);
+    r(p.head.x-4,p.head.y-5,8,3,0xe6dab4);r(p.head.x+2,p.head.y-3,4,1,0xe6dab4);
+    r(p.head.x+2,p.head.y,1,1,0x4c4137);
+    line(p.sh,p.near[0],0xfaf4dd,3);line(p.near[0],p.near[1],0xd8a47b,2);
+    r(p.near[1].x-1,p.near[1].y-1,3,3,0xd8a47b);
+    if(time<DELIVERY_PROFILES[style].approachMs)r(p.near[1].x-2,p.near[1].y-2,4,4,0xad3d38);
+  }
+  private resetBowlerGraphic(){
+    this.bowlingGraphic.clear().setVisible(false);
+    this.bowler.core.setVisible(true);this.bowler.legs.setVisible(true);this.bowler.arms.setVisible(true);
   }
   private drawBatting(progress=0,follow=0,recover=0){
     const p=battingPose(this.activeLength,progress,follow,this.battingAction,recover);
@@ -242,6 +264,7 @@ export class StadiumScene extends Phaser.Scene {
     this.pitchCrowd=new SpectatorCrowd(this,this.pitch,'pitch');
     this.wicket(89);this.stumps=this.wicket(245);
     this.bowler=this.player(this.pitch,74,79,0xe6dab4);
+    this.bowlingGraphic=this.graphics(this.bowler.body).setVisible(false);
     this.player(this.pitch,94,57,0x3c3e39);
     this.createFieldGroups();
     this.keeper=this.player(this.pitch,278,75,0x283b40);
@@ -295,6 +318,7 @@ export class StadiumScene extends Phaser.Scene {
     this.umpire.hide();
     this.carPark.reset();
     this.pitch.setVisible(true);this.outfield.setVisible(false);this.setField(field);
+    this.resetBowlerGraphic();
     this.bowler.body.setPosition(68,79);this.batter.body.setPosition(STRIKER_ORIGIN.x,STRIKER_ORIGIN.y);
     this.nonStriker.body.setPosition(NON_STRIKER_ORIGIN.x,NON_STRIKER_ORIGIN.y);this.fielder.body.setPosition(183,66);
     this.keeper.body.setPosition(278,75);
@@ -410,7 +434,8 @@ export class StadiumScene extends Phaser.Scene {
     this.finishStroke(120);
     if(visual==='caught-bowled'){
       this.motion({targets:ball,x:145,y:52,duration:240,onComplete:()=>{
-        this.drawArms(this.bowler,'forward');
+        this.resetBowlerGraphic();
+        this.drawLegs(this.bowler);this.drawArms(this.bowler,'forward');
         this.motion({targets:this.bowler.body,x:92,duration:180});
         this.motion({targets:ball,x:103,y:67,duration:220,onComplete:()=>this.decideOut(visual)});
       }});
@@ -489,34 +514,28 @@ export class StadiumScene extends Phaser.Scene {
     if(dot)this.dotsPlayed++;
     this.battingAction=dot==='leave'?'leave':dot==='defensive-shot'?'defend':visual==='lbw'?'pad':
       isBowledVisual(visual)||visual==='appeal'?'miss':visual==='caught-behind'||visual==='caught-slip'?'edge':isSix?'power':'strike';
-    const bowler=this.bowler.body,ball=this.ball;
+    const ball=this.ball;
     const profile=DELIVERY_PROFILES[style];
     const approach={progress:0};
-    const setApproach=()=>{
-      const pose=approachPose(style,approach.progress);
-      bowler.setPosition(pose.x,pose.y);
-      this.drawLegs(this.bowler,pose.frame);
-      this.drawBowlingAction(pose.action);
-    };
+    const setApproach=()=>this.drawBowling(style,approach.progress*profile.approachMs);
     setApproach();
     this.motion({targets:approach,progress:1,duration:profile.approachMs,ease:'Linear',onUpdate:setApproach,onComplete:()=>{
       approach.progress=1;setApproach();
       ball.setVisible(true).setPosition(RELEASE.x,RELEASE.y);
       this.ballShadow.setVisible(true).setPosition(RELEASE.x,87);
+      // The bowler steps forwards independently of the ball's flight speed.
+      // Even a fast ball can reach the batter before the follow-through ends.
+      const follow={progress:0},duration=followThroughMs(style);
+      const setFollow=()=>this.drawBowling(style,profile.approachMs+follow.progress*duration);
+      this.motion({targets:follow,progress:1,duration,ease:'Linear',onUpdate:setFollow,onComplete:()=>{follow.progress=1;setFollow();}});
       const target=deliveryTarget(length,visual==='lbw');
       const flight={progress:0};
       const updateFlight=()=>{
         const pose=deliveryFlight(style,flight.progress,target,length);
         ball.setPosition(Math.round(pose.x),Math.round(pose.y));
         this.ballShadow.setPosition(Math.round(pose.x),Math.round(pose.shadowY));
-        // Drive follow-through and the batter's defensive response from the
-        // same flight clock. No competing tweens at contact or dismissal.
-        const t=flight.progress;
-        const recover=Math.min(1,Math.max(0,(t-.18)/.62));
-        bowler.setPosition(96+3*Math.sin(Math.PI*Math.min(1,t/.18))-22*recover,79);
-        this.drawBowlingAction(t<.06?'release':t<.58?'follow':'rest');
-        this.drawLegs(this.bowler,t<.58?1:0);
-        this.drawBatting(t);
+        // Bat preparation remains tied to the ball, not the run-up.
+        this.drawBatting(flight.progress);
       };
       this.motion({targets:flight,progress:1,duration:profile.flightMs,ease:'Linear',onUpdate:updateFlight,onComplete:()=>{
         flight.progress=1;updateFlight();this.ballShadow.setVisible(false);

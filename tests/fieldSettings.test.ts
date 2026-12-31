@@ -1,7 +1,8 @@
 import {describe,it,expect} from 'vitest';
 import { FIELD_SETTINGS,FIELD_FORMATIONS,fieldForOver,hasSlip,fieldPreview } from '../src/ui/fieldSettings';
 import { dismissalVisual,dismissalPreviewRoll,shotVisual,SHOT_LINGER_MS } from '../src/ui/shotVisual';
-import { shotPresentation } from '../src/ui/shotOverlay';
+import { shotPresentation, SHOT_MOTION_SCALE } from '../src/ui/shotOverlay';
+import { DELIVERY_PROFILES } from '../src/ui/deliveryMotion';
 import { crowdCue,crowdPlacard } from '../src/ui/crowdReaction';
 
 describe('visual field settings',()=>{
@@ -38,7 +39,7 @@ describe('visual field settings',()=>{
     expect(dismissalVisual(roll,'defensive')).toBe('caught-field');
     for(let i=0;i<1000;i++)expect(dismissalVisual(i/1000,'defensive')).not.toBe('caught-slip');
     expect(shotPresentation(delivery,true,'caught-slip')).toEqual({
-      caption:'HOWZAT?',duration:SHOT_LINGER_MS['caught-slip'],emphasis:'wicket',
+      caption:'HOWZAT?',duration:SHOT_LINGER_MS['caught-slip']+Math.round((DELIVERY_PROFILES.medium.approachMs-270)*SHOT_MOTION_SCALE),emphasis:'wicket',
     });
     expect(crowdCue('caught-slip')).toBe('catch');
     expect(crowdPlacard('caught-slip')).toBe('OUT');
