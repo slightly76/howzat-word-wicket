@@ -5,6 +5,8 @@ import { shotVisual, dotBallAction, umpireSignalForVisual, boundarySignalCaption
 
 import { UmpireInset } from './UmpireInset';
 import { CarParkCutaway } from './CarParkCutaway';
+import { SpectatorCrowd } from './SpectatorCrowd';
+import { crowdCue, OUT_FIELD_ROPE_EDGE, CROWD_REACTION_MS, type CrowdCue } from '../ui/crowdReaction';
 
 type Player = { body: Phaser.GameObjects.Container; legs: Phaser.GameObjects.Graphics; arms: Phaser.GameObjects.Graphics; padded?:boolean };
 type Wicket = { stumps:Phaser.GameObjects.Container[]; bails:Phaser.GameObjects.Rectangle[] };
@@ -15,6 +17,9 @@ type Motion = Phaser.Types.Tweens.TweenBuilderConfig & {duration:number};
 export class StadiumScene extends Phaser.Scene {
   private pitch!: Phaser.GameObjects.Container;
   private outfield!: Phaser.GameObjects.Container;
+  private pitchCrowd!: SpectatorCrowd;
+  private outfieldCrowd!: SpectatorCrowd;
+  private crowdReacted=false;
   private bowler!: Player;
   private batter!: Player;
   private nonStriker!: Player;
@@ -124,11 +129,11 @@ export class StadiumScene extends Phaser.Scene {
     rect(234,18,71,22,0xd5c9a0);rect(230,16,78,4,0x66563e);
     for(let x=239;x<303;x+=12)rect(x,23,7,13,0x384c46);
     rect(0,34,320,11,0x36534a);
-    for(let y=35;y<44;y+=4)for(let x=2;x<320;x+=5)rect(x,y,3,3,[0xe6d9ac,0xc78053,0x769b8c,0x253b38][(x*3+y)%4]);
     rect(0,45,320,59,0x42794e);
     for(let x=0;x<320;x+=40)rect(x,45,20,59,0x4b8b57);
     rect(72,66,184,27,0xb9a478);rect(72,66,184,2,0xd5c293);
     rect(83,67,2,25,0xf5e6b9);rect(243,67,2,25,0xf5e6b9);
+    this.pitchCrowd=new SpectatorCrowd(this,this.pitch,'pitch');
     this.wicket(89);this.stumps=this.wicket(245);
     this.bowler=this.player(this.pitch,74,79,0xe6dab4);
     this.player(this.pitch,94,57,0x3c3e39);
@@ -154,15 +159,12 @@ export class StadiumScene extends Phaser.Scene {
     r(0,30,320,11,0x36594b);r(0,41,320,63,0x42794e);
     for(let x=0;x<320;x+=40)r(x,41,20,63,0x4b8b57);
     r(265,41,55,63,0xa5a076);r(273,37,47,67,0x715b43);
-    const crowd=[0xe6d9ac,0xc78053,0x769b8c,0x253b38,0xd1a15d];
     for(let tier=0;tier<7;tier++){
       const y=38+tier*9;r(275,y+7,45,2,0x4f4938);
-      for(let x=278+(tier%2)*4;x<318;x+=8){
-        r(x,y,4,3,0xd8a47b);r(x-1,y+3,6,4,crowd[(x+tier)%crowd.length]);
-      }
     }
     r(260,41,3,63,0x665e45);r(258,41,3,63,0xece2bd);
     for(let y=42;y<104;y+=9)r(259,y,2,5,0xf8edd1);
+    this.outfieldCrowd=new SpectatorCrowd(this,this.outfield,'outfield');
     this.fielder=this.player(this.outfield,183,66,0x6c5037);
     this.fieldBall=this.add.rectangle(-8,83,4,4,0xad3d38).setVisible(false);
     this.outfield.add(this.fieldBall);
@@ -177,6 +179,8 @@ export class StadiumScene extends Phaser.Scene {
     for(const tween of this.active)tween.stop();
     this.active=[];
     this.pendingBoundaryCaption=undefined;
+    this.crowdReacted=false;
+    this.pitchCrowd.draw();this.outfieldCrowd.draw();
     this.umpire.hide();
     this.carPark.reset();
     this.pitch.setVisible(true);this.outfield.setVisible(false);
@@ -193,6 +197,19 @@ export class StadiumScene extends Phaser.Scene {
     this.active.push(this.tweens.add({...config,duration:config.duration*SHOT_MOTION_SCALE,
       onComplete:(...args)=>{if(id===this.shotId&&done)done(...args);},
     }));
+  }
+  private reactCrowd(visual:ShotVisual,event:CrowdCue){
+    if(this.crowdReacted||crowdCue(visual)!==event)return;
+    this.crowdReacted=true;
+    const crowd=this.outfield.visible?this.outfieldCrowd:this.pitchCrowd;
+    const pose={progress:0};
+    this.motion({targets:pose,progress:1,duration:CROWD_REACTION_MS,ease:'Linear',
+      onUpdate:()=>crowd.draw(pose.progress),
+      onComplete:()=>crowd.draw(),
+    });
+  }
+  private checkBoundaryCrowd(visual:ShotVisual){
+    if(this.fieldBall.x>=OUT_FIELD_ROPE_EDGE)this.reactCrowd(visual,'boundary');
   }
   private showUmpire(visual:ShotVisual){
     const signal=umpireSignalForVisual(visual);
@@ -220,9 +237,12 @@ export class StadiumScene extends Phaser.Scene {
     this.runLeg(this.batter,103,79,()=>{if(runs===2)this.runLeg(this.batter,224,79);});
   }
   private decideOut(visual:DismissalVisual){
+    // Celebrate a completed catch immediately; LBW waits for the verdict.
+    this.reactCrowd(visual,'catch');
     // Give the catch/pad impact a beat before the umpire's verdict.
     const pause={progress:0};
     this.motion({targets:pause,progress:1,duration:230,onComplete:()=>{
+      this.reactCrowd(visual,'verdict');
       this.onDecision?.(dismissalCaption(visual));
       this.showUmpire(visual);
     }});
@@ -232,6 +252,7 @@ export class StadiumScene extends Phaser.Scene {
     if(visual==='wicket'||visual==='wicket-uprooted'){
       this.motion({targets:ball,x:248,y:78,duration:100,onComplete:()=>{
         this.breakWicket(visual==='wicket-uprooted');
+        this.reactCrowd(visual,'stumps');
         this.motion({targets:ball,x:264,y:89,duration:230,ease:'Quad.easeOut'});
       }});
       return;
@@ -313,12 +334,12 @@ export class StadiumScene extends Phaser.Scene {
     }else if(visual==='ground-four'){
       this.fielder.body.setVisible(false);
       ball.setPosition(-8,83).setVisible(true);
-      this.motion({targets:ball,x:269,duration:780,ease:'Sine.easeOut',onComplete:()=>this.showUmpire(visual)});
+      this.motion({targets:ball,x:269,duration:780,ease:'Sine.easeOut',onUpdate:()=>this.checkBoundaryCrowd(visual),onComplete:()=>{this.checkBoundaryCrowd(visual);this.showUmpire(visual);}});
     }else if(visual==='aerial-six'){
       this.fielder.body.setVisible(false);
       ball.setPosition(-8,58).setVisible(true);
       this.motion({targets:ball,x:155,y:10,duration:340,ease:'Sine.easeOut',onComplete:()=>{
-        this.motion({targets:ball,x:294,y:48,duration:390,ease:'Sine.easeIn',onComplete:()=>this.showUmpire(visual)});
+        this.motion({targets:ball,x:294,y:48,duration:390,ease:'Sine.easeIn',onUpdate:()=>this.checkBoundaryCrowd(visual),onComplete:()=>{this.checkBoundaryCrowd(visual);this.showUmpire(visual);}});
       }});
     }
   }
