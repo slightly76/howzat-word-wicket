@@ -8,6 +8,7 @@ import { ballScorecard, overRuns, renderBallScorecard } from './ui/ballScorecard
 import { guessHistoryRows } from './ui/guessHistory';
 import { carriedClueColumns } from './ui/carriedClues';
 import { dismissalPreviewRoll } from './ui/shotVisual';
+import { deliveryPreviewStyle } from './ui/deliveryMotion';
 import { createShotOverlay, shotPresentation, SHOT_FADE_MS } from './ui/shotOverlay';
 import { BOWLER_RULES, type BowlingStyle } from './game/bowling';
 import { bowlerIcon, bowlerPortrait, BOWLER_INTRO_MS } from './ui/bowlerPresentation';
@@ -99,13 +100,16 @@ app.innerHTML = `
 const stadium = new StadiumScene(()=>{
   // Development-only animation previews: never bowl a ball or change the score.
   if(!import.meta.env.DEV)return;
-  const preview=new URLSearchParams(window.location.search).get('preview');
+  const params=new URLSearchParams(window.location.search);
+  const preview=params.get('preview');
+  const deliveryStyle=deliveryPreviewStyle(preview);
+  const style=deliveryStyle??deliveryPreviewStyle('delivery-'+params.get('bowler'))??'medium';
   const roll=dismissalPreviewRoll(preview);
-  if(preview==='carpark-six'||preview==='four'||preview==='six'||roll!==undefined){
+  if(deliveryStyle||preview==='carpark-six'||preview==='four'||preview==='six'||roll!==undefined){
     const out=roll!==undefined;
-    const delivery=out?{outcome:'appeal',runs:0} as const:preview==='four'?{outcome:'four',runs:4} as const:{outcome:'six',runs:6} as const;
-    const visual=stadium.playShot(delivery,out,()=>roll??(preview==='carpark-six'?0:0.5));
-    if(visual)shotOverlay.show(shotPresentation(delivery,out,visual));
+    const delivery=deliveryStyle?{outcome:'runs',runs:1} as const:out?{outcome:'appeal',runs:0} as const:preview==='four'?{outcome:'four',runs:4} as const:{outcome:'six',runs:6} as const;
+    const visual=stadium.playShot(delivery,out,()=>roll??(preview==='carpark-six'?0:0.5),style);
+    if(visual)shotOverlay.show(shotPresentation(delivery,out,visual,style));
   }
 },caption=>{
   // The decision belongs to the current visual, not the innings state.
@@ -370,10 +374,11 @@ function key(value:string){
         if(summary){if(!anyDialogOpen())showSummary();return;}
         if(resultCell)flyRuns(resultCell,el('score'),delivery.runs,delivery.outcome==='four'||delivery.outcome==='six');
       };
-      const visual=stadium.playShot(delivery,innings.status==='out');
+      const style=innings.over.bowlingStyle;
+      const visual=stadium.playShot(delivery,innings.status==='out',Math.random,style);
       if(visual){
         clearRunFlight();
-        shotOverlay.show(shotPresentation(delivery,innings.status==='out',visual),animateRuns);
+        shotOverlay.show(shotPresentation(delivery,innings.status==='out',visual,style),animateRuns);
       }else animateRuns();
     }
     return;
