@@ -399,3 +399,26 @@ body{height:100vh;height:100dvh;overflow:hidden}
   .legend {font-size:9px}
   .letter {font-size:14px}
 }
+
+/* Pavilion commentary occupies the same fixed space as the old result text. */
+.commentary{
+  flex:none;display:flex;align-items:center;gap:8px;
+  height:50.4px;min-width:0;margin:4px 0 0;
+}
+#commentator-portrait{
+  display:block;flex:none;box-sizing:border-box;height:100%;width:auto;
+  aspect-ratio:62/46;image-rendering:pixelated;border:1px solid #789274;
+  background:#263f35;
+}
+.commentary #message{
+  flex:1;min-width:0;height:100%;min-height:0;margin:0;
+  font-family:Teko,"Rubik Variable",sans-serif;font-weight:700;font-style:normal;
+  font-size:20px;line-height:1.02;text-align:left;overflow-wrap:anywhere;
+  scrollbar-width:thin;
+}
+.commentary #message.long-commentary{font-size:17px}
+@media(max-height:650px){
+  .commentary{height:43.2px;gap:6px}
+  .commentary #message{font-size:18px}
+  .commentary #message.long-commentary{font-size:15px}
+}

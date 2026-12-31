@@ -54,3 +54,6 @@ Accepted guesses now use SCOWL tiers 10–70 (English, British, American, Austra
 
 - Independent pre-match switches for bowling styles and field settings. Disabling styles means medium bowling and baseline scoring throughout, while word lengths and overs continue to work normally. Disabling field settings pins the field to balanced and disables any future field-specific rule effects. Both disabled provide a classic word-game ruleset; either can remain enabled independently.
 - Keep settings fixed for an innings, persist the preferences locally, and separate personal bests by ruleset if these switches affect scoring. Do not mix scores produced under different rules. No settings UI or rules changes have been introduced by the initial visual formations.
+
+## Pavilion commentator
+The fixed-height play-by-play strip below the guesses contains a small original pixel-art commentator and upright Teko Bold dialogue. His expression reflects the delivery result, and his mouth moves briefly when a new line is spoken (visual only; no audio). Reduced-motion preferences disable the mouth animation. The live status retains scoring, recovery and rule feedback; the longer messages use a smaller font and can scroll inside the strip without moving the keyboard.

@@ -15,6 +15,7 @@ import { BOWLER_RULES, type BowlingStyle } from './game/bowling';
 import { bowlerIcon, bowlerPortrait, BOWLER_INTRO_MS } from './ui/bowlerPresentation';
 import { MATCH_FORMATS, type MatchMode } from './game/match';
 import { inningsSummary, strikeRate, oversFaced, updatePersonalBest, loadRecords, saveRecords, RECORDS_KEY } from './game/statistics';
+import { Commentator, commentaryMood, type CommentaryMood } from './ui/commentator';
 import './style.css';
 
 const app = document.querySelector<HTMLElement>('#app')!;
@@ -53,7 +54,7 @@ app.innerHTML = `
     </section>
   </div>
   <div class="legend"><span><b class="exact new-exact">✓</b> New right spot</span><span><b class="exact">✓</b> Known right spot</span><span><b class="present new-present">↔</b> New letter</span><span><b class="present">↔</b> Known letter</span><span><b class="absent">•</b> No match</span></div>
-  <p id="message" role="status" aria-live="polite"></p>
+  <div class="commentary"><canvas id="commentator-portrait" width="62" height="46" aria-hidden="true"></canvas><p id="message" role="status" aria-live="polite"></p></div>
 </section>
 <div id="control-dock"><div id="controls-area">
 <div id="entry" aria-label="Current guess"></div>
@@ -127,6 +128,8 @@ let fieldSetting=fieldForOver(0);
 let input = '';
 let last: Delivery | undefined;
 let feedback = `Find a ${innings.over.wordLength}-letter word to start your innings.`;
+let feedbackMood:CommentaryMood='neutral';
+const commentator=new Commentator(document.querySelector<HTMLCanvasElement>('#commentator-portrait')!);
 let renderedOver: Over | undefined;
 const recordStorage=(()=>{try{return window.localStorage;}catch{return undefined;}})();
 let personalBests=loadRecords(recordStorage);
@@ -204,9 +207,9 @@ function describe(d: Delivery):string {
   }
   if(d.outcome==='appeal')return `HOWZAT? ${d.spinPressure?'Spin pressure — two dots.':'No new discoveries.'} ${d.appealDelta} appeal letter${d.appealDelta===1?'':'s'} added.`;
   if(d.outcome==='dot')return innings.over.bowlingStyle==='spin'?'Dot ball. Spin pressure — next safe dot adds an appeal.':'Dot ball. New letter discovered — no appeal.';
-  return `${d.runs} run${d.runs===1?'':'s'}! ${d.newExact} new correct position${d.newExact===1?'':'s'}.`;
+  return `Nicely played! ${d.newExact} new correct position${d.newExact===1?'':'s'}. ${d.runs} run${d.runs===1?'':'s'}.`;
 }
-function render(message = feedback) {
+function render(message = feedback, mood=feedbackMood, replay=false) {
   const {over}=innings;
   renderBowler();
   const penalty=over.bowlingStyle==='fast'?2:1;
@@ -330,7 +333,12 @@ function render(message = feedback) {
     const tile=document.createElement('span');tile.textContent=input[i]??'·';return tile;
   }));
   el('entry').setAttribute('aria-label',`Current guess: ${input || 'empty'}`);
-  el('message').textContent=message;
+  const messageEl=el('message');
+  if(messageEl.textContent!==message){
+    messageEl.textContent=message;messageEl.scrollTop=0;
+    messageEl.classList.toggle('long-commentary',message.length>86);
+  }
+  commentator.show(message,mood,replay);
   const playing=innings.status==='playing';
   el('controls-area').dataset.playing=String(playing);
   el('entry').inert=!playing;
@@ -345,7 +353,7 @@ function clearGuessError(){
   entry.removeAttribute('aria-invalid');
 }
 function rejectGuess(message:string){
-  render(message);
+  render(message,'concerned',true);
   const entry=el('entry');
   // Restart the animation even if the same invalid word is submitted again.
   entry.classList.remove('entry-rejected');
@@ -361,7 +369,7 @@ function key(value:string){
     if(result.error){shotOverlay.cancel();rejectGuess(result.error);return;}
     shotOverlay.cancel();clearGuessError();
     innings=result.innings;last=result.delivery;input='';
-    if(last)feedback=describe(last);
+    if(last){feedback=describe(last);feedbackMood=commentaryMood(last,innings.status==='out');}
     const summary=inningsSummary(innings);
     if(summary&&recordEligible){
       const result=updatePersonalBest(personalBests,summary);
@@ -373,7 +381,7 @@ function key(value:string){
       const {wordLength,answer}=innings.over;
       innings=nextWord(innings,pickSolutionOfLength(wordLength,played,Math.random,answer));
     }
-    render();
+    render(feedback,feedbackMood,true);
     // The most recent submitted ball stays in the history even after a solve.
     const resultCell=el('deliveries').querySelector<HTMLElement>(`.delivery:nth-child(${innings.over.deliveries.length}) .row-result`);
     if(last){
@@ -467,7 +475,7 @@ function beginMatch(mode:MatchMode,opening?:BowlingStyle){
   played.clear();
   innings=startMatch(pickSolutionOfLength(pickBowlingLength(),played),mode,Math.random,opening);
   fieldSetting=fieldForOver(0);
-  last=undefined;input='';
+  last=undefined;input='';feedbackMood='neutral';
   feedback=`Find a ${innings.over.wordLength}-letter word to start your innings.`;
   togglePriorPanel(false);shotOverlay.cancel();clearRunFlight();clearGuessError();hideBowlerIntro();toggleBowlerHelp(false);render();
   announceBowler(innings.over.bowlingStyle,'OPENING BOWLER');
@@ -479,6 +487,7 @@ function proceed(){
   const length=pickBowlingLength(),previous=innings.over.answer;
   innings=nextOver(innings,length,l=>pickSolutionOfLength(l,played,Math.random,previous));
   fieldSetting=fieldForOver(innings.completedOvers);
+  feedbackMood='neutral';
   feedback=innings.over.priorDeliveries.length
     ? `Back to your unfinished ${length}-letter word. Earlier guesses are available.`
     : `New over. Find a ${length}-letter word.`;
