@@ -9,6 +9,7 @@ import { guessHistoryRows } from './ui/guessHistory';
 import { carriedClueColumns } from './ui/carriedClues';
 import { dismissalPreviewRoll } from './ui/shotVisual';
 import { deliveryPreviewStyle } from './ui/deliveryMotion';
+import { fieldForOver, fieldPreview, hasSlip } from './ui/fieldSettings';
 import { createShotOverlay, shotPresentation, SHOT_FADE_MS } from './ui/shotOverlay';
 import { BOWLER_RULES, type BowlingStyle } from './game/bowling';
 import { bowlerIcon, bowlerPortrait, BOWLER_INTRO_MS } from './ui/bowlerPresentation';
@@ -104,11 +105,14 @@ const stadium = new StadiumScene(()=>{
   const preview=params.get('preview');
   const deliveryStyle=deliveryPreviewStyle(preview);
   const style=deliveryStyle??deliveryPreviewStyle('delivery-'+params.get('bowler'))??'medium';
+  const formation=fieldPreview(preview);
+  const requestedField=formation??fieldPreview('field-'+params.get('field'))??'balanced';
+  const field=preview==='caught-slip'&&!hasSlip(requestedField)?'balanced':requestedField;
   const roll=dismissalPreviewRoll(preview);
-  if(deliveryStyle||preview==='carpark-six'||preview==='four'||preview==='six'||roll!==undefined){
+  if(formation||deliveryStyle||preview==='carpark-six'||preview==='four'||preview==='six'||roll!==undefined){
     const out=roll!==undefined;
-    const delivery=deliveryStyle?{outcome:'runs',runs:1} as const:out?{outcome:'appeal',runs:0} as const:preview==='four'?{outcome:'four',runs:4} as const:{outcome:'six',runs:6} as const;
-    const visual=stadium.playShot(delivery,out,()=>roll??(preview==='carpark-six'?0:0.5),style);
+    const delivery=deliveryStyle||formation?{outcome:'runs',runs:1} as const:out?{outcome:'appeal',runs:0} as const:preview==='four'?{outcome:'four',runs:4} as const:{outcome:'six',runs:6} as const;
+    const visual=stadium.playShot(delivery,out,()=>roll??(preview==='carpark-six'?0:0.5),style,field);
     if(visual)shotOverlay.show(shotPresentation(delivery,out,visual,style));
   }
 },caption=>{
@@ -117,6 +121,7 @@ const stadium = new StadiumScene(()=>{
 });
 const played = new Set<string>();
 let innings = startMatch(pickSolutionOfLength(pickBowlingLength(),played),'test');
+let fieldSetting=fieldForOver(0);
 let input = '';
 let last: Delivery | undefined;
 let feedback = `Find a ${innings.over.wordLength}-letter word to start your innings.`;
@@ -375,7 +380,7 @@ function key(value:string){
         if(resultCell)flyRuns(resultCell,el('score'),delivery.runs,delivery.outcome==='four'||delivery.outcome==='six');
       };
       const style=innings.over.bowlingStyle;
-      const visual=stadium.playShot(delivery,innings.status==='out',Math.random,style);
+      const visual=stadium.playShot(delivery,innings.status==='out',Math.random,style,fieldSetting);
       if(visual){
         clearRunFlight();
         shotOverlay.show(shotPresentation(delivery,innings.status==='out',visual,style),animateRuns);
@@ -456,6 +461,7 @@ function beginMatch(mode:MatchMode,opening?:BowlingStyle){
   mustChooseFormat=false;
   played.clear();
   innings=startMatch(pickSolutionOfLength(pickBowlingLength(),played),mode,Math.random,opening);
+  fieldSetting=fieldForOver(0);
   last=undefined;input='';
   feedback=`Find a ${innings.over.wordLength}-letter word to start your innings.`;
   togglePriorPanel(false);shotOverlay.cancel();clearRunFlight();clearGuessError();hideBowlerIntro();toggleBowlerHelp(false);render();
@@ -467,6 +473,7 @@ function proceed(){
   const upcoming=nextBowler(innings);
   const length=pickBowlingLength(),previous=innings.over.answer;
   innings=nextOver(innings,length,l=>pickSolutionOfLength(l,played,Math.random,previous));
+  fieldSetting=fieldForOver(innings.completedOvers);
   feedback=innings.over.priorDeliveries.length
     ? `Back to your unfinished ${length}-letter word. Earlier guesses are available.`
     : `New over. Find a ${length}-letter word.`;

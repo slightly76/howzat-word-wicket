@@ -7,7 +7,7 @@ describe('crowd reaction',()=>{
     expect(crowdCue(visual)).toBe('boundary');
     expect(OUT_FIELD_ROPE_EDGE).toBe(261);
   });
-  it.each(['caught-field','caught-behind','caught-bowled'] as const)('cheers on the completed catch: %s',visual=>{
+  it.each(['caught-field','caught-behind','caught-slip','caught-bowled'] as const)('cheers on the completed catch: %s',visual=>{
     expect(crowdCue(visual)).toBe('catch');
   });
   it('reacts to broken stumps and the LBW verdict, not the initial appeal',()=>{
@@ -22,7 +22,7 @@ describe('crowd reaction',()=>{
   it('uses only the appropriate confirmed-event sign',()=>{
     expect(crowdPlacard('ground-four')).toBe('4');
     expect(crowdPlacard('aerial-six')).toBe('6');
-    for(const shot of ['wicket','wicket-uprooted','caught-field','caught-behind','caught-bowled','lbw'] as const)expect(crowdPlacard(shot)).toBe('OUT');
+    for(const shot of ['wicket','wicket-uprooted','caught-field','caught-behind','caught-slip','caught-bowled','lbw'] as const)expect(crowdPlacard(shot)).toBe('OUT');
     for(const shot of ['defend','single','double','fielded','appeal','car-park-six'] as const)expect(crowdPlacard(shot)).toBeUndefined();
   });
   it('keeps placards sparse, staggered and hidden at rest',()=>{

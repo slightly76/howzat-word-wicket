@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import type { Delivery } from '../game/over';
 import type { BowlingStyle } from '../game/bowling';
+import { FIELD_FORMATIONS, FIELD_SETTINGS, type FieldSetting, type FieldPosition } from '../ui/fieldSettings';
 import { approachPose, deliveryFlight, DELIVERY_PROFILES, RELEASE, type BowlingAction } from '../ui/deliveryMotion';
 import { SHOT_MOTION_SCALE } from '../ui/shotOverlay';
 import { FOUR_SIGNAL_MS } from '../ui/umpirePose';
@@ -12,6 +13,8 @@ import { SpectatorCrowd } from './SpectatorCrowd';
 import { crowdCue, crowdPlacard, OUT_FIELD_ROPE_EDGE, CROWD_REACTION_MS, type CrowdCue } from '../ui/crowdReaction';
 
 type Player = { body: Phaser.GameObjects.Container; legs: Phaser.GameObjects.Graphics; arms: Phaser.GameObjects.Graphics; padded?:boolean };
+type CloseFielder = {body:Phaser.GameObjects.Container;graphic:Phaser.GameObjects.Graphics;position:FieldPosition};
+type FieldGroup = {body:Phaser.GameObjects.Container;slip?:CloseFielder};
 type Wicket = { stumps:Phaser.GameObjects.Container[]; bails:Phaser.GameObjects.Rectangle[] };
 type Motion = Phaser.Types.Tweens.TweenBuilderConfig & {duration:number};
 
@@ -28,6 +31,8 @@ export class StadiumScene extends Phaser.Scene {
   private nonStriker!: Player;
   private fielder!: Player;
   private keeper!: Player;
+  private readonly fieldGroups=new Map<FieldSetting,FieldGroup>();
+  private activeField:FieldSetting='balanced';
   private dotsPlayed = 0;
   private bat!: Phaser.GameObjects.Container;
   private ball!: Phaser.GameObjects.Rectangle;
@@ -74,21 +79,53 @@ export class StadiumScene extends Phaser.Scene {
     const player={body,legs,arms,padded};this.drawLegs(player);this.drawArms(player);
     return player;
   }
-  /** Ready stance, behind and off-side of the keeper. This fielder is
-   * scenery for now; catches and scoring still use the existing outcomes. */
-  private addSlipFielder(){
-    const body=this.add.container(299,64);
-    this.pitch.add(body);
-    const g=this.graphics(body);
+  private drawCloseFielder(fielder:CloseFielder,pose:'ready'|'catch'|'cheer'='ready'){
+    const {body,graphic:g,position}=fielder;
+    g.clear();
+    body.setPosition(position.x,position.y-(pose==='ready'?0:2));
     const r=(x:number,y:number,w:number,h:number,c:number)=>this.rect(g,x,y,w,h,c);
     r(-6,-17,10,3,0xe6dab4);r(-4,-15,6,6,0xd8a47b);
     r(-5,-9,10,8,0xf0e7ce);
     g.lineStyle(3,0xfaf4dd).lineBetween(-3,-2,-7,5);
     g.lineStyle(3,0xfaf4dd).lineBetween(3,-2,7,5);
     r(-9,5,5,2,0x35403a);r(5,5,5,2,0x35403a);
-    g.lineStyle(2,0xd8a47b).lineBetween(-5,-7,-7,-2);
-    g.lineStyle(2,0xd8a47b).lineBetween(4,-7,1,-2);
-    r(-6,-3,6,3,0xd8a47b);
+    if(pose==='catch'){
+      g.lineStyle(2,0xd8a47b).lineBetween(-4,-7,-11,-9);
+      g.lineStyle(2,0xd8a47b).lineBetween(4,-7,-10,-8);
+      r(-12,-10,4,3,0xd8a47b);
+    }else if(pose==='cheer'){
+      g.lineStyle(2,0xf0e7ce).lineBetween(-4,-7,-9,-20);
+      g.lineStyle(2,0xf0e7ce).lineBetween(4,-7,8,-21);
+      r(-10,-21,3,3,0xd8a47b);r(7,-22,3,3,0xd8a47b);
+    }else{
+      g.lineStyle(2,0xd8a47b).lineBetween(-5,-7,-7,-2);
+      g.lineStyle(2,0xd8a47b).lineBetween(4,-7,1,-2);
+      r(-6,-3,6,3,0xd8a47b);
+    }
+  }
+  private createFieldGroups(){
+    for(const setting of FIELD_SETTINGS){
+      const body=this.add.container(0,0).setVisible(setting==='balanced');
+      this.pitch.add(body);
+      const group:FieldGroup={body};
+      for(const position of FIELD_FORMATIONS[setting]){
+        if(position.role==='slip'||position.role==='close'){
+          const sprite=this.add.container(position.x,position.y).setScale(position.scale);
+          body.add(sprite);
+          const fielder={body:sprite,graphic:this.graphics(sprite),position};
+          this.drawCloseFielder(fielder);
+          if(position.primary)group.slip=fielder;
+        }else this.player(body,position.x,position.y,0xe6dab4).body.setScale(position.scale);
+      }
+      this.fieldGroups.set(setting,group);
+    }
+  }
+  private setField(setting:FieldSetting){
+    this.activeField=setting;
+    for(const [name,group] of this.fieldGroups){
+      group.body.setVisible(name===setting);
+      if(group.slip)this.drawCloseFielder(group.slip);
+    }
   }
   private drawArms(player:Player,pose:'normal'|'overhead'|'forward'='normal'){
     const g=player.arms;g.clear();
@@ -167,7 +204,7 @@ export class StadiumScene extends Phaser.Scene {
     this.wicket(89);this.stumps=this.wicket(245);
     this.bowler=this.player(this.pitch,74,79,0xe6dab4);
     this.player(this.pitch,94,57,0x3c3e39);
-    this.addSlipFielder();
+    this.createFieldGroups();
     this.keeper=this.player(this.pitch,278,75,0x283b40);
     const gloves=this.graphics(this.keeper.body);
     // Distinct wicketkeeping gloves and pads.
@@ -206,7 +243,7 @@ export class StadiumScene extends Phaser.Scene {
     this.onReady?.();
   }
 
-  private reset(){
+  private reset(field:FieldSetting){
     this.shotId++;
     for(const tween of this.active)tween.stop();
     this.active=[];
@@ -215,7 +252,7 @@ export class StadiumScene extends Phaser.Scene {
     this.pitchCrowd.draw();this.outfieldCrowd.draw();
     this.umpire.hide();
     this.carPark.reset();
-    this.pitch.setVisible(true);this.outfield.setVisible(false);
+    this.pitch.setVisible(true);this.outfield.setVisible(false);this.setField(field);
     this.bowler.body.setPosition(74,79);this.batter.body.setPosition(224,79);
     this.nonStriker.body.setPosition(103,86);this.fielder.body.setPosition(183,66);
     this.keeper.body.setPosition(278,75);
@@ -295,6 +332,22 @@ export class StadiumScene extends Phaser.Scene {
       this.motion({targets:ball,x:202,y:89,duration:200,ease:'Quad.easeOut'});
       this.motion({targets:this.batter.body,angle:5,duration:85,yoyo:true});
       this.decideOut(visual);
+      return;
+    }
+    if(visual==='caught-slip'){
+      const slip=this.fieldGroups.get(this.activeField)?.slip;
+      // Eligibility is checked before choosing the visual; never create
+      // an invisible catcher in a defensive field.
+      if(!slip){this.dismiss('caught-field');return;}
+      this.motion({targets:this.bat,angle:-20,duration:90,yoyo:true});
+      this.motion({targets:ball,x:255,y:56,duration:120,ease:'Linear',onComplete:()=>{
+        this.drawCloseFielder(slip,'catch');
+        this.motion({targets:ball,x:slip.position.x-10,y:slip.position.y-10,duration:210,ease:'Sine.easeOut',onComplete:()=>{
+          ball.setVisible(false);
+          this.drawCloseFielder(slip,'cheer');
+          this.decideOut(visual);
+        }});
+      }});
       return;
     }
     if(visual==='caught-behind'){
@@ -378,11 +431,11 @@ export class StadiumScene extends Phaser.Scene {
     }
   }
 
-  playShot(delivery:Pick<Delivery,'runs'|'outcome'>, out:boolean, random:()=>number=Math.random, style:BowlingStyle='medium'):ShotVisual|false {
+  playShot(delivery:Pick<Delivery,'runs'|'outcome'>, out:boolean, random:()=>number=Math.random, style:BowlingStyle='medium',field:FieldSetting='balanced'):ShotVisual|false {
     if(!this.ready)return false;
-    this.reset();
+    this.reset(field);
     if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return false;
-    const visual=shotVisual(delivery,out,random);
+    const visual=shotVisual(delivery,out,random,field);
     this.pendingBoundaryCaption=boundarySignalCaption(delivery,visual);
     const isSix=visual==='aerial-six'||visual==='car-park-six';
     const dot=dotBallAction(visual,this.dotsPlayed);

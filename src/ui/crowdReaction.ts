@@ -7,7 +7,7 @@ export type CrowdCue = 'boundary' | 'catch' | 'stumps' | 'verdict';
 export function crowdCue(visual:ShotVisual):CrowdCue|undefined {
   switch(visual){
     case 'ground-four':case 'aerial-six':return 'boundary';
-    case 'caught-field':case 'caught-behind':case 'caught-bowled':return 'catch';
+    case 'caught-field':case 'caught-behind':case 'caught-slip':case 'caught-bowled':return 'catch';
     case 'wicket':case 'wicket-uprooted':return 'stumps';
     case 'lbw':return 'verdict';
     default:return undefined;

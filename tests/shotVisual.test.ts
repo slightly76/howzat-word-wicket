@@ -14,7 +14,7 @@ describe('run-specific cricket scenes',()=>{
     expect([0,1,2,3].map(n=>dotBallAction(visual,n))).toEqual([
       'defensive-shot','leave','defensive-shot','leave',
     ]);
-    for(const other of ['appeal','wicket','single','double','fielded','ground-four','aerial-six','car-park-six','wicket-uprooted','caught-field','caught-behind','caught-bowled','lbw'] as const){
+    for(const other of ['appeal','wicket','single','double','fielded','ground-four','aerial-six','car-park-six','wicket-uprooted','caught-field','caught-behind','caught-slip','caught-bowled','lbw'] as const){
       expect(dotBallAction(other,1)).toBeUndefined();
     }
     expect(shotPresentation({outcome:'dot',runs:0},false)).toMatchObject({
@@ -26,7 +26,7 @@ describe('run-specific cricket scenes',()=>{
     expect(umpireSignalForVisual('ground-four')).toBe('four');
     expect(umpireSignalForVisual('aerial-six')).toBe('six');
     expect(umpireSignalForVisual('car-park-six')).toBe('six');
-    for(const visual of ['caught-field','caught-behind','caught-bowled','lbw'] as const)expect(umpireSignalForVisual(visual)).toBe('out');
+    for(const visual of ['caught-field','caught-behind','caught-slip','caught-bowled','lbw'] as const)expect(umpireSignalForVisual(visual)).toBe('out');
     for(const visual of ['wicket','wicket-uprooted','defend','single','double','fielded'] as const){
       expect(umpireSignalForVisual(visual)).toBeUndefined();
     }
@@ -45,7 +45,7 @@ describe('run-specific cricket scenes',()=>{
     });
     expect(SHOT_LINGER_MS['car-park-six']).toBeGreaterThan(SHOT_LINGER_MS['aerial-six']);
   });
-  it('chooses six dismissal scenes with a rare single-stump variant and deterministic previews',()=>{
+  it('chooses seven dismissal scenes with a rare single-stump variant and deterministic previews',()=>{
     const out={outcome:'appeal',runs:0} as const;
     expect(DISMISSAL_VARIANTS.reduce((n,x)=>n+x.weight,0)).toBe(100);
     expect(DISMISSAL_VARIANTS[0].weight).toBe(4);
@@ -64,6 +64,7 @@ describe('run-specific cricket scenes',()=>{
     expect(dismissalPreviewRoll('unknown')).toBeUndefined();
     expect(dismissalCaption('caught-field')).toBe('CAUGHT!');
     expect(dismissalCaption('caught-behind')).toBe('CAUGHT BEHIND!');
+    expect(dismissalCaption('caught-slip')).toBe('CAUGHT AT SLIP!');
     expect(dismissalCaption('caught-bowled')).toBe('CAUGHT & BOWLED!');
     expect(dismissalCaption('lbw')).toBe('LBW!');
   });

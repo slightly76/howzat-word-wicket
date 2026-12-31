@@ -1,23 +1,25 @@
 import type { Delivery } from '../game/over';
+import { hasSlip,type FieldSetting } from './fieldSettings';
 
-export type DismissalVisual = 'wicket' | 'wicket-uprooted' | 'caught-field' | 'caught-behind' | 'caught-bowled' | 'lbw';
+export type DismissalVisual = 'wicket' | 'wicket-uprooted' | 'caught-field' | 'caught-behind' | 'caught-slip' | 'caught-bowled' | 'lbw';
 export type ShotVisual = DismissalVisual | 'appeal' | 'defend' | 'single' | 'double' | 'fielded' | 'ground-four' | 'aerial-six' | 'car-park-six';
 
 // Presentation-only variety; an uprooted stump is the rarest dismissal.
 export const DISMISSAL_VARIANTS = [
   {visual:'wicket-uprooted',preview:'bowled-rare',weight:4},
-  {visual:'caught-field',preview:'caught-field',weight:24},
-  {visual:'caught-behind',preview:'caught-behind',weight:16},
+  {visual:'caught-field',preview:'caught-field',weight:18},
+  {visual:'caught-behind',preview:'caught-behind',weight:10},
+  {visual:'caught-slip',preview:'caught-slip',weight:12},
   {visual:'caught-bowled',preview:'caught-bowled',weight:10},
   {visual:'lbw',preview:'lbw',weight:20},
   {visual:'wicket',preview:'bowled',weight:26},
 ] as const satisfies readonly {visual:DismissalVisual;preview:string;weight:number}[];
 
-export function dismissalVisual(roll:number):DismissalVisual {
+export function dismissalVisual(roll:number,field:FieldSetting='balanced'):DismissalVisual {
   let boundary=0;
   for(const entry of DISMISSAL_VARIANTS){
     boundary+=entry.weight/100;
-    if(roll<boundary)return entry.visual;
+    if(roll<boundary)return entry.visual==='caught-slip'&&!hasSlip(field)?'caught-field':entry.visual;
   }
   return 'wicket';
 }
@@ -37,6 +39,7 @@ export function dismissalCaption(visual:DismissalVisual):string {
     case 'wicket':case 'wicket-uprooted':return 'BOWLED!';
     case 'caught-field':return 'CAUGHT!';
     case 'caught-behind':return 'CAUGHT BEHIND!';
+    case 'caught-slip':return 'CAUGHT AT SLIP!';
     case 'caught-bowled':return 'CAUGHT & BOWLED!';
     case 'lbw':return 'LBW!';
   }
@@ -45,8 +48,8 @@ export const CAR_PARK_SIX_CHANCE = 1/30;
 
 /** Runs decide the visual event; the scoring outcome still decides the rules
  * and whether the scorecard uses a boundary plate. */
-export function shotVisual(delivery: Pick<Delivery,'outcome'|'runs'>, out: boolean, random:()=>number=()=>1): ShotVisual {
-  if(out)return dismissalVisual(random());
+export function shotVisual(delivery: Pick<Delivery,'outcome'|'runs'>, out: boolean, random:()=>number=()=>1,field:FieldSetting='balanced'): ShotVisual {
+  if(out)return dismissalVisual(random(),field);
   if(delivery.outcome==='appeal')return 'appeal';
   switch(delivery.runs){
     case 1:return 'single';
@@ -71,7 +74,7 @@ export type UmpireSignal = 'not-out' | 'out' | 'four' | 'six';
 export function umpireSignalForVisual(visual:ShotVisual):UmpireSignal|undefined {
   switch(visual){
     case 'appeal':return 'not-out';
-    case 'caught-field':case 'caught-behind':case 'caught-bowled':case 'lbw':return 'out';
+    case 'caught-field':case 'caught-behind':case 'caught-slip':case 'caught-bowled':case 'lbw':return 'out';
     case 'ground-four':return 'four';
     case 'aerial-six':
     case 'car-park-six':return 'six';
@@ -90,6 +93,6 @@ export function boundarySignalCaption(delivery:Pick<Delivery,'outcome'|'runs'>,v
 
 export const SHOT_LINGER_MS: Record<ShotVisual,number> = {
   appeal:2600, wicket:3100, 'wicket-uprooted':3500, 'caught-field':4300,
-  'caught-behind':3500, 'caught-bowled':3800, lbw:3500, defend:2000, single:2400, double:3000,
+  'caught-behind':3500, 'caught-slip':3500, 'caught-bowled':3800, lbw:3500, defend:2000, single:2400, double:3000,
   fielded:3400, 'ground-four':3600, 'aerial-six':3600, 'car-park-six':4600,
 };

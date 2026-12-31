@@ -70,3 +70,7 @@ The final shot finishes before the results panel appears (View result can skip t
 The accepted list includes English, British, American, Australian and Canadian spellings from SCOWL tiers 10–70 via the pinned build-time `wordlist-english` package. Entries are four to six lowercase ASCII letters before normalisation; the app bundles uppercase, sorted, deduplicated strings. The answer pool is curated separately and every answer is accepted as a guess. The dictionary does not require an internet connection during play.
 
 To regenerate guesses after editing solutions or accepted extras, run `npm run dictionary:generate`. The generated data is committed; no dictionary package is loaded at runtime. Full source credits and redistribution notices are included in [public/dictionary-notices.txt](public/dictionary-notices.txt) and shipped with the app. The accepted list may contain archaic, offensive, or uncommon words; the solution pool still needs pre-release review and playtesting.
+
+### Field settings
+
+Balanced, attacking and defensive formations cycle at over boundaries and are visual only. A catch at slip can only play after dismissal when a slip is present. Dev previews: `?preview=field-balanced`, `?preview=field-attacking`, `?preview=field-defensive`, `?preview=caught-slip`. Independent classic rules switches are planned.
