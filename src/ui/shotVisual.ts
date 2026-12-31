@@ -34,6 +34,9 @@ export function dismissalPreviewRoll(preview:string|null):number|undefined {
 export function isDismissalVisual(visual:ShotVisual):visual is DismissalVisual {
   return DISMISSAL_VARIANTS.some(entry=>entry.visual===visual);
 }
+export function isBowledVisual(visual:ShotVisual):visual is 'wicket'|'wicket-uprooted'{
+  return visual==='wicket'||visual==='wicket-uprooted';
+}
 export function dismissalCaption(visual:DismissalVisual):string {
   switch(visual){
     case 'wicket':case 'wicket-uprooted':return 'BOWLED!';
@@ -74,7 +77,7 @@ export type UmpireSignal = 'not-out' | 'out' | 'four' | 'six';
 export function umpireSignalForVisual(visual:ShotVisual):UmpireSignal|undefined {
   switch(visual){
     case 'appeal':return 'not-out';
-    case 'caught-field':case 'caught-behind':case 'caught-slip':case 'caught-bowled':case 'lbw':return 'out';
+    case 'wicket':case 'wicket-uprooted':case 'caught-field':case 'caught-behind':case 'caught-slip':case 'caught-bowled':case 'lbw':return 'out';
     case 'ground-four':return 'four';
     case 'aerial-six':
     case 'car-park-six':return 'six';

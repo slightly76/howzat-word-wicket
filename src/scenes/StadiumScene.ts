@@ -5,7 +5,7 @@ import { FIELD_FORMATIONS, FIELD_SETTINGS, type FieldSetting, type FieldPosition
 import { approachPose, deliveryFlight, DELIVERY_PROFILES, RELEASE, type BowlingAction } from '../ui/deliveryMotion';
 import { SHOT_MOTION_SCALE } from '../ui/shotOverlay';
 import { FOUR_SIGNAL_MS } from '../ui/umpirePose';
-import { shotVisual, dotBallAction, umpireSignalForVisual, boundarySignalCaption, isDismissalVisual, dismissalCaption, type DismissalVisual, type ShotVisual } from '../ui/shotVisual';
+import { shotVisual, dotBallAction, umpireSignalForVisual, boundarySignalCaption, isDismissalVisual, isBowledVisual, dismissalCaption, type DismissalVisual, type ShotVisual } from '../ui/shotVisual';
 
 import { UmpireInset } from './UmpireInset';
 import { CarParkCutaway } from './CarParkCutaway';
@@ -307,24 +307,27 @@ export class StadiumScene extends Phaser.Scene {
     this.runLeg(this.nonStriker,224,86,()=>{if(runs===2)this.runLeg(this.nonStriker,103,86);});
     this.runLeg(this.batter,103,79,()=>{if(runs===2)this.runLeg(this.batter,224,79);});
   }
-  private decideOut(visual:DismissalVisual){
+  private decideOut(visual:DismissalVisual,captionAlreadyShown=false){
     // Celebrate a completed catch immediately; LBW waits for the verdict.
     this.reactCrowd(visual,'catch');
-    // Give the catch/pad impact a beat before the umpire's verdict.
+    // Give the contact/catch a beat before the umpire's verdict.
     const pause={progress:0};
     this.motion({targets:pause,progress:1,duration:230,onComplete:()=>{
       this.reactCrowd(visual,'verdict');
-      this.onDecision?.(dismissalCaption(visual));
+      if(!captionAlreadyShown)this.onDecision?.(dismissalCaption(visual));
       this.showUmpire(visual);
     }});
   }
   private dismiss(visual:DismissalVisual){
     const ball=this.ball;
-    if(visual==='wicket'||visual==='wicket-uprooted'){
+    if(isBowledVisual(visual)){
       this.motion({targets:ball,x:248,y:78,duration:100,onComplete:()=>{
         this.breakWicket(visual==='wicket-uprooted');
         this.reactCrowd(visual,'stumps');
+        // Reveal BOWLED only when the ball actually breaks the wicket.
+        this.onDecision?.(dismissalCaption(visual));
         this.motion({targets:ball,x:264,y:89,duration:230,ease:'Quad.easeOut'});
+        this.decideOut(visual,true);
       }});
       return;
     }

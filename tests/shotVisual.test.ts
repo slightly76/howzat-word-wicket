@@ -26,8 +26,8 @@ describe('run-specific cricket scenes',()=>{
     expect(umpireSignalForVisual('ground-four')).toBe('four');
     expect(umpireSignalForVisual('aerial-six')).toBe('six');
     expect(umpireSignalForVisual('car-park-six')).toBe('six');
-    for(const visual of ['caught-field','caught-behind','caught-slip','caught-bowled','lbw'] as const)expect(umpireSignalForVisual(visual)).toBe('out');
-    for(const visual of ['wicket','wicket-uprooted','defend','single','double','fielded'] as const){
+    for(const visual of ['wicket','wicket-uprooted','caught-field','caught-behind','caught-slip','caught-bowled','lbw'] as const)expect(umpireSignalForVisual(visual)).toBe('out');
+    for(const visual of ['defend','single','double','fielded'] as const){
       expect(umpireSignalForVisual(visual)).toBeUndefined();
     }
   });
@@ -56,7 +56,7 @@ describe('run-specific cricket scenes',()=>{
       expect(shotVisual(out,true,()=>roll)).toBe(visual);
       expect(shotVisual(out,false,()=>roll)).toBe('appeal');
       expect(shotPresentation(out,true,visual)).toMatchObject({
-        caption:visual==='wicket'||visual==='wicket-uprooted'?'BOWLED!':'HOWZAT?',
+        caption:visual==='wicket'||visual==='wicket-uprooted'?'':'HOWZAT?',
         duration:SHOT_LINGER_MS[visual],emphasis:'wicket',
       });
       expect(SHOT_LINGER_MS[visual]).toBeGreaterThan(SHOT_LINGER_MS.appeal);

@@ -14,7 +14,7 @@ describe('shot overlay',()=>{
     expect(boundarySignalCaption({outcome:'runs',runs:4},'ground-four')).toBe('4 RUNS');
     expect(boundarySignalCaption({outcome:'four',runs:4},'ground-four')).toBe('FOUR!');
     expect(appeal.caption).toBe('HOWZAT?');
-    expect(out.caption).toBe('BOWLED!');
+    expect(out.caption).toBe('');
     expect(boundary.duration).toBe(ordinary.duration);
     expect(boundary.duration).toBeGreaterThan(shotPresentation({outcome:'runs',runs:1},false).duration);
     expect(out.duration).toBeGreaterThan(appeal.duration);
