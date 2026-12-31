@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { UmpireSignal } from '../ui/shotVisual';
-import { fourSignalPose, FOUR_SHOULDER } from '../ui/umpirePose';
+import { fourSignalPose, fourSleeveRuns } from '../ui/umpirePose';
 
 type Point = readonly [number, number];
 const downLeft:Point=[22,39], downRight:Point=[42,39];
@@ -53,7 +53,7 @@ export class UmpireInset {
       const t=Math.min(1,progress*1.8);
       leftElbow=mix(leftElbow,[20,16],t);leftHand=mix(leftHand,[20,7],t);
     }else if(signal==='four'){
-      // Fixed shoulder and limb lengths with a smooth sweep and return.
+      // Screen-space arm pose avoids collapsing projected joints.
       const pose=fourSignalPose(progress);
       leftElbow=pose.elbow;leftHand=pose.hand;
     }
@@ -65,7 +65,12 @@ export class UmpireInset {
     if(signal==='four'){
       // Keep the still arm behind the moving one when it crosses the chest.
       arm([39,26],rightElbow,rightHand);
-      arm(FOUR_SHOULDER,leftElbow,leftHand);
+      // Draw a pixel sleeve, not a thick joined path that can fold over
+      // itself when the elbow turns. Keep the hand on top throughout.
+      const pose={elbow:leftElbow,hand:leftHand};
+      for(const [x,y,w] of fourSleeveRuns(pose,3))r(x,y,w,1,shade);
+      for(const [x,y,w] of fourSleeveRuns(pose,2))r(x,y,w,1,white);
+      r(leftHand[0]-2,leftHand[1]-2,4,4,skin);
     }else{
       arm([25,26],leftElbow,leftHand);arm([39,26],rightElbow,rightHand);
     }

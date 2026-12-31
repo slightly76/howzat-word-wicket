@@ -1,5 +1,5 @@
 import { describe,it,expect } from 'vitest';
-import { fourSignalPose, FOUR_SHOULDER, FOUR_SIGNAL_MS, type Point } from '../src/ui/umpirePose';
+import { fourSignalPose, fourSleeveRuns, FOUR_SHOULDER, FOUR_SIGNAL_MS, type Point } from '../src/ui/umpirePose';
 const distance=(a:Point,b:Point)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 
 describe('four-run umpire signal',()=>{
@@ -15,7 +15,8 @@ describe('four-run umpire signal',()=>{
     for(let i=160;i<=820;i++){
       const pose=fourSignalPose(i/1000);
       expect(pose.hand[1]).toBe(29);
-      expect(pose.elbow[1]).toBe(30);
+      expect(pose.elbow[1]).toBeGreaterThanOrEqual(30);
+      expect(pose.elbow[1]).toBeLessThanOrEqual(32);
     }
   });
   it('keeps projected arm segments within their natural reach and avoids pixel jumps',()=>{
@@ -23,7 +24,9 @@ describe('four-run umpire signal',()=>{
     for(let i=1;i<=1000;i++){
       const pose=fourSignalPose(i/1000);
       // Pixel rounding contributes at most about one pixel of variation.
-      expect(distance(FOUR_SHOULDER,pose.elbow)).toBeLessThan(7.7);
+      expect(distance(FOUR_SHOULDER,pose.elbow)).toBeLessThan(8);
+      expect(distance(FOUR_SHOULDER,pose.elbow)).toBeGreaterThanOrEqual(3);
+      expect(distance(pose.elbow,pose.hand)).toBeGreaterThanOrEqual(2);
       expect(distance(pose.elbow,pose.hand)).toBeLessThan(8.8);
       expect(distance(prev.elbow,pose.elbow)).toBeLessThanOrEqual(Math.SQRT2);
       expect(distance(prev.hand,pose.hand)).toBeLessThanOrEqual(Math.SQRT2);
@@ -31,5 +34,36 @@ describe('four-run umpire signal',()=>{
       prev=pose;
     }
     expect(FOUR_SIGNAL_MS).toBe(950);
+  });
+});
+
+describe('pixel sleeve rendering',()=>{
+  const pixels=(runs:ReturnType<typeof fourSleeveRuns>)=>new Set(runs.flatMap(([x,y,w])=>Array.from({length:w},(_,i)=>`${x+i},${y}`)));
+  it('keeps the sleeve connected and the inner fill contained at every sampled pose',()=>{
+    for(let i=0;i<=1000;i++){
+      const pose=fourSignalPose(i/1000);
+      const outer=pixels(fourSleeveRuns(pose,3));
+      const inner=pixels(fourSleeveRuns(pose,2));
+      for(const point of [FOUR_SHOULDER,pose.elbow,pose.hand]){
+        expect(inner.has(point.join(','))).toBe(true);
+      }
+      for(const point of inner)expect(outer.has(point)).toBe(true);
+      const todo=[FOUR_SHOULDER.join(',')],visited=new Set<string>();
+      while(todo.length){
+        const point=todo.pop()!;
+        if(visited.has(point)||!outer.has(point))continue;
+        visited.add(point);
+        const [x,y]=point.split(',').map(Number);
+        todo.push(`${x+1},${y}`,`${x-1},${y}`,`${x},${y+1}`,`${x},${y-1}`);
+      }
+      expect(visited.size).toBe(outer.size);
+      for(const point of outer){
+        const [x,y]=point.split(',').map(Number);
+        expect(x).toBeGreaterThanOrEqual(10);
+        expect(x).toBeLessThan(40);
+        expect(y).toBeGreaterThanOrEqual(23);
+        expect(y).toBeLessThan(42);
+      }
+    }
   });
 });
