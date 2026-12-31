@@ -20,8 +20,7 @@ import './style.css';
 const app = document.querySelector<HTMLElement>('#app')!;
 app.innerHTML = `
 <header class="pavilion-masthead">
-  <h1 class="brand">HOWZAT<span>!</span><small>WORD WICKET</small></h1>
-  <span id="match-status">AT THE CREASE</span>
+  <h1 class="brand"><span class="brand-main">HOWZAT!</span><small>WORD WICKET</small></h1>
 </header>
 <section class="scoreboard" aria-label="Cricket scoreboard">
   <div class="scoreboard-body">
@@ -31,7 +30,7 @@ app.innerHTML = `
     <div><span>LAST</span><strong id="last-runs">–</strong></div>
   </div>
   <div class="appeal" id="appeal" aria-label="HOWZAT: no letters revealed"></div>
-  <div class="over-score-head"><span id="word-number">THIS OVER · WORD 1</span><strong id="over-runs">0 runs</strong></div>
+  <div class="over-score-head"><span id="word-number">THIS OVER · WORD 1</span><span id="match-status" hidden role="status"></span><strong id="over-runs">0 runs</strong></div>
   <div id="ball-scorecard" role="list" aria-label="Ball-by-ball scorecard"></div>
   <div id="stadium" aria-hidden="true">
     <div id="stadium-canvas"></div>
@@ -223,7 +222,10 @@ function render(message = feedback) {
   upcomingLabel.style.color=upcoming?BOWLER_RULES[upcoming.style].colour:'';
   upcomingLabel.title=upcoming?.change?'Change of attack next over':'Next bowler';
   setPlateValue(el('last-runs'),last ? String(last.runs) : '–');
-  el('match-status').textContent=innings.status==='out'?'ALL OUT':innings.status==='complete'?'INNINGS COMPLETE':innings.status==='between-overs'?'OVER COMPLETE':isDismissalWarning(innings.appeals,HOWZAT.length,penalty)?'ONE APPEAL LEFT':'AT THE CREASE';
+  const matchStatus=innings.status==='out'?'ALL OUT':innings.status==='complete'?'INNINGS COMPLETE':innings.status==='between-overs'?'OVER COMPLETE':isDismissalWarning(innings.appeals,HOWZAT.length,penalty)?'ONE APPEAL LEFT':'';
+  el('match-status').textContent=matchStatus;
+  el('match-status').hidden=!matchStatus;
+  el('word-number').hidden=!!matchStatus;
   setAppealPlates(el('appeal'),HOWZAT,innings.appeals,penalty);
   const recovery=recoveryForBall(over.deliveries.length+1);
   el('balls-count').textContent=`${over.deliveries.length}/${BALLS_PER_OVER} balls`;

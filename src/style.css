@@ -293,26 +293,30 @@ body{height:100vh;height:100dvh;overflow:hidden}
 }
 #app {gap:6px;max-width:460px}
 .pavilion-masthead {
-  flex:none;height:68px;position:relative;display:flex;flex-direction:column;
-  align-items:center;justify-content:center;gap:2px;overflow:hidden;
-  background:#213e3a url('./assets/art/pavilion-masthead.png') center/100% 100% no-repeat;
-  image-rendering:pixelated;border:1px solid #806b47;border-radius:6px 6px 2px 2px;
+  flex:none;height:clamp(48px,17vw,68px);position:relative;display:grid;
+  place-items:center;overflow:hidden;
+  background:#a4c5d8 url('./assets/art/pavilion-masthead.png') center/100% 100% no-repeat;
+  image-rendering:pixelated;border:1px solid #8c9c90;border-radius:6px 6px 2px 2px;
   box-shadow:0 2px 0 #071911;
 }
 .pavilion-masthead .brand {
   font-family:Teko,"Rubik Variable",sans-serif;font-weight:700;font-style:normal;
-  font-size:clamp(30px,9vw,42px);line-height:.78;letter-spacing:.015em;
-  text-align:center;color:#fff0bd;white-space:nowrap;
-  text-shadow:2px 2px #152a23;
+  font-size:clamp(28px,10vw,44px);line-height:.84;letter-spacing:0;
+  font-kerning:none;font-variant-ligatures:none;display:grid;justify-items:center;
+  gap:1px;text-align:center;white-space:nowrap;
 }
-.pavilion-masthead .brand span {color:#e99a67}
+.pavilion-masthead .brand-main {
+  display:block;color:#f5f5ef;-webkit-text-stroke:1.5px #263f35;
+  paint-order:stroke fill;text-shadow:0 1px #263f35;
+}
 .pavilion-masthead .brand small {
-  display:block;font:700 9px/1.2 "Rubik Variable",sans-serif;
-  letter-spacing:.24em;color:#e5c47c;margin-top:3px;
+  /* Teko Bold's unkerned widths: HOWZAT! = 3.638em, WORD WICKET = 5.592em.
+     This ratio matches the two lines at every responsive text size. */
+  display:block;font:inherit;font-size:.650572em;line-height:.84;
+  color:#263f35;-webkit-text-stroke:.6px #e7ede7;paint-order:stroke fill;
 }
-.pavilion-masthead #match-status {
-  color:#f2e4bc;font-size:9px;font-weight:600;letter-spacing:.08em;
-  line-height:1.1;text-align:center;white-space:nowrap;text-shadow:1px 1px #11251e;
+.over-score-head #match-status {
+  color:#ffd3a7;font-weight:700;letter-spacing:.3px;
 }
 .scoreboard {
   background:linear-gradient(165deg,#293229,#19231c);
@@ -384,14 +388,12 @@ body{height:100vh;height:100dvh;overflow:hidden}
 #summary-runs {font-family:Teko,"Rubik Variable",sans-serif;font-weight:700;font-style:normal}
 @media(max-height:750px) {
   .pavilion-masthead {height:57px}
-  .pavilion-masthead .brand {font-size:34px}
+  .pavilion-masthead .brand {font-size:clamp(28px,9.5vw,38px)}
 }
 @media(max-height:650px) {
   #app {gap:4px}
-  .pavilion-masthead {height:44px;gap:0}
-  .pavilion-masthead .brand {font-size:26px}
-  .pavilion-masthead .brand small {font-size:8px;margin-top:1px}
-  .pavilion-masthead #match-status {font-size:8px}
+  .pavilion-masthead {height:44px}
+  .pavilion-masthead .brand {font-size:clamp(25px,8.5vw,30px)}
   .scoreboard {border-width:3px}
   .scorecard {padding:5px}
   .legend {font-size:9px}
