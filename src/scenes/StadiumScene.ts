@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import type { Delivery } from '../game/over';
 import { SHOT_MOTION_SCALE } from '../ui/shotOverlay';
+import { FOUR_SIGNAL_MS } from '../ui/umpirePose';
 import { shotVisual, dotBallAction, umpireSignalForVisual, boundarySignalCaption, isDismissalVisual, dismissalCaption, type DismissalVisual, type ShotVisual } from '../ui/shotVisual';
 
 import { UmpireInset } from './UmpireInset';
@@ -222,7 +223,7 @@ export class StadiumScene extends Phaser.Scene {
     }
     if(signal==='not-out')return;
     const pose={progress:0};
-    this.motion({targets:pose,progress:1,duration:signal==='four'?650:350,ease:'Linear',
+    this.motion({targets:pose,progress:1,duration:signal==='four'?FOUR_SIGNAL_MS:350,ease:'Linear',
       onUpdate:()=>this.umpire.draw(signal,pose.progress),
       onComplete:()=>this.umpire.draw(signal,1),
     });

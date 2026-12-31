@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import type { UmpireSignal } from '../ui/shotVisual';
+import { fourSignalPose, FOUR_SHOULDER } from '../ui/umpirePose';
 
 type Point = readonly [number, number];
 const downLeft:Point=[22,39], downRight:Point=[42,39];
@@ -52,18 +53,22 @@ export class UmpireInset {
       const t=Math.min(1,progress*1.8);
       leftElbow=mix(leftElbow,[20,16],t);leftHand=mix(leftHand,[20,7],t);
     }else if(signal==='four'){
-      // Sweep one arm twice, finishing across the chest.
-      const frames:Point[]=[[22,39],[9,25],[39,29],[9,25],[39,29]];
-      const frame=Math.min(3,Math.floor(progress*4));
-      leftHand=mix(frames[frame],frames[frame+1],progress*4-frame);
-      leftElbow=[Math.min(24,Math.round((24+leftHand[0])/2)),29];
+      // Fixed shoulder and limb lengths with a smooth sweep and return.
+      const pose=fourSignalPose(progress);
+      leftElbow=pose.elbow;leftHand=pose.hand;
     }
     r(25,35,14,7,0x303c3a);
     r(24,23,16,14,shade);r(26,23,12,13,white);r(31,24,2,12,0xb7b5a6);
     r(28,21,8,3,skin);
     r(27,13,10,9,skin);r(29,17,2,1,0x3c3730);r(34,17,2,1,0x3c3730);
     r(26,10,12,5,white);r(22,14,20,2,0xaaa997);r(24,13,16,1,white);
-    arm([25,26],leftElbow,leftHand);arm([39,26],rightElbow,rightHand);
+    if(signal==='four'){
+      // Keep the still arm behind the moving one when it crosses the chest.
+      arm([39,26],rightElbow,rightHand);
+      arm(FOUR_SHOULDER,leftElbow,leftHand);
+    }else{
+      arm([25,26],leftElbow,leftHand);arm([39,26],rightElbow,rightHand);
+    }
     if(signal==='out'&&progress>=0.55)r(leftHand[0]-1,leftHand[1]-6,2,5,skin);
   }
 }
