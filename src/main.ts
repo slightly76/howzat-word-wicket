@@ -19,8 +19,11 @@ import './style.css';
 
 const app = document.querySelector<HTMLElement>('#app')!;
 app.innerHTML = `
+<header class="pavilion-masthead">
+  <h1 class="brand">HOWZAT<span>!</span><small>WORD WICKET</small></h1>
+  <span id="match-status">AT THE CREASE</span>
+</header>
 <section class="scoreboard" aria-label="Cricket scoreboard">
-  <div class="scorehead board-title"><h1 class="brand">HOWZAT<span>!</span> <small>WORD WICKET</small></h1><span id="match-status">AT THE CREASE</span></div>
   <div class="scoreboard-body">
   <div class="score-stats">
     <div><span>RUNS</span><strong id="score">000</strong></div>
