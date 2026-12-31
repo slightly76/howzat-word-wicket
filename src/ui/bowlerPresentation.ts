@@ -9,7 +9,7 @@ export function bowlerIcon(style:BowlingStyle):string{
     medium:'',
     fast:'<path d="M10 23H47 M2 40H42 M15 57H47"/>',
     swing:'<path d="M9 28 Q36 1 81 15 L69 3 M81 15 L64 19 M91 52 Q64 79 19 65 L31 77 M19 65 L36 61"/>',
-    spin:'<path d="M24 63 A34 34 0 1 1 79 60 L78 47 M79 60 L66 61"/>',
+    spin:'<path d="M26 64 A34 34 0 1 1 74 64 M74 49 L74 64 L89 64"/>',
   }[style];
   const x=style==='fast'?68:50;
   return `<svg viewBox="0 0 100 80" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">

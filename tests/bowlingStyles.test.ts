@@ -69,6 +69,9 @@ describe('bowling styles',()=>{
     expect(resumed.over.exactPositions).toEqual(match.over.exactPositions);
     expect(resumed.over.priorDeliveries).toHaveLength(6);
   });
+  it('points the spin arrowhead along the clockwise motion at the arc endpoint',()=>{
+    expect(bowlerIcon('spin')).toContain('M26 64 A34 34 0 1 1 74 64 M74 49 L74 64 L89 64');
+  });
   it('all icons contain an actual stitched ball and the approved colours',()=>{
     for(const [style,colour] of [['medium','#ddd5b7'],['fast','#88d7ff'],['swing','#f5a043'],['spin','#b7a0e8']] as const){
       expect(bowlerIcon(style)).toContain(colour);
