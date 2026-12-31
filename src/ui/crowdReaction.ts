@@ -37,12 +37,12 @@ export function crowdPlacard(visual:ShotVisual):CrowdPlacard|undefined {
   return crowdCue(visual)?'OUT':undefined;
 }
 
-/** Sparse, readable groups rather than a solid wall of signs. On the distant
- * pitch view, only the top tier has enough room above the heads. */
+/** Just two raised signs in the wide pitch view and one in the nearer
+ * outfield stand. The rest of the crowd cheers without a sign. */
 export function placardHolder(view:'pitch'|'outfield',row:number,column:number):boolean {
   return view==='pitch'
-    ?row===0&&column%5===2
-    :row%2===0&&(column===1||column===3);
+    ?row===0&&(column===21||column===41)
+    :row===2&&column===2;
 }
 
 /** Hold signs throughout the burst, with a staggered raise and lower. */

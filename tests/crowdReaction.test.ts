@@ -26,9 +26,9 @@ describe('crowd reaction',()=>{
     for(const shot of ['defend','single','double','fielded','appeal','car-park-six'] as const)expect(crowdPlacard(shot)).toBeUndefined();
   });
   it('keeps placards sparse, staggered and hidden at rest',()=>{
-    expect(Array.from({length:64},(_,i)=>placardHolder('pitch',0,i)).filter(Boolean)).toHaveLength(13);
+    expect(Array.from({length:3},(_,r)=>Array.from({length:64},(_,c)=>placardHolder('pitch',r,c))).flat().filter(Boolean)).toHaveLength(2);
     expect(placardHolder('pitch',1,2)).toBe(false);
-    expect(Array.from({length:7},(_,r)=>Array.from({length:5},(_,c)=>placardHolder('outfield',r,c))).flat().filter(Boolean)).toHaveLength(8);
+    expect(Array.from({length:7},(_,r)=>Array.from({length:5},(_,c)=>placardHolder('outfield',r,c))).flat().filter(Boolean)).toHaveLength(1);
     for(let i=0;i<35;i++){
       expect(placardRaised(0,i)).toBe(false);
       expect(placardRaised(.5,i)).toBe(true);
