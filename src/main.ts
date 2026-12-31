@@ -2,7 +2,7 @@
 import Phaser from 'phaser';
 import { StadiumScene } from './scenes/StadiumScene';
 import { bowl, nextOver, nextWord, currentWordDeliveries, startMatch, nextBowler, HOWZAT, recoveryForBall, type Delivery, type Over } from './game/over';
-import { BALLS_PER_OVER, bowlingLengthLabel, pickBowlingLength, pickSolutionOfLength, ruledOutLetters, type Mark } from './game/words';
+import { BALLS_PER_OVER, isWordLength, bowlingLengthLabel, pickBowlingLength, pickSolutionOfLength, ruledOutLetters, type Mark } from './game/words';
 import { setPlateValue, setAppealPlates, isDismissalWarning, flyRuns, clearRunFlight } from './ui/scoreboard';
 import { ballScorecard, overRuns, renderBallScorecard } from './ui/ballScorecard';
 import { guessHistoryRows } from './ui/guessHistory';
@@ -108,6 +108,8 @@ const stadium = new StadiumScene(()=>{
   if(!import.meta.env.DEV)return;
   const params=new URLSearchParams(window.location.search);
   const preview=params.get('preview');
+  const requestedLength=Number(params.get('length'));
+  const length=isWordLength(requestedLength)?requestedLength:5;
   const deliveryStyle=deliveryPreviewStyle(preview);
   const style=deliveryStyle??deliveryPreviewStyle('delivery-'+params.get('bowler'))??'medium';
   const formation=fieldPreview(preview);
@@ -117,7 +119,7 @@ const stadium = new StadiumScene(()=>{
   if(formation||deliveryStyle||preview==='carpark-six'||preview==='four'||preview==='six'||roll!==undefined){
     const out=roll!==undefined;
     const delivery=deliveryStyle||formation?{outcome:'runs',runs:1} as const:out?{outcome:'appeal',runs:0} as const:preview==='four'?{outcome:'four',runs:4} as const:{outcome:'six',runs:6} as const;
-    const visual=stadium.playShot(delivery,out,()=>roll??(preview==='carpark-six'?0:0.5),style,field);
+    const visual=stadium.playShot(delivery,out,()=>roll??(preview==='carpark-six'?0:0.5),style,field,length);
     if(visual)shotOverlay.show(shotPresentation(delivery,out,visual,style));
   }
 },caption=>{
@@ -395,7 +397,7 @@ function key(value:string){
         if(resultCell)flyRuns(resultCell,el('score'),delivery.runs,delivery.outcome==='four'||delivery.outcome==='six');
       };
       const style=innings.over.bowlingStyle;
-      const visual=stadium.playShot(delivery,innings.status==='out',Math.random,style,fieldSetting);
+      const visual=stadium.playShot(delivery,innings.status==='out',Math.random,style,fieldSetting,innings.over.wordLength);
       if(visual){
         clearRunFlight();
         shotOverlay.show(shotPresentation(delivery,innings.status==='out',visual,style),animateRuns);

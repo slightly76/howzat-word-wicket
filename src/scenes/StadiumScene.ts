@@ -1,8 +1,10 @@
 import Phaser from 'phaser';
 import type { Delivery } from '../game/over';
 import type { BowlingStyle } from '../game/bowling';
+import type { WordLength } from '../game/words';
 import { FIELD_FORMATIONS, FIELD_SETTINGS, type FieldSetting, type FieldPosition } from '../ui/fieldSettings';
-import { approachPose, deliveryFlight, DELIVERY_PROFILES, RELEASE, type BowlingAction } from '../ui/deliveryMotion';
+import { approachPose, deliveryFlight, deliveryTarget, DELIVERY_PROFILES, RELEASE, STRIKER_ORIGIN, NON_STRIKER_ORIGIN, type BowlingAction } from '../ui/deliveryMotion';
+import { battingPose, batPoint, type BattingAction } from '../ui/battingPose';
 import { SHOT_MOTION_SCALE } from '../ui/shotOverlay';
 import { FOUR_SIGNAL_MS } from '../ui/umpirePose';
 import { shotVisual, dotBallAction, umpireSignalForVisual, boundarySignalCaption, isDismissalVisual, isBowledVisual, dismissalCaption, type DismissalVisual, type ShotVisual } from '../ui/shotVisual';
@@ -12,7 +14,7 @@ import { CarParkCutaway } from './CarParkCutaway';
 import { SpectatorCrowd } from './SpectatorCrowd';
 import { crowdCue, crowdPlacard, OUT_FIELD_ROPE_EDGE, CROWD_REACTION_MS, type CrowdCue } from '../ui/crowdReaction';
 
-type Player = { body: Phaser.GameObjects.Container; legs: Phaser.GameObjects.Graphics; arms: Phaser.GameObjects.Graphics; padded?:boolean };
+type Player = { body: Phaser.GameObjects.Container; core: Phaser.GameObjects.Graphics; legs: Phaser.GameObjects.Graphics; arms: Phaser.GameObjects.Graphics; padded?:boolean };
 type CloseFielder = {body:Phaser.GameObjects.Container;graphic:Phaser.GameObjects.Graphics;position:FieldPosition};
 type FieldGroup = {body:Phaser.GameObjects.Container;slip?:CloseFielder};
 type Wicket = { stumps:Phaser.GameObjects.Container[]; bails:Phaser.GameObjects.Rectangle[] };
@@ -35,6 +37,9 @@ export class StadiumScene extends Phaser.Scene {
   private activeField:FieldSetting='balanced';
   private dotsPlayed = 0;
   private bat!: Phaser.GameObjects.Container;
+  private battingGraphic!: Phaser.GameObjects.Graphics;
+  private activeLength:WordLength=5;
+  private battingAction:BattingAction='strike';
   private ball!: Phaser.GameObjects.Rectangle;
   private ballShadow!: Phaser.GameObjects.Rectangle;
   private fieldBall!: Phaser.GameObjects.Rectangle;
@@ -76,7 +81,7 @@ export class StadiumScene extends Phaser.Scene {
     const r=(a:number,b:number,w:number,h:number,c:number)=>this.rect(g,a,b,w,h,c);
     r(-3,-19,6,6,0xd8a47b);r(-5,-21,10,3,hat);
     r(-5,-13,10,10,0xf0e7ce);
-    const player={body,legs,arms,padded};this.drawLegs(player);this.drawArms(player);
+    const player={body,core:g,legs,arms,padded};this.drawLegs(player);this.drawArms(player);
     return player;
   }
   private drawCloseFielder(fielder:CloseFielder,pose:'ready'|'catch'|'cheer'='ready'){
@@ -147,6 +152,40 @@ export class StadiumScene extends Phaser.Scene {
     r(hand[0]-1,hand[1]-1,3,3,0xd8a47b);
     r(-8,-11,2,7,0xd8a47b);
   }
+  private drawBatting(progress=0,follow=0,recover=0){
+    const p=battingPose(this.activeLength,progress,follow,this.battingAction,recover);
+    const g=this.battingGraphic;g.clear().setVisible(true);
+    this.batter.core.setVisible(false);this.batter.legs.setVisible(false);this.batter.arms.setVisible(false);this.bat.setVisible(false);
+    const r=(x:number,y:number,w:number,h:number,c:number)=>this.rect(g,Math.round(x),Math.round(y),w,h,c);
+    const line=(a:{x:number;y:number},b:{x:number;y:number},c:number,w:number)=>g.lineStyle(w,c).lineBetween(Math.round(a.x),Math.round(a.y),Math.round(b.x),Math.round(b.y));
+    for(const [hip,knee,foot] of [[{x:p.hips.x+3,y:p.hips.y},p.kneeBack,p.back],[{x:p.hips.x-3,y:p.hips.y},p.kneeFront,p.front]]){
+      line(hip,knee,0xf1ead7,4);line(knee,{x:foot.x,y:foot.y-1},0xe7e6d7,4);
+      line({x:knee.x-1,y:knee.y+1},{x:foot.x-1,y:foot.y-1},0xb7bcb1,1);
+      r(foot.x-3,foot.y-1,6,2,0x35403a);
+    }
+    line({x:p.shoulders.x,y:p.shoulders.y+1},p.hips,0xf0e7ce,7);
+    r(p.shoulders.x-3,p.shoulders.y,7,3,0xfaf4dd);
+    r(p.head.x-3,p.head.y,6,6,0xd8a47b);r(p.head.x-5,p.head.y-3,9,4,0x283b40);r(p.head.x-6,p.head.y,10,2,0x283b40);
+    r(p.head.x-4,p.head.y+2,2,1,0x3b3d38);
+    line({x:p.head.x-5,y:p.head.y+2},{x:p.head.x-5,y:p.head.y+5},0x8e9d9a,1);
+    line({x:p.head.x-5,y:p.head.y+5},{x:p.head.x,y:p.head.y+5},0x8e9d9a,1);
+    line({x:p.shoulders.x+2,y:p.shoulders.y+2},p.farElbow,0xf0e7ce,3);line(p.farElbow,p.grip,0xd8a47b,2);
+    line({x:p.shoulders.x-2,y:p.shoulders.y+2},p.nearElbow,0xf9f2db,3);line(p.nearElbow,p.grip,0xd8a47b,2);
+    line(batPoint(p.grip,p.angle,-3),batPoint(p.grip,p.angle,4),0x5b4836,2);
+    line(batPoint(p.grip,p.angle,4),batPoint(p.grip,p.angle,17),0xb47742,4);
+    const a=batPoint(p.grip,p.angle,5),b=batPoint(p.grip,p.angle,16);line({x:a.x-1,y:a.y},{x:b.x-1,y:b.y},0xd1a36c,1);
+    r(p.grip.x-2,p.grip.y-2,4,3,0xf6f1e2);r(p.grip.x-1,p.grip.y+1,3,2,0xd0d4c9);
+  }
+  private showRunningBatter(){
+    this.battingGraphic.setVisible(false);this.batter.core.setVisible(true);this.batter.legs.setVisible(true);this.batter.arms.setVisible(true);
+    this.bat.setVisible(true).setAngle(0);
+  }
+  private finishStroke(duration=150){
+    const stroke={progress:0};
+    this.motion({targets:stroke,progress:1,duration,ease:'Sine.easeOut',
+      onUpdate:()=>this.drawBatting(1,stroke.progress),
+      onComplete:()=>this.drawBatting(1,1)});
+  }
   private wicket(x:number):Wicket{
     const parent=this.add.container(x,87);
     this.pitch.add(parent);
@@ -212,11 +251,14 @@ export class StadiumScene extends Phaser.Scene {
     this.rect(gloves,-8,-6,5,4,0xaebeb7);
     this.rect(gloves,-4,-3,3,8,0xe8e9d8);
     this.rect(gloves,1,-3,3,8,0xe8e9d8);
-    this.nonStriker=this.player(this.pitch,103,86,0x283b40);
-    this.batter=this.player(this.pitch,224,79,0x283b40,true);
+    this.nonStriker=this.player(this.pitch,NON_STRIKER_ORIGIN.x,NON_STRIKER_ORIGIN.y,0x283b40,true);
+    this.batter=this.player(this.pitch,STRIKER_ORIGIN.x,STRIKER_ORIGIN.y,0x283b40,true);
     const batSprite=this.add.rectangle(0,8,3,19,0xb47742);
     this.bat=this.add.container(6,-7,[batSprite]);this.batter.body.add(this.bat);
-    const otherBat=this.add.rectangle(7,0,3,17,0xb47742);this.nonStriker.body.add(otherBat);
+    const otherBat=this.add.rectangle(2,2,3,10,0xb47742);this.nonStriker.body.add(otherBat);
+    this.battingGraphic=this.graphics(this.batter.body);
+    // Created after the bowler so the foreground non-striker occludes him.
+    this.drawBatting();
     this.ballShadow=this.add.rectangle(78,87,5,2,0x756b4e).setVisible(false);this.pitch.add(this.ballShadow);
     this.ball=this.add.rectangle(78,68,4,4,0xad3d38).setVisible(false);this.pitch.add(this.ball);
 
@@ -253,11 +295,11 @@ export class StadiumScene extends Phaser.Scene {
     this.umpire.hide();
     this.carPark.reset();
     this.pitch.setVisible(true);this.outfield.setVisible(false);this.setField(field);
-    this.bowler.body.setPosition(74,79);this.batter.body.setPosition(224,79);
-    this.nonStriker.body.setPosition(103,86);this.fielder.body.setPosition(183,66);
+    this.bowler.body.setPosition(68,79);this.batter.body.setPosition(STRIKER_ORIGIN.x,STRIKER_ORIGIN.y);
+    this.nonStriker.body.setPosition(NON_STRIKER_ORIGIN.x,NON_STRIKER_ORIGIN.y);this.fielder.body.setPosition(183,66);
     this.keeper.body.setPosition(278,75);
     for(const player of [this.bowler,this.batter,this.nonStriker,this.fielder,this.keeper]){player.body.setAngle(0);this.drawLegs(player);this.drawArms(player);}
-    this.bat.setAngle(0);this.resetWicket();
+    this.battingAction='strike';this.drawBatting();this.resetWicket();
     this.ball.setVisible(false).setPosition(78,68);
     this.ballShadow.setVisible(false);
     this.fieldBall.setVisible(false).setPosition(-8,83);
@@ -304,8 +346,9 @@ export class StadiumScene extends Phaser.Scene {
     });
   }
   private runBetweenWickets(runs:1|2){
-    this.runLeg(this.nonStriker,224,86,()=>{if(runs===2)this.runLeg(this.nonStriker,103,86);});
-    this.runLeg(this.batter,103,79,()=>{if(runs===2)this.runLeg(this.batter,224,79);});
+    this.showRunningBatter();
+    this.runLeg(this.nonStriker,224,86,()=>{if(runs===2)this.runLeg(this.nonStriker,NON_STRIKER_ORIGIN.x,NON_STRIKER_ORIGIN.y);});
+    this.runLeg(this.batter,103,79,()=>{if(runs===2)this.runLeg(this.batter,STRIKER_ORIGIN.x,STRIKER_ORIGIN.y,()=>this.drawBatting());});
   }
   private decideOut(visual:DismissalVisual,captionAlreadyShown=false){
     // Celebrate a completed catch immediately; LBW waits for the verdict.
@@ -342,7 +385,7 @@ export class StadiumScene extends Phaser.Scene {
       // Eligibility is checked before choosing the visual; never create
       // an invisible catcher in a defensive field.
       if(!slip){this.dismiss('caught-field');return;}
-      this.motion({targets:this.bat,angle:-20,duration:90,yoyo:true});
+      this.finishStroke(90);
       this.motion({targets:ball,x:255,y:56,duration:120,ease:'Linear',onComplete:()=>{
         this.drawCloseFielder(slip,'catch');
         this.motion({targets:ball,x:slip.position.x-10,y:slip.position.y-10,duration:210,ease:'Sine.easeOut',onComplete:()=>{
@@ -355,7 +398,7 @@ export class StadiumScene extends Phaser.Scene {
     }
     if(visual==='caught-behind'){
       // A short edge, no heavy swing; the wicket remains intact.
-      this.motion({targets:this.bat,angle:-20,duration:90,yoyo:true});
+      this.finishStroke(90);
       this.motion({targets:this.keeper.body,x:275,y:76,duration:190});
       this.motion({targets:ball,x:250,y:64,duration:130,onComplete:()=>{
         this.motion({targets:ball,x:265,y:66,duration:160,onComplete:()=>{
@@ -364,7 +407,7 @@ export class StadiumScene extends Phaser.Scene {
       }});
       return;
     }
-    this.motion({targets:this.bat,angle:-125,duration:120,yoyo:true});
+    this.finishStroke(120);
     if(visual==='caught-bowled'){
       this.motion({targets:ball,x:145,y:52,duration:240,onComplete:()=>{
         this.drawArms(this.bowler,'forward');
@@ -434,8 +477,9 @@ export class StadiumScene extends Phaser.Scene {
     }
   }
 
-  playShot(delivery:Pick<Delivery,'runs'|'outcome'>, out:boolean, random:()=>number=Math.random, style:BowlingStyle='medium',field:FieldSetting='balanced'):ShotVisual|false {
+  playShot(delivery:Pick<Delivery,'runs'|'outcome'>, out:boolean, random:()=>number=Math.random, style:BowlingStyle='medium',field:FieldSetting='balanced',length:WordLength=5):ShotVisual|false {
     if(!this.ready)return false;
+    this.activeLength=length;
     this.reset(field);
     if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return false;
     const visual=shotVisual(delivery,out,random,field);
@@ -443,6 +487,8 @@ export class StadiumScene extends Phaser.Scene {
     const isSix=visual==='aerial-six'||visual==='car-park-six';
     const dot=dotBallAction(visual,this.dotsPlayed);
     if(dot)this.dotsPlayed++;
+    this.battingAction=dot==='leave'?'leave':dot==='defensive-shot'?'defend':visual==='lbw'?'pad':
+      isBowledVisual(visual)||visual==='appeal'?'miss':visual==='caught-behind'||visual==='caught-slip'?'edge':isSix?'power':'strike';
     const bowler=this.bowler.body,ball=this.ball;
     const profile=DELIVERY_PROFILES[style];
     const approach={progress:0};
@@ -457,10 +503,10 @@ export class StadiumScene extends Phaser.Scene {
       approach.progress=1;setApproach();
       ball.setVisible(true).setPosition(RELEASE.x,RELEASE.y);
       this.ballShadow.setVisible(true).setPosition(RELEASE.x,87);
-      const target={x:visual==='lbw'?220:dot==='defensive-shot'?228:224,y:visual==='lbw'?82:dot==='defensive-shot'?78:dot==='leave'?67:73};
+      const target=deliveryTarget(length,visual==='lbw');
       const flight={progress:0};
       const updateFlight=()=>{
-        const pose=deliveryFlight(style,flight.progress,target);
+        const pose=deliveryFlight(style,flight.progress,target,length);
         ball.setPosition(Math.round(pose.x),Math.round(pose.y));
         this.ballShadow.setPosition(Math.round(pose.x),Math.round(pose.shadowY));
         // Drive follow-through and the batter's defensive response from the
@@ -470,16 +516,12 @@ export class StadiumScene extends Phaser.Scene {
         bowler.setPosition(96+3*Math.sin(Math.PI*Math.min(1,t/.18))-22*recover,79);
         this.drawBowlingAction(t<.06?'release':t<.58?'follow':'rest');
         this.drawLegs(this.bowler,t<.58?1:0);
-        const afterBounce=Math.max(0,(t-profile.bounceT)/(1-profile.bounceT));
-        if(dot==='leave'){
-          this.batter.body.y=79+8*afterBounce;
-          this.bat.angle=-155*afterBounce;
-        }else if(dot==='defensive-shot')this.bat.angle=18*afterBounce;
+        this.drawBatting(t);
       };
       this.motion({targets:flight,progress:1,duration:profile.flightMs,ease:'Linear',onUpdate:updateFlight,onComplete:()=>{
         flight.progress=1;updateFlight();this.ballShadow.setVisible(false);
         if(dot==='leave'){
-          this.motion({targets:ball,x:250,y:64,duration:60,ease:'Linear',onComplete:()=>{
+          this.motion({targets:ball,x:250,y:Math.max(64,target.y-4),duration:60,ease:'Linear',onComplete:()=>{
             this.motion({targets:this.keeper.body,x:275,y:76,duration:140});
             this.motion({targets:ball,x:265,y:66,duration:170,ease:'Linear',onComplete:()=>{
               ball.setVisible(false);
@@ -490,7 +532,7 @@ export class StadiumScene extends Phaser.Scene {
         }
         if(isDismissalVisual(visual)){this.dismiss(visual);return;}
         if(visual==='appeal'){
-          this.motion({targets:ball,x:248,y:65,duration:100,onComplete:()=>{
+          this.motion({targets:ball,x:248,y:Math.max(65,target.y-4),duration:100,onComplete:()=>{
             this.showUmpire(visual);ball.setVisible(false);
           }});
           return;
@@ -499,10 +541,11 @@ export class StadiumScene extends Phaser.Scene {
           this.motion({targets:ball,x:218,y:89,duration:130,ease:'Sine.easeIn',onComplete:()=>{
             this.motion({targets:ball,x:210,y:89,duration:230,ease:'Quad.easeOut'});
           }});
-          this.motion({targets:this.bat,angle:0,duration:220});
+          const recovery={progress:0};
+          this.motion({targets:recovery,progress:1,duration:220,onUpdate:()=>this.drawBatting(1,0,recovery.progress),onComplete:()=>this.drawBatting()});
           return;
         }
-        this.motion({targets:this.bat,angle:isSix?-145:-95,duration:100,yoyo:true});
+        this.finishStroke(150);
         const cut=visual==='fielded'||visual==='ground-four'||isSix;
         this.motion({targets:ball,x:328,y:isSix?-8:85,duration:230,onComplete:()=>{
           ball.setVisible(false);

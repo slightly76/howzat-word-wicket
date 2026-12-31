@@ -1,7 +1,8 @@
 import {describe,it,expect} from 'vitest';
 import { BOWLING_STYLES } from '../src/game/bowling';
-import { approachPose, deliveryFlight, deliveryPreviewStyle, DELIVERY_PROFILES, RELEASE, deliveryDurationDelta } from '../src/ui/deliveryMotion';
+import { approachPose, deliveryFlight, deliveryPreviewStyle, DELIVERY_PROFILES, RELEASE, deliveryDurationDelta, bounceProgress, deliveryTarget, DELIVERY_LENGTHS, NON_STRIKER_ORIGIN } from '../src/ui/deliveryMotion';
 import { shotPresentation, SHOT_MOTION_SCALE } from '../src/ui/shotOverlay';
+import { WORD_LENGTHS } from '../src/game/words';
 import { SHOT_LINGER_MS } from '../src/ui/shotVisual';
 
 describe('style-specific bowling motion',()=>{
@@ -13,6 +14,11 @@ describe('style-specific bowling motion',()=>{
     expect(DELIVERY_PROFILES.spin.flightMs).toBeGreaterThan(DELIVERY_PROFILES.swing.flightMs);
     expect(DELIVERY_PROFILES.fast.startX).toBeLessThan(DELIVERY_PROFILES.medium.startX);
     expect(DELIVERY_PROFILES.spin.startX).toBeGreaterThan(DELIVERY_PROFILES.medium.startX);
+    for(const style of BOWLING_STYLES){
+      expect(approachPose(style,0).x).toBeLessThan(NON_STRIKER_ORIGIN.x);
+      expect(approachPose(style,1).x).toBeGreaterThan(NON_STRIKER_ORIGIN.x);
+      expect(approachPose(style,1).y).toBeLessThan(NON_STRIKER_ORIGIN.y);
+    }
   });
   it.each(BOWLING_STYLES)('%s reaches the same release point and target, without reversal or discontinuities',style=>{
     expect(approachPose(style,0)).toMatchObject({x:DELIVERY_PROFILES[style].startX,action:'rest'});
@@ -35,9 +41,9 @@ describe('style-specific bowling motion',()=>{
     }
   });
   it('shows swing before the bounce, but spin turns only after the bounce and has a high loop',()=>{
-    const swing=DELIVERY_PROFILES.swing.bounceT,spin=DELIVERY_PROFILES.spin.bounceT;
+    const swing=bounceProgress(5,target),spin=swing;
     expect(deliveryFlight('swing',swing/2,target).shadowY).toBeLessThan(87);
-    expect(deliveryFlight('swing',swing,target).shadowY).toBe(78);
+    expect(deliveryFlight('swing',swing,target).shadowY).toBeCloseTo(87);
     expect(deliveryFlight('spin',spin/2,target).shadowY).toBe(87);
     expect(deliveryFlight('spin',spin/2,target).y).toBeLessThan(35);
     expect(deliveryFlight('spin',(1+spin)/2,target).shadowY).toBeGreaterThan(87);
@@ -51,5 +57,36 @@ describe('style-specific bowling motion',()=>{
   it('ignores unknown preview styles',()=>{
     expect(deliveryPreviewStyle('delivery-unknown')).toBeUndefined();
     expect(deliveryPreviewStyle('four')).toBeUndefined();
+  });
+});
+
+
+describe('word-length deliveries',()=>{
+  it.each(BOWLING_STYLES)('%s uses the approved three pitch points and contact heights',style=>{
+    for(const length of WORD_LENGTHS){
+      for(const lbw of [false,true]){
+        const target=deliveryTarget(length,lbw),bounce=bounceProgress(length,target);
+        expect(bounce).toBeGreaterThan(0);
+        expect(bounce).toBeLessThan(1);
+        expect(deliveryFlight(style,bounce,target,length)).toMatchObject({bounced:true});
+        expect(deliveryFlight(style,bounce,target,length).x).toBeCloseTo(DELIVERY_LENGTHS[length].bounceX);
+        expect(deliveryFlight(style,bounce,target,length).y).toBeCloseTo(85);
+        expect(deliveryFlight(style,1,target,length)).toMatchObject({...target,bounced:true});
+        let previous=deliveryFlight(style,0,target,length);
+        for(let i=1;i<=1000;i++){
+          const pose=deliveryFlight(style,i/1000,target,length);
+          expect(pose.x).toBeGreaterThan(previous.x);
+          expect(Math.abs(pose.y-previous.y)).toBeLessThan(1);
+          expect(Math.abs(pose.shadowY-previous.shadowY)).toBeLessThan(1);
+          expect(pose.y).toBeGreaterThan(0);
+          expect(pose.y).toBeLessThan(90);
+          previous=pose;
+        }
+      }
+    }
+  });
+  it('pitches progressively closer to the striker and stays progressively lower',()=>{
+    expect(WORD_LENGTHS.map(l=>DELIVERY_LENGTHS[l].bounceX)).toEqual([146,177,214]);
+    expect(WORD_LENGTHS.map(l=>deliveryTarget(l).y)).toEqual([70,79,84]);
   });
 });
