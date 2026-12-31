@@ -16,6 +16,7 @@ import { bowlerIcon, bowlerPortrait, BOWLER_INTRO_MS } from './ui/bowlerPresenta
 import { MATCH_FORMATS, type MatchMode } from './game/match';
 import { inningsSummary, strikeRate, oversFaced, updatePersonalBest, loadRecords, saveRecords, RECORDS_KEY } from './game/statistics';
 import { Commentator, commentaryMood, overCommentary, type CommentaryMood } from './ui/commentator';
+import { instructionsMarkup, skipInstructions, saveSkipInstructions } from './ui/instructions';
 import './style.css';
 
 const app = document.querySelector<HTMLElement>('#app')!;
@@ -62,11 +63,12 @@ app.innerHTML = `
 <button id="continue" type="button" hidden></button>
 </div>
 <div id="utility">
-<details class="rules"><summary>How to play</summary><p>Each over is short (4 letters), good length (5 letters), or full (6 letters). Every over lasts six balls unless dismissed: one valid guess per ball. Solve early and a new word of the same length appears immediately; the ball count, score and HOWZAT letters carry over. Previous guesses remain on the scorecard until the next over; active letter clues reset for each new word. Discover a new letter to avoid an appeal; a new correct position scores one run, up to four. Solve a word in 1–3 valid guesses for six runs or 4–5 guesses for four. These guesses count across overs. From the sixth guess at the same word onwards, solving scores only newly correct positions (up to four), with no appeal. HOWZAT recovery is separate: solving on actual over balls 1–6 removes up to 6, 4, 3, 2, 1 or 0 letters respectively. On the sixth ball the over ends. An unsolved word and all its clues return the next time that length is bowled; use Earlier guesses to revisit its prior guesses. Previously scored positions cannot earn runs again. An incorrect valid guess with no new discoveries adds one HOWZAT letter. Complete HOWZAT and you're out. The ball-by-ball scorecard shows runs, • for a dot ball, ! for an appeal, !! for two letters added and W for dismissal. Invalid words do not count. Choose 10 Overs, Twenty20 or Test Match. Limited matches finish after 10 or 20 completed overs if you are not dismissed first; Test Match continues until you are out. Bowlers alternate in pairs, with each bowling 2–3 overs in 10 Overs, 3–4 in Twenty20, or 5–6 in Test Match before a change of attack. Their styles are independent of word length. Fast doubles position runs (max four) and missed discoveries cost two HOWZAT letters. Swing doubles runs for previously misplaced occurrences moved into a new right spot (max four). Spin adds an appeal on every second consecutive safe dot ball. A score, appeal or solve resets spin pressure. Bowler rules last the whole over, even when a word changes, and never change quick-solve boundaries or recovery. Tap the bowler icon for a reminder.</p></details>
+<button id="instructions-button" type="button" aria-haspopup="dialog">How to play</button>
 <button id="mode-button" type="button" aria-haspopup="dialog">Match format</button>
 <button id="records-button" type="button" aria-haspopup="dialog">Records</button>
 <footer><a href="./dictionary-notices.txt" target="_blank" rel="noopener">Dictionary credits</a></footer>
 </div></div>
+${instructionsMarkup("Each over is short (4 letters), good length (5 letters), or full (6 letters). Every over lasts six balls unless dismissed: one valid guess per ball. Solve early and a new word of the same length appears immediately; the ball count, score and HOWZAT letters carry over. Previous guesses remain on the scorecard until the next over; active letter clues reset for each new word. Discover a new letter to avoid an appeal; a new correct position scores one run, up to four. Solve a word in 1\u20133 valid guesses for six runs or 4\u20135 guesses for four. These guesses count across overs. From the sixth guess at the same word onwards, solving scores only newly correct positions (up to four), with no appeal. HOWZAT recovery is separate: solving on actual over balls 1\u20136 removes up to 6, 4, 3, 2, 1 or 0 letters respectively. On the sixth ball the over ends. An unsolved word and all its clues return in later overs bowled at the same length; use Earlier guesses to revisit its prior guesses. Previously scored positions cannot earn runs again. An incorrect valid guess with no new discoveries adds one HOWZAT letter. Complete HOWZAT and you're out. The ball-by-ball scorecard shows runs, \u2022 for a dot ball, ! for an appeal, !! for two letters added and W for dismissal. Invalid words do not count. Choose 10 Overs, Twenty20 or Test Match. Limited matches finish after 10 or 20 completed overs if you are not dismissed first; Test Match continues until you are out. Bowlers alternate in pairs, with each bowling 2\u20133 overs in 10 Overs, 3\u20134 in Twenty20, or 5\u20136 in Test Match before a change of attack. Their styles are independent of word length. Fast doubles position runs (max four) and missed discoveries cost two HOWZAT letters. Swing doubles runs for previously misplaced occurrences moved into a new right spot (max four). Spin adds an appeal on every second consecutive safe dot ball. A score, appeal or solve resets spin pressure. Bowler rules last the whole over, even when a word changes, and never change quick-solve boundaries or recovery. Tap the bowler icon for a reminder.")}
 <dialog class="game-dialog" id="format-picker" aria-labelledby="format-title">
   <h2 id="format-title">CHOOSE YOUR MATCH</h2>
   <p id="format-note"></p>
@@ -420,13 +422,14 @@ for(const [label,value] of [['Delete','Backspace'],['Play shot','Enter']]){
   const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=e=>{key(value);if(e.detail>0)b.blur();};actions.append(b);
 }
 el('keyboard').append(actions);
+const instructionsPicker=()=>el('instructions-dialog') as HTMLDialogElement;
 const formatPicker=()=>el('format-picker') as HTMLDialogElement;
 const summaryPicker=()=>el('summary-picker') as HTMLDialogElement;
 const recordsPicker=()=>el('records-picker') as HTMLDialogElement;
-function anyDialogOpen(){return formatPicker().open||summaryPicker().open||recordsPicker().open;}
+function anyDialogOpen(){return instructionsPicker().open||formatPicker().open||summaryPicker().open||recordsPicker().open;}
 function showSummary(){
   const summary=inningsSummary(innings);
-  if(!summary||summaryPicker().open||formatPicker().open||recordsPicker().open)return;
+  if(!summary||anyDialogOpen())return;
   shotOverlay.cancel();clearRunFlight();
   el('summary-mode').textContent=MATCH_FORMATS[summary.mode].name;
   el('summary-runs').textContent=String(summary.runs);
@@ -455,6 +458,25 @@ function showRecords(){
     row.append(name,score,detail);list.append(row);
   }
   recordsPicker().showModal();
+}
+let startupInstructions=false;
+function openInstructions(initial=false){
+  startupInstructions=initial;
+  const dialog=instructionsPicker();
+  (el('instructions-skip') as HTMLInputElement).checked=skipInstructions(recordStorage);
+  el('instructions-continue').textContent=initial?"LET'S BAT!":"BACK TO THE MATCH";
+  dialog.querySelector('details')!.open=false;
+  if(!dialog.open)dialog.showModal();
+  dialog.querySelector('.instructions-body')!.scrollTop=0;
+}
+function closeInstructions(){
+  const skip=(el('instructions-skip') as HTMLInputElement).checked;
+  saveSkipInstructions(skip,recordStorage);
+  instructionsPicker().close();
+  if(startupInstructions){
+    startupInstructions=false;
+    openFormatPicker(true);
+  }
 }
 let mustChooseFormat=true;
 function openFormatPicker(initial=false){
@@ -493,6 +515,11 @@ function proceed(){
   togglePriorPanel(false);shotOverlay.cancel();clearRunFlight();clearGuessError();input='';hideBowlerIntro();toggleBowlerHelp(false);render(feedback,feedbackMood,true);
   announceBowler(innings.over.bowlingStyle,upcoming?.change?'CHANGE OF ATTACK':'NOW BOWLING');
 }
+el('instructions-button').onclick=()=>openInstructions();
+el('instructions-continue').onclick=closeInstructions;
+instructionsPicker().addEventListener('cancel',e=>{
+  if(startupInstructions)e.preventDefault();
+});
 el('mode-button').onclick=()=>openFormatPicker();
 el('records-button').onclick=showRecords;
 el('format-records').onclick=showRecords;
@@ -516,7 +543,7 @@ window.addEventListener('keydown', e=>{
   if(e.key==='Escape'&&!el('bowler-intro').hidden){e.preventDefault();hideBowlerIntro();return;}
   if(e.key==='Escape'&&!el('prior-panel').hidden){e.preventDefault();togglePriorPanel(false,true);return;}
   if(e.target instanceof HTMLElement && e.target.closest('#prior-panel'))return;
-  if(e.target instanceof HTMLElement && e.target.closest('#prior-toggle,#bowler-badge,#bowler-intro,#mode-button,#records-button') && (e.key==='Enter'||e.key===' '))return;
+  if(e.target instanceof HTMLElement && e.target.closest('#prior-toggle,#bowler-badge,#bowler-intro,#mode-button,#records-button,#instructions-button') && (e.key==='Enter'||e.key===' '))return;
   if(e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.target instanceof HTMLElement && (e.target.closest('details')||e.target.closest('a')))return;
   if(e.key==='Enter' && innings.status!=='playing'){e.preventDefault();proceed();return;}
@@ -531,7 +558,8 @@ const preview=import.meta.env.DEV?new URLSearchParams(location.search).get('prev
 if(preview==='fast'||preview==='swing'||preview==='spin'||preview==='medium'){
   beginMatch('test',preview);
 }else if(!preview){
-  openFormatPicker(true);
+  if(skipInstructions(recordStorage))openFormatPicker(true);
+  else openInstructions(true);
 }else{
   // Existing development-only shot previews must remain unobstructed.
   mustChooseFormat=false;
