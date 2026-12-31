@@ -48,7 +48,7 @@
 /* Mechanical scoreboard: visible split line on individual replaceable plates. */
 .score-stats strong{display:flex;justify-content:center;align-items:center;gap:2px;flex-wrap:wrap;line-height:1.2;min-height:31px;padding:3px}
 .score-digit{display:inline-block;min-width:.69em;padding:0 .035em;background:linear-gradient(#161a14 48%,#423c2c 49%,#11140f 51%);border:1px solid #4e493b;box-shadow:0 1px #080a07;font-variant-numeric:tabular-nums;transform-origin:center}
-.appeal>span{transform-origin:center;backface-visibility:hidden}
+.appeal>span{transform-origin:center}
 .letter.new-exact,.legend .new-exact,.letter.new-present,.legend .new-present{outline:2px solid #ffd35e;outline-offset:-2px;box-shadow:inset 0 0 0 3px #9b651c}
 .legend .new-exact,.legend .new-present{padding:2px 5px}
 .run-flight{position:fixed;z-index:20;pointer-events:none;white-space:nowrap;background:#282b20;color:#ffe8a0;border:2px solid #e3b65d;padding:3px 7px;font-weight:800;font-size:16px;box-shadow:2px 2px #0b1b13;border-radius:3px;transform:translate(-50%,-50%);opacity:0}
@@ -58,8 +58,6 @@
 .score-digit,.appeal>span{position:relative;isolation:isolate}
 .plate-face{display:block;transform-origin:center;backface-visibility:hidden}
 .plate-previous{position:absolute;inset:0;display:grid;place-items:center;z-index:1;background:inherit;color:inherit;transform-origin:center;backface-visibility:hidden}
-.plate-previous.was-waiting{background:linear-gradient(#141712 48%,#34372b 49%,#0f120e 51%);color:#77786a}
-.plate-previous.was-revealed{background:linear-gradient(#943f35 48%,#c17760 49%,#713027 51%);color:#fff5d7}
 
 .plate-previous::before{content:attr(data-value)}
 

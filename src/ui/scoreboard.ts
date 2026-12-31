@@ -12,7 +12,7 @@ function motionAllowed(): boolean {
   return typeof window.matchMedia !== 'function' || !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-function flip(plate: HTMLElement, previous: string, previousClass?: string) {
+function flip(plate: HTMLElement, previous: string) {
   if (!motionAllowed() || typeof plate.animate !== 'function') return;
   // The outgoing face is a temporary overlay; the new value stays in the
   // document immediately so animations cannot affect the game state.
@@ -26,7 +26,7 @@ function flip(plate: HTMLElement, previous: string, previousClass?: string) {
     plate.replaceChildren(face);
   }
   const old = document.createElement('span');
-  old.className = 'plate-previous' + (previousClass ? ' was-' + previousClass : '');
+  old.className = 'plate-previous';
   old.dataset.value = previous;
   old.setAttribute('aria-hidden','true');
   plate.append(old);
@@ -66,8 +66,9 @@ export function setPlateValue(field: HTMLElement, value: string) {
 /** The next appeal will dismiss the batter, not just reveal another letter. */
 export const isDismissalWarning = (count: number, total: number, penalty=1) => total > 0 && count < total && count >= total - penalty;
 
-/** Preserve the appeal plate nodes so typing and unchanged guesses do not
- * replay a shuffle. A six-run recovery flips the newly hidden letter too.
+/** Only changed appeal plates get replaced. Keep their authoritative letter
+ * and colour on a single, static DOM node: persistent 3D flip layers could
+ * leave stale grey lettering on red plates on mobile browsers.
  */
 export function setAppealPlates(field: HTMLElement, letters: string, count: number, penalty=1) {
   const previous = field.dataset.count === undefined ? undefined : Number(field.dataset.count);
@@ -76,19 +77,30 @@ export function setAppealPlates(field: HTMLElement, letters: string, count: numb
   field.setAttribute('aria-label', `${letters}: ${count} of ${letters.length} letters revealed${danger ? '. One more appeal ends the innings.' : ''}`);
   if (previous === count) return;
   field.dataset.count = String(count);
+  const makePlate = (letter: string, revealed: boolean) => {
+    const plate = document.createElement('span');
+    plate.textContent = letter;
+    plate.className = revealed ? 'revealed' : 'waiting';
+    plate.setAttribute('aria-hidden', 'true');
+    return plate;
+  };
   if (previous === undefined) {
-    field.replaceChildren(...Array.from(letters, letter => {
-      const plate = document.createElement('span');
-      plate.textContent = letter;
-      plate.setAttribute('aria-hidden', 'true');
-      return plate;
-    }));
+    field.replaceChildren(...Array.from(letters, (letter, i) => makePlate(letter, i < count)));
+    return;
   }
   Array.from(field.children).forEach((element, i) => {
-    const plate = element as HTMLElement;
     const revealed = i < count;
-    plate.className = revealed ? 'revealed' : 'waiting';
-    if (previous !== undefined && (i < previous) !== revealed) flip(plate, letters[i], i < previous ? 'revealed' : 'waiting');
+    if ((i < previous) === revealed) return;
+    const plate = makePlate(letters[i], revealed);
+    element.replaceWith(plate);
+    // A brief border flash gives feedback without animating the glyph or
+    // sharing transform state with the existing dismissal-warning jiggle.
+    if (motionAllowed() && typeof plate.animate === 'function') {
+      plate.animate([
+        { borderColor: '#ffe5a8' },
+        { borderColor: revealed ? '#dc9169' : '#514b3c' },
+      ], { duration: 240, easing: 'ease-out' });
+    }
   });
 }
 
