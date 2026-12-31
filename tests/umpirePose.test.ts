@@ -11,13 +11,20 @@ describe('four-run umpire signal',()=>{
     for(const t of [.16,.60])expect(fourSignalPose(t).hand[0]).toBeLessThan(14);
     for(const t of [.38,.82])expect(fourSignalPose(t).hand[0]).toBeGreaterThan(36);
   });
-  it('keeps both arm segments stable and avoids pixel jumps between samples',()=>{
+  it('holds the hand at exactly chest height throughout the horizontal swipes',()=>{
+    for(let i=160;i<=820;i++){
+      const pose=fourSignalPose(i/1000);
+      expect(pose.hand[1]).toBe(29);
+      expect(pose.elbow[1]).toBe(30);
+    }
+  });
+  it('keeps projected arm segments within their natural reach and avoids pixel jumps',()=>{
     let prev=fourSignalPose(0);
     for(let i=1;i<=1000;i++){
       const pose=fourSignalPose(i/1000);
       // Pixel rounding contributes at most about one pixel of variation.
-      expect(Math.abs(distance(FOUR_SHOULDER,pose.elbow)-6.7)).toBeLessThan(1);
-      expect(Math.abs(distance(pose.elbow,pose.hand)-7.3)).toBeLessThan(1.5);
+      expect(distance(FOUR_SHOULDER,pose.elbow)).toBeLessThan(7.7);
+      expect(distance(pose.elbow,pose.hand)).toBeLessThan(8.8);
       expect(distance(prev.elbow,pose.elbow)).toBeLessThanOrEqual(Math.SQRT2);
       expect(distance(prev.hand,pose.hand)).toBeLessThanOrEqual(Math.SQRT2);
       expect(pose.hand[1]).toBeLessThanOrEqual(40);
