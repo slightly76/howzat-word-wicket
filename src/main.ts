@@ -15,7 +15,7 @@ import { BOWLER_RULES, type BowlingStyle } from './game/bowling';
 import { bowlerIcon, bowlerPortrait, BOWLER_INTRO_MS } from './ui/bowlerPresentation';
 import { MATCH_FORMATS, type MatchMode } from './game/match';
 import { inningsSummary, strikeRate, oversFaced, updatePersonalBest, loadRecords, saveRecords, RECORDS_KEY } from './game/statistics';
-import { Commentator, commentaryMood, type CommentaryMood } from './ui/commentator';
+import { Commentator, commentaryMood, overCommentary, type CommentaryMood } from './ui/commentator';
 import './style.css';
 
 const app = document.querySelector<HTMLElement>('#app')!;
@@ -127,7 +127,7 @@ let innings = startMatch(pickSolutionOfLength(pickBowlingLength(),played),'test'
 let fieldSetting=fieldForOver(0);
 let input = '';
 let last: Delivery | undefined;
-let feedback = `Find a ${innings.over.wordLength}-letter word to start your innings.`;
+let feedback = overCommentary(innings.over.bowlingStyle,fieldSetting,innings.over.wordLength,false,'opening');
 let feedbackMood:CommentaryMood='neutral';
 const commentator=new Commentator(document.querySelector<HTMLCanvasElement>('#commentator-portrait')!);
 let renderedOver: Over | undefined;
@@ -476,22 +476,21 @@ function beginMatch(mode:MatchMode,opening?:BowlingStyle){
   innings=startMatch(pickSolutionOfLength(pickBowlingLength(),played),mode,Math.random,opening);
   fieldSetting=fieldForOver(0);
   last=undefined;input='';feedbackMood='neutral';
-  feedback=`Find a ${innings.over.wordLength}-letter word to start your innings.`;
-  togglePriorPanel(false);shotOverlay.cancel();clearRunFlight();clearGuessError();hideBowlerIntro();toggleBowlerHelp(false);render();
+  feedback=overCommentary(innings.over.bowlingStyle,fieldSetting,innings.over.wordLength,false,'opening');
+  togglePriorPanel(false);shotOverlay.cancel();clearRunFlight();clearGuessError();hideBowlerIntro();toggleBowlerHelp(false);render(feedback,feedbackMood,true);
   announceBowler(innings.over.bowlingStyle,'OPENING BOWLER');
 }
 function proceed(){
   if(innings.status==='out'||innings.status==='complete'){showSummary();return;}
   if(innings.status!=='between-overs')return;
-  const upcoming=nextBowler(innings);
+  const upcoming=nextBowler(innings), previousField=fieldSetting;
   const length=pickBowlingLength(),previous=innings.over.answer;
   innings=nextOver(innings,length,l=>pickSolutionOfLength(l,played,Math.random,previous));
   fieldSetting=fieldForOver(innings.completedOvers);
   feedbackMood='neutral';
-  feedback=innings.over.priorDeliveries.length
-    ? `Back to your unfinished ${length}-letter word. Earlier guesses are available.`
-    : `New over. Find a ${length}-letter word.`;
-  togglePriorPanel(false);shotOverlay.cancel();clearRunFlight();clearGuessError();input='';hideBowlerIntro();toggleBowlerHelp(false);render();
+  feedback=overCommentary(innings.over.bowlingStyle,fieldSetting,innings.over.wordLength,
+    innings.over.priorDeliveries.length>0,upcoming?.change?'new-attack':'rotation',previousField);
+  togglePriorPanel(false);shotOverlay.cancel();clearRunFlight();clearGuessError();input='';hideBowlerIntro();toggleBowlerHelp(false);render(feedback,feedbackMood,true);
   announceBowler(innings.over.bowlingStyle,upcoming?.change?'CHANGE OF ATTACK':'NOW BOWLING');
 }
 el('mode-button').onclick=()=>openFormatPicker();

@@ -57,3 +57,5 @@ Accepted guesses now use SCOWL tiers 10–70 (English, British, American, Austra
 
 ## Pavilion commentator
 The fixed-height play-by-play strip below the guesses contains a small original pixel-art commentator and upright Teko Bold dialogue. His expression reflects the delivery result, and his mouth moves briefly when a new line is spoken (visual only; no audio). Reduced-motion preferences disable the mouth animation. The live status retains scoring, recovery and rule feedback; the longer messages use a smaller font and can scroll inside the strip without moving the keyboard.
+
+At the start of an innings the commentator introduces the opening bowler and field. Each new over announces the bowler from the other end, or a change of attack when a fresh pair begins, together with the current formation and new/resumed word guidance. The existing bowler cutaway still explains the rules. Announcements remain in the fixed commentary strip until normal delivery feedback replaces them.
