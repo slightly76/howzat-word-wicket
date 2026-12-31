@@ -28,3 +28,34 @@ export function crowdJumpOffset(progress:number,index:number,height:number):numb
   const jumps=index%3===0?2:3;
   return Math.round(height*Math.abs(Math.sin(t*Math.PI*jumps))*(1-.2*t));
 }
+
+export type CrowdPlacard = '4' | '6' | 'OUT';
+
+export function crowdPlacard(visual:ShotVisual):CrowdPlacard|undefined {
+  if(visual==='ground-four')return '4';
+  if(visual==='aerial-six')return '6';
+  return crowdCue(visual)?'OUT':undefined;
+}
+
+/** Sparse, readable groups rather than a solid wall of signs. On the distant
+ * pitch view, only the top tier has enough room above the heads. */
+export function placardHolder(view:'pitch'|'outfield',row:number,column:number):boolean {
+  return view==='pitch'
+    ?row===0&&column%5===2
+    :row%2===0&&(column===1||column===3);
+}
+
+/** Hold signs throughout the burst, with a staggered raise and lower. */
+export function placardRaised(progress:number,index:number):boolean {
+  const delay=(index%4)*.025;
+  return progress>.045+delay&&progress<.94-delay;
+}
+
+/** Native-pixel lettering avoids tiny blurred browser fonts inside the game. */
+export const PLACARD_GLYPHS:Record<string,readonly string[]> = {
+  '4':['10010','10010','10010','11111','00010','00010','00010'],
+  '6':['01110','10000','10000','11110','10001','10001','01110'],
+  O:['111','101','101','101','111'],
+  U:['101','101','101','101','111'],
+  T:['111','010','010','010','010'],
+};

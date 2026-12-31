@@ -6,7 +6,7 @@ import { shotVisual, dotBallAction, umpireSignalForVisual, boundarySignalCaption
 import { UmpireInset } from './UmpireInset';
 import { CarParkCutaway } from './CarParkCutaway';
 import { SpectatorCrowd } from './SpectatorCrowd';
-import { crowdCue, OUT_FIELD_ROPE_EDGE, CROWD_REACTION_MS, type CrowdCue } from '../ui/crowdReaction';
+import { crowdCue, crowdPlacard, OUT_FIELD_ROPE_EDGE, CROWD_REACTION_MS, type CrowdCue } from '../ui/crowdReaction';
 
 type Player = { body: Phaser.GameObjects.Container; legs: Phaser.GameObjects.Graphics; arms: Phaser.GameObjects.Graphics; padded?:boolean };
 type Wicket = { stumps:Phaser.GameObjects.Container[]; bails:Phaser.GameObjects.Rectangle[] };
@@ -202,9 +202,10 @@ export class StadiumScene extends Phaser.Scene {
     if(this.crowdReacted||crowdCue(visual)!==event)return;
     this.crowdReacted=true;
     const crowd=this.outfield.visible?this.outfieldCrowd:this.pitchCrowd;
+    const placard=crowdPlacard(visual);
     const pose={progress:0};
     this.motion({targets:pose,progress:1,duration:CROWD_REACTION_MS,ease:'Linear',
-      onUpdate:()=>crowd.draw(pose.progress),
+      onUpdate:()=>crowd.draw(pose.progress,placard),
       onComplete:()=>crowd.draw(),
     });
   }

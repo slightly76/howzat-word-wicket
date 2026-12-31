@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
-import { crowdJumpOffset } from '../ui/crowdReaction';
+import { crowdJumpOffset, placardHolder, placardRaised, PLACARD_GLYPHS, type CrowdPlacard } from '../ui/crowdReaction';
 
-type Spectator={x:number;y:number;colour:number};
+type Spectator={x:number;y:number;colour:number;holdsPlacard:boolean};
 type View='pitch'|'outfield';
 
 /** Keep the original crowd palette and silhouettes in a separate layer;
@@ -15,27 +15,29 @@ export class SpectatorCrowd {
     if(view==='pitch'){
       const colours=[0xe6d9ac,0xc78053,0x769b8c,0x253b38];
       for(let y=35;y<44;y+=4)for(let x=2;x<320;x+=5){
-        this.spectators.push({x,y,colour:colours[(x*3+y)%4]});
+        this.spectators.push({x,y,colour:colours[(x*3+y)%4],holdsPlacard:placardHolder(view,(y-35)/4,(x-2)/5)});
       }
     }else{
       const colours=[0xe6d9ac,0xc78053,0x769b8c,0x253b38,0xd1a15d];
       for(let tier=0;tier<7;tier++){
         const y=38+tier*9;
         for(let x=278+(tier%2)*4;x<318;x+=8){
-          this.spectators.push({x,y,colour:colours[(x+tier)%colours.length]});
+          this.spectators.push({x,y,colour:colours[(x+tier)%colours.length],holdsPlacard:placardHolder(view,tier,(x-278-(tier%2)*4)/8)});
         }
       }
     }
     this.draw();
   }
-  draw(progress=0){
+  draw(progress=0,placard?:CrowdPlacard){
     const g=this.art;
     g.clear();
     const close=this.view==='outfield';
     const rect=(x:number,y:number,w:number,h:number,colour:number)=>g.fillStyle(colour).fillRect(x,y,w,h);
-    this.spectators.forEach(({x,y,colour},i)=>{
+    const signs:{x:number;y:number}[]=[];
+    this.spectators.forEach(({x,y,colour,holdsPlacard},i)=>{
       const jump=crowdJumpOffset(progress,i,close?3+i%2:2+i%2);
       const top=y-jump;
+      if(placard&&holdsPlacard&&placardRaised(progress,i))signs.push({x:x+(close?2:1),y:top});
       if(close){
         rect(x,top,4,3,0xd8a47b);
         rect(x-1,top+3,6,4,colour);
@@ -50,5 +52,25 @@ export class SpectatorCrowd {
         rect(x,top,3,size,colour);
       }
     });
+    // Render signs last so the lettering remains visible above terraces and
+    // neighbouring spectators. They move up and down with their holder.
+    if(placard)for(const {x,y} of signs){
+      const isOut=placard==='OUT';
+      const width=isOut?15:9;
+      const height=9;
+      const left=Math.round(x-width/2);
+      const top=y-height-2;
+      rect(x-2,y-3,1,4,0xd8a47b);rect(x+2,y-3,1,4,0xd8a47b);
+      rect(left,top,width,height,0xfffdf1);
+      const inkX=left+2;
+      const inkY=top+(isOut?2:1);
+      [...placard].forEach((char,letter)=>{
+        PLACARD_GLYPHS[char].forEach((row,dy)=>{
+          [...row].forEach((pixel,dx)=>{
+            if(pixel==='1')rect(inkX+letter*4+dx,inkY+dy,1,1,0x202721);
+          });
+        });
+      });
+    }
   }
 }
