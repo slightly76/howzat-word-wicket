@@ -1,3 +1,4 @@
+import { emptyStats, countDelivery, type InningsStats } from './statistics';
 import { MATCH_FORMATS, startAttack, advanceAttack, bowlerForOver, attackEnd, type BowlingAttack, type MatchMode } from './match';
 import { swingBonus, type BowlingStyle } from './bowling';
 import { acceptedGuesses, evaluateGuess, normalise, isWordLength, BALLS_PER_OVER, type WordLength, type Mark } from './words';
@@ -48,6 +49,7 @@ export type Innings = {
   mode: MatchMode;
   attack?: BowlingAttack;
   score: number;
+  stats: InningsStats;
   appeals: number;
   completedOvers: number;
   pendingWords: Partial<Record<WordLength, SavedWord>>;
@@ -61,7 +63,7 @@ function startOver(answer: string, bowlingStyle: BowlingStyle = 'medium'): Over 
   return { answer: word, bowlingStyle, spinDotStreak: 0, wordLength: word.length, deliveries: [], priorDeliveries: [], wordStart: 0, wordNumber: 1, exactPositions: Array(word.length).fill(false), knownCounts: {}, solved: false };
 }
 export function startInnings(answer: string, bowlingStyle: BowlingStyle = 'medium', mode:MatchMode='test'): Innings {
-  return { mode, score: 0, appeals: 0, completedOvers: 0, pendingWords: {}, over: startOver(answer,bowlingStyle), status: 'playing' };
+  return { mode, score: 0, stats:emptyStats(), appeals: 0, completedOvers: 0, pendingWords: {}, over: startOver(answer,bowlingStyle), status: 'playing' };
 }
 
 /** A match, unlike an isolated rules-engine innings, has a bowling partnership. */
@@ -207,6 +209,7 @@ export function bowl(innings: Innings, input: string): { innings: Innings; deliv
       ...innings,
       pendingWords: status === 'out' || status === 'complete' ? {} : pendingWords,
       score: innings.score + runs, appeals,
+      stats:countDelivery(innings.stats,delivery,solved),
       completedOvers,
       over: updatedOver,
       status,

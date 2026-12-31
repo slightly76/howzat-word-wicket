@@ -61,6 +61,10 @@ All formats end early if HOWZAT is filled. Reaching the limited-over cap without
 
 Quick-solve four/six rewards and HOWZAT recovery remain unchanged. Late solves use modified position scoring, never an appeal. Invalid guesses are still free. New overs briefly replace the scoreboard with an animated bowler introduction; tap or begin typing to skip. A larger, smooth vector stitched-ball icon to the left of the bowler name and length opens a rule reminder. Fast is light blue, swing orange and spin purple. The scorecard shows !! when an appeal adds two letters. A fast bowler can dismiss you from HOWZ, so the danger warning also activates there. For local development, add `?preview=fast`, `?preview=swing` `?preview=spin` or `?preview=medium` to preview an intro and play against that bowler.
 
+## Innings summary and personal bests
+
+The final shot finishes before the results panel appears (View result can skip to it). It shows total runs, out/not out, completed overs plus extra balls, balls faced, strike rate (runs per 100 balls), solved-word fours and sixes, and words solved. A new personal best is saved only for a finished, non-preview innings, separately for each format. Tied scores retain the previous record. Abandoned matches and rejected guesses do not count. Records are stored locally in the current browser/app, with an in-memory fallback if storage fails. No account, network request, or solution word is stored. Access records from the utility bar or match format selector.
+
 ## Offline dictionary
 
 The accepted list includes English, British, American, Australian and Canadian spellings from SCOWL tiers 10–70 via the pinned build-time `wordlist-english` package. Entries are four to six lowercase ASCII letters before normalisation; the app bundles uppercase, sorted, deduplicated strings. The answer pool is curated separately and every answer is accepted as a guess. The dictionary does not require an internet connection during play.
