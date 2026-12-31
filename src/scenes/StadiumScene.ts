@@ -74,6 +74,22 @@ export class StadiumScene extends Phaser.Scene {
     const player={body,legs,arms,padded};this.drawLegs(player);this.drawArms(player);
     return player;
   }
+  /** Ready stance, behind and off-side of the keeper. This fielder is
+   * scenery for now; catches and scoring still use the existing outcomes. */
+  private addSlipFielder(){
+    const body=this.add.container(299,64);
+    this.pitch.add(body);
+    const g=this.graphics(body);
+    const r=(x:number,y:number,w:number,h:number,c:number)=>this.rect(g,x,y,w,h,c);
+    r(-6,-17,10,3,0xe6dab4);r(-4,-15,6,6,0xd8a47b);
+    r(-5,-9,10,8,0xf0e7ce);
+    g.lineStyle(3,0xfaf4dd).lineBetween(-3,-2,-7,5);
+    g.lineStyle(3,0xfaf4dd).lineBetween(3,-2,7,5);
+    r(-9,5,5,2,0x35403a);r(5,5,5,2,0x35403a);
+    g.lineStyle(2,0xd8a47b).lineBetween(-5,-7,-7,-2);
+    g.lineStyle(2,0xd8a47b).lineBetween(4,-7,1,-2);
+    r(-6,-3,6,3,0xd8a47b);
+  }
   private drawArms(player:Player,pose:'normal'|'overhead'|'forward'='normal'){
     const g=player.arms;g.clear();
     const r=(x:number,y:number,w:number,h:number,c:number)=>this.rect(g,x,y,w,h,c);
@@ -151,6 +167,7 @@ export class StadiumScene extends Phaser.Scene {
     this.wicket(89);this.stumps=this.wicket(245);
     this.bowler=this.player(this.pitch,74,79,0xe6dab4);
     this.player(this.pitch,94,57,0x3c3e39);
+    this.addSlipFielder();
     this.keeper=this.player(this.pitch,278,75,0x283b40);
     const gloves=this.graphics(this.keeper.body);
     // Distinct wicketkeeping gloves and pads.

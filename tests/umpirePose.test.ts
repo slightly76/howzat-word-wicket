@@ -40,8 +40,14 @@ describe('four-run umpire signal',()=>{
 describe('pixel sleeve rendering',()=>{
   const pixels=(runs:ReturnType<typeof fourSleeveRuns>)=>new Set(runs.flatMap(([x,y,w])=>Array.from({length:w},(_,i)=>`${x+i},${y}`)));
   it('keeps the sleeve connected and the inner fill contained at every sampled pose',()=>{
+    // Rounded poses repeat across adjacent samples. Check each distinct
+    // raster once without weakening the sampled coverage.
+    const checked=new Set<string>();
     for(let i=0;i<=1000;i++){
       const pose=fourSignalPose(i/1000);
+      const key=JSON.stringify(pose);
+      if(checked.has(key))continue;
+      checked.add(key);
       const outer=pixels(fourSleeveRuns(pose,3));
       const inner=pixels(fourSleeveRuns(pose,2));
       for(const point of [FOUR_SHOULDER,pose.elbow,pose.hand]){
