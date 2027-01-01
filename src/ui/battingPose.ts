@@ -1,3 +1,4 @@
+import { STROKE_PROFILES,type Stroke } from './shotDirection';
 import type { WordLength } from '../game/words';
 import { STRIKER_ORIGIN, STRIKE_X, type Position } from './deliveryMotion';
 
@@ -9,7 +10,7 @@ export const battingBacklift=(progress:number)=>clamp((progress-.10)/.48)*(1-cla
 
 /** Side-on pose, in the striker's local coordinate space. Feet stay
  * planted on the pitch and both glove positions follow the bat handle. */
-export function battingPose(length:WordLength,progress:number,follow=0,action:BattingAction='strike',recover=0){
+export function battingPose(length:WordLength,progress:number,follow=0,action:BattingAction='strike',recover=0,stroke?:Stroke){
   const returnToRest=1-clamp(recover), preparation=battingPreparation(progress)*returnToRest;
   const avoid=action==='leave'||action==='miss',pad=action==='pad',short=length===4,full=length===6;
   const lift=(avoid?clamp(progress):battingBacklift(progress))*returnToRest;
@@ -28,9 +29,11 @@ export function battingPose(length:WordLength,progress:number,follow=0,action:Ba
   // Contact takes place just in front of the body (rather than inside it).
   const localContact:Position={x:STRIKE_X-STRIKER_ORIGIN.x,y:(short?70:full?84:79)-STRIKER_ORIGIN.y};
   const contactAngle=Math.atan2(impactGrip.x-localContact.x,localContact.y-impactGrip.y)*180/Math.PI;
-  const grip={x:mix(readyGrip.x,impactGrip.x,preparation)+lift*.8-followThrough*2,
-              y:mix(readyGrip.y,impactGrip.y,preparation)-lift*5-followThrough*(action==='power'?8:full?3:5)};
-  const strokeAngle=action==='defend'?20:action==='edge'?28:(short?42:full?52:82)+(action==='power'?45:0);
+  // Direction changes the follow-through, never the blade/ball contact point.
+  const specific=stroke&&(action==='strike'||action==='power')?STROKE_PROFILES[stroke]:undefined;
+  const grip={x:mix(readyGrip.x,impactGrip.x,preparation)+lift*.8+followThrough*(specific?.gripX??-2),
+              y:mix(readyGrip.y,impactGrip.y,preparation)-lift*5+followThrough*(specific?.gripY??-(action==='power'?8:full?3:5))};
+  const strokeAngle=action==='defend'?20:action==='edge'?28:specific?(specific.followAngle+(action==='power'?22:0)):(short?42:full?52:82)+(action==='power'?45:0);
   const angle=avoid||pad?mix(16,-110,Math.max(lift,pad?preparation:0)):
     mix(16,contactAngle,preparation)-135*lift+strokeAngle*followThrough;
   const nearElbow={x:mix(shoulders.x-5,grip.x-3,.4),y:mix(shoulders.y+6,grip.y-3,lift*.8)};

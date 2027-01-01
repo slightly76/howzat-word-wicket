@@ -9,6 +9,7 @@ import { guessHistoryRows } from './ui/guessHistory';
 import { carriedClueColumns } from './ui/carriedClues';
 import { dismissalPreviewRoll } from './ui/shotVisual';
 import { deliveryPreviewStyle } from './ui/deliveryMotion';
+import { strokePreview } from './ui/shotDirection';
 import { fieldForOver, fieldPreview, hasSlip } from './ui/fieldSettings';
 import { createShotOverlay, shotPresentation, SHOT_FADE_MS } from './ui/shotOverlay';
 import { BOWLER_RULES, type BowlingStyle } from './game/bowling';
@@ -119,7 +120,7 @@ const stadium = new StadiumScene(()=>{
   if(formation||deliveryStyle||preview==='carpark-six'||preview==='four'||preview==='six'||preview==='fielded'||preview==='single'||preview==='double'||roll!==undefined){
     const out=roll!==undefined;
     const delivery=deliveryStyle||formation||preview==='single'?{outcome:'runs',runs:1} as const:preview==='double'?{outcome:'runs',runs:2} as const:out?{outcome:'appeal',runs:0} as const:preview==='fielded'?{outcome:'runs',runs:3} as const:preview==='four'?{outcome:'four',runs:4} as const:{outcome:'six',runs:6} as const;
-    const visual=stadium.playShot(delivery,out,()=>roll??(preview==='carpark-six'?0:0.5),style,field,length);
+    const visual=stadium.playShot(delivery,out,()=>roll??(preview==='carpark-six'?0:0.5),style,field,length,strokePreview(params.get('stroke')));
     if(visual)shotOverlay.show(shotPresentation(delivery,out,visual,style));
   }
 },caption=>{

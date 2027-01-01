@@ -88,7 +88,12 @@ function catchState(t:number):FieldingState{
 
 /** Single timeline drives the player and ball, so pickup, release, and
  * catch cannot drift apart when the animation gets interrupted. */
-export function fieldingState(kind:FieldingKind,time:number):FieldingState{
+export function fieldingState(kind:FieldingKind,time:number,lane=0):FieldingState{
   const t=Math.max(0,Math.min(time,FIELDING_TIMELINE[kind]));
-  return kind==='ground'?groundState(t):catchState(t);
+  const state=kind==='ground'?groundState(t):catchState(t);
+ if(!lane)return state;
+ // Shift the whole performance, not just the ball, to this camera's field lane.
+ const shift=(p:Position)=>P(p.x,p.y+lane);
+ const p=Object.fromEntries(FIELDER_JOINTS.map(k=>[k,shift(state.p[k])])) as FielderPose;
+ return {...state,p,ball:shift(state.ball)};
 }

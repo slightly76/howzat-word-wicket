@@ -28,7 +28,7 @@ export class SpectatorCrowd {
     }
     this.draw();
   }
-  draw(progress=0,placard?:CrowdPlacard){
+  draw(progress=0,placard?:CrowdPlacard,mirrored=false){
     const g=this.art;
     g.clear();
     const close=this.view==='outfield';
@@ -67,7 +67,12 @@ export class SpectatorCrowd {
       [...placard].forEach((char,letter)=>{
         PLACARD_GLYPHS[char].forEach((row,dy)=>{
           [...row].forEach((pixel,dx)=>{
-            if(pixel==='1')rect(inkX+letter*4+dx,inkY+dy,1,1,0x202721);
+            if(pixel==='1'){
+              // Counter-mirror only the sign lettering; the stand and
+              // spectators face the direction of the mirrored camera.
+              const px=inkX+letter*4+dx;
+              rect(mirrored?left+width-1-(px-left):px,inkY+dy,1,1,0x202721);
+            }
           });
         });
       });

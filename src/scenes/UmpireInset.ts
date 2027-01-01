@@ -26,6 +26,7 @@ export class UmpireInset {
   }
 
   hide(){this.panel.setVisible(false);}
+  setSide(right:boolean){this.panel.setPosition(right?252:4,48);}
 
   show(signal:UmpireSignal){
     this.caption.setText(signal==='not-out'?'NOT OUT':signal==='out'?'OUT':signal==='four'?'FOUR':'SIX');
