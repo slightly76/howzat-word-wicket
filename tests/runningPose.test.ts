@@ -73,18 +73,18 @@ describe('shared running animation',()=>{
     scene.drawRunner=(p,_,layer)=>{frames.push(p);layers.push(layer);};
     scene.motion=config=>{
       expect(config.duration).toBe(RUN_TIMELINE[runs]*RUNNING_TIME_SCALE);
-      config.targets.progress=.5;config.onUpdate();
+      for(const progress of [.25,.5,.75]){config.targets.progress=progress;config.onUpdate();}
       config.targets.progress=1;config.onComplete();
     };
     scene.runBetweenWickets(runs);
     expect(batter).toHaveBeenCalledWith(false);expect(nonStriker).toHaveBeenCalledWith(false);
     expect(graphic).toHaveBeenCalledWith(true);
     expect(scene.runningBehindBowler.setVisible).toHaveBeenCalledWith(true);
-    expect(frames).toEqual([0,.5,1].flatMap(t=>[runnerPose(1,t*RUN_TIMELINE[runs],runs),runnerPose(0,t*RUN_TIMELINE[runs],runs)]));
-    for(const [i,p] of frames.entries()){
-      if(i%2===0||p.face<0)expect(layers[i]).toBe(scene.runningBehindBowler);
+    expect(frames).toEqual([0,.25,.5,.75,1].flatMap(t=>[runnerPose(1,t*RUN_TIMELINE[runs],runs),runnerPose(0,t*RUN_TIMELINE[runs],runs)]));
+    for(const [i] of frames.entries()){
+      if(i%2===0)expect(layers[i]).toBe(scene.runningBehindBowler);
       else expect(layers[i]).toBe(scene.runningGraphic);
     }
-    if(runs===2)expect(layers.at(-1)).toBe(scene.runningBehindBowler);
+    if(runs===2)expect(layers.at(-1)).toBe(scene.runningGraphic);
   });
 });

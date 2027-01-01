@@ -266,7 +266,7 @@ export class StadiumScene extends Phaser.Scene {
     rect(RUN_CREASE.left,66,2,34,0xf5e6b9);rect(RUN_CREASE.right,66,2,34,0xf5e6b9);
     this.pitchCrowd=new SpectatorCrowd(this,this.pitch,'pitch');
     this.wicket(89);this.stumps=this.wicket(245);
-    // Running layer below the bowler, so a batsman returning to his end is occluded by him.
+    // Far-side running layer below the bowler; near-side runners stay above him.
     this.runningBehindBowler=this.graphics(this.pitch).setVisible(false);
     this.bowler=this.player(this.pitch,74,79,0xe6dab4);
     this.bowlingGraphic=this.graphics(this.bowler.body).setVisible(false);
@@ -409,11 +409,11 @@ export class StadiumScene extends Phaser.Scene {
     const time={progress:0},end=RUN_TIMELINE[runs];
     const update=()=>{
       this.runningGraphic.clear();this.runningBehindBowler.clear();
-      // Far lane stays behind the bowler. The near-lane batsman also passes
-      // behind him when returning towards the bowling end on the second run.
+      // Layer by lane, never by travel direction. Each batsman stays on
+      // the same side of the bowler even when turning for a second run.
       const far=runnerPose(1,time.progress*end,runs),near=runnerPose(0,time.progress*end,runs);
       this.drawRunner(far,0x283b40,this.runningBehindBowler);
-      this.drawRunner(near,0x304b4c,near.face<0?this.runningBehindBowler:this.runningGraphic);
+      this.drawRunner(near,0x304b4c,this.runningGraphic);
     };
     update();
     this.motion({targets:time,progress:1,duration:end*RUNNING_TIME_SCALE,ease:'Linear',
