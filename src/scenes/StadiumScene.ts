@@ -19,7 +19,7 @@ import { crowdCue, crowdPlacard, OUT_FIELD_ROPE_EDGE, CROWD_REACTION_MS, type Cr
 
 type Player = { body: Phaser.GameObjects.Container; core: Phaser.GameObjects.Graphics; legs: Phaser.GameObjects.Graphics; arms: Phaser.GameObjects.Graphics; padded?:boolean };
 type CloseFielder = {body:Phaser.GameObjects.Container;graphic:Phaser.GameObjects.Graphics;position:FieldPosition};
-type FieldGroup = {body:Phaser.GameObjects.Container;slip?:CloseFielder};
+type FieldGroup = {farBody:Phaser.GameObjects.Container;nearBody:Phaser.GameObjects.Container;slip?:CloseFielder};
 type Wicket = { stumps:Phaser.GameObjects.Container[]; bails:Phaser.GameObjects.Rectangle[] };
 type Motion = Phaser.Types.Tweens.TweenBuilderConfig & {duration:number};
 
@@ -116,12 +116,16 @@ export class StadiumScene extends Phaser.Scene {
       r(-6,-3,6,3,0xd8a47b);
     }
   }
-  private createFieldGroups(){
+  private createFieldGroups(farLayer:Phaser.GameObjects.Container,nearLayer:Phaser.GameObjects.Container){
     for(const setting of FIELD_SETTINGS){
-      const body=this.add.container(0,0).setVisible(setting==='balanced');
-      this.pitch.add(body);
-      const group:FieldGroup={body};
+      const farBody=this.add.container(0,0).setVisible(setting==='balanced');
+      const nearBody=this.add.container(0,0).setVisible(setting==='balanced');
+      farLayer.add(farBody);nearLayer.add(nearBody);
+      const group:FieldGroup={farBody,nearBody};
       for(const position of FIELD_FORMATIONS[setting]){
+        // Field positions use the same baseline as the bowler (y=79).
+        // Far-side fielders must not cover the bowler's run-up.
+        const body=position.y<79?farBody:nearBody;
         if(position.role==='slip'||position.role==='close'){
           const sprite=this.add.container(position.x,position.y).setScale(position.scale);
           body.add(sprite);
@@ -136,7 +140,7 @@ export class StadiumScene extends Phaser.Scene {
   private setField(setting:FieldSetting){
     this.activeField=setting;
     for(const [name,group] of this.fieldGroups){
-      group.body.setVisible(name===setting);
+      group.farBody.setVisible(name===setting);group.nearBody.setVisible(name===setting);
       if(group.slip)this.drawCloseFielder(group.slip);
     }
   }
@@ -266,12 +270,15 @@ export class StadiumScene extends Phaser.Scene {
     rect(RUN_CREASE.left,66,2,34,0xf5e6b9);rect(RUN_CREASE.right,66,2,34,0xf5e6b9);
     this.pitchCrowd=new SpectatorCrowd(this,this.pitch,'pitch');
     this.wicket(89);this.stumps=this.wicket(245);
+    // The umpire and far-side fielders sit behind the bowler and runners.
+    this.player(this.pitch,94,57,0x3c3e39);
+    const farFields=this.add.container(0,0);this.pitch.add(farFields);
     // Far-side running layer below the bowler; near-side runners stay above him.
     this.runningBehindBowler=this.graphics(this.pitch).setVisible(false);
     this.bowler=this.player(this.pitch,74,79,0xe6dab4);
     this.bowlingGraphic=this.graphics(this.bowler.body).setVisible(false);
-    this.player(this.pitch,94,57,0x3c3e39);
-    this.createFieldGroups();
+    const nearFields=this.add.container(0,0);this.pitch.add(nearFields);
+    this.createFieldGroups(farFields,nearFields);
     this.keeper=this.player(this.pitch,278,75,0x283b40);
     const gloves=this.graphics(this.keeper.body);
     // Distinct wicketkeeping gloves and pads.
