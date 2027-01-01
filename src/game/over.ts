@@ -4,6 +4,9 @@ import { swingBonus, type BowlingStyle } from './bowling';
 import { acceptedGuesses, evaluateGuess, normalise, isWordLength, BALLS_PER_OVER, type WordLength, type Mark } from './words';
 
 export const HOWZAT = 'HOWZAT';
+export const PARTNER_HINT_COST=2;
+export const PARTNER_HINT_MIN_GUESSES=3;
+export type PartnerHint={position:number;letter:string};
 /** Recovery allowance for a solve on balls one through six. */
 const RECOVERY_BY_BALL = [6, 4, 3, 2, 1, 0] as const;
 export function recoveryForBall(ball: number): number {
@@ -38,12 +41,15 @@ export type Over = {
   exactPositions: boolean[];
   knownCounts: Readonly<Record<string, number>>;
   solved: boolean;
+  /** One paid clue for this word; survives later overs of the same length. */
+  partnerHint?:PartnerHint;
 };
 export type SavedWord = {
   answer: string;
   exactPositions: boolean[];
   knownCounts: Readonly<Record<string, number>>;
   deliveries: readonly Delivery[];
+  partnerHint?:PartnerHint;
 };
 export type Innings = {
   mode: MatchMode;
@@ -92,6 +98,7 @@ export function nextOver(innings: Innings, length: WordLength, pickAnswer: (leng
   delete pendingWords[length];
   const over = saved ? {
     ...fresh, exactPositions: [...saved.exactPositions], knownCounts: {...saved.knownCounts}, priorDeliveries: saved.deliveries,
+    ...(saved.partnerHint?{partnerHint:saved.partnerHint}:{}),
   } : fresh;
   return { ...innings, ...(attack?{attack}:{}), pendingWords, over, status: 'playing' };
 }
@@ -99,6 +106,41 @@ export function nextOver(innings: Innings, length: WordLength, pickAnswer: (leng
 /** Only the current word's clues affect the active keyboard and discoveries. */
 export function currentWordDeliveries(over: Over): readonly Delivery[] {
   return [...over.priorDeliveries, ...over.deliveries.slice(over.wordStart)];
+}
+
+/** A clue is bought between balls; it cannot cause a dismissal, consume a
+ * ball, award runs or count as a delivery in the scorecard/statistics. */
+export function partnerHintUnavailable(innings:Innings):string|undefined{
+  const {over}=innings;
+  if(innings.status!=='playing'||over.solved)return 'Ask your partner during an active word.';
+  if(over.partnerHint)return 'You have already asked your partner for this word.';
+  const attempts=currentWordDeliveries(over).length;
+  if(attempts<PARTNER_HINT_MIN_GUESSES){
+    const remaining=PARTNER_HINT_MIN_GUESSES-attempts;
+    return `Available after three guesses. Make ${remaining} more valid guess${remaining===1?'':'es'}.`;
+  }
+  if(over.exactPositions.every(Boolean))return 'Every position is already known.';
+  if(innings.appeals+PARTNER_HINT_COST>=HOWZAT.length)return 'Two more HOWZAT letters would end your innings.';
+  return undefined;
+}
+export function buyPartnerHint(innings:Innings,random:()=>number=Math.random):{innings:Innings;hint?:PartnerHint;error?:string}{
+  const error=partnerHintUnavailable(innings);
+  if(error)return {innings,error};
+  const {over}=innings;
+  const unknown=over.exactPositions.flatMap((exact,position)=>exact?[]:[position]);
+  // If possible, reveal a completely undiscovered letter. If all letters are
+  // known but some positions are missing, reveal one of those positions.
+  const newLetters=unknown.filter(i=>!(over.knownCounts[over.answer[i]]??0));
+  const choices=newLetters.length?newLetters:unknown;
+  const position=choices[Math.min(choices.length-1,Math.max(0,Math.floor(random()*choices.length)))];
+  const hint={position,letter:over.answer[position]};
+  const exactPositions=[...over.exactPositions];exactPositions[position]=true;
+  const knownCounts={...over.knownCounts};
+  // A hinted occurrence is already known. Keep multiplicity accurate
+  // without awarding a discovery or a run for it on a later guess.
+  const established=exactPositions.reduce((count,exact,i)=>count+(exact&&over.answer[i]===hint.letter?1:0),0);
+  knownCounts[hint.letter]=Math.max(knownCounts[hint.letter]??0,established);
+  return {hint,innings:{...innings,appeals:innings.appeals+PARTNER_HINT_COST,over:{...over,partnerHint:hint,exactPositions,knownCounts}}};
 }
 
 export function nextWord(innings: Innings, answer: string): Innings {
@@ -201,7 +243,7 @@ export function bowl(innings: Innings, input: string): { innings: Innings; deliv
   const updatedOver = { ...over, deliveries: [...over.deliveries, delivery], spinDotStreak, exactPositions, knownCounts, solved };
   const pendingWords = {...innings.pendingWords};
   if (status === 'between-overs' && !solved) {
-    pendingWords[over.wordLength] = {answer:over.answer, exactPositions, knownCounts, deliveries:currentWordDeliveries(updatedOver)};
+    pendingWords[over.wordLength] = {answer:over.answer, exactPositions, knownCounts, deliveries:currentWordDeliveries(updatedOver), ...(over.partnerHint?{partnerHint:over.partnerHint}:{})};
   }
   // A finished innings cannot resume its unfinished words.
   return {
