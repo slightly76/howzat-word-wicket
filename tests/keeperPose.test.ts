@@ -62,7 +62,8 @@ type Ball={setPosition(x:number,y:number):Ball;setVisible(v:boolean):Ball};
 type Harness={activeLength:WordLength;animateKeeper(kind:KeeperAction,style:BowlingStyle,moveBall:boolean):void;drawKeeper(p:KeeperPose):void;ball:Ball;ballShadow:Ball;decideOut(visual:string):void;motion(config:{targets:{progress:number};onUpdate:()=>void;onComplete:()=>void}):void};
 describe('keeper scene decisions',()=>{
   it.each(actions)('%s only calls caught behind after the ball reaches the glove',kind=>{
-    const scene=new StadiumScene() as unknown as Harness;
+    const caption=vi.fn();
+    const scene=new StadiumScene(undefined,caption) as unknown as Harness;
     scene.activeLength=5;let drawn:KeeperPose|undefined,lastBall={x:0,y:0};
     scene.drawKeeper=p=>{drawn=p;};
     const ball:Ball={setPosition(x,y){lastBall={x,y};return this;},setVisible(){return this;}};
@@ -72,9 +73,12 @@ describe('keeper scene decisions',()=>{
     scene.motion=config=>{
       config.targets.progress=(RECEIVE_MS-1)/KEEPER_POST_MS[kind];config.onUpdate();expect(decisions).toEqual([]);
       config.targets.progress=(RECEIVE_MS+1)/KEEPER_POST_MS[kind];config.onUpdate();expect(decisions).toEqual(kind==='edge'?['caught-behind']:[]);
+      expect(caption).not.toHaveBeenCalled();
       config.targets.progress=1;config.onComplete();
     };
     scene.animateKeeper(kind,'medium',true);
+    if(kind==='edge')expect(caption).not.toHaveBeenCalled();
+    else expect(caption).toHaveBeenCalledExactlyOnceWith('DOT BALL',true);
     expect(decisions).toEqual(kind==='edge'?['caught-behind']:[]);
   });
 });

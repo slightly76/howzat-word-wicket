@@ -66,7 +66,8 @@ type WicketHarness={body:{x:number;y:number;setVisible(v:boolean):void};stumps:{
 type SceneHarness={drawRunningWickets(layer:RunningLayer):void;resetWicket():void;bowlingWicket:WicketHarness;stumps:WicketHarness;rect(layer:RunningLayer,x:number,y:number,w:number,h:number,c:number):void;runBetweenWickets(runs:RunCount):void;batter:{body:{setVisible(v:boolean):void}};nonStriker:{body:{setVisible(v:boolean):void}};runningGraphic:RunningLayer;runningBehindBowler:RunningLayer;drawRunner(p:RunnerPose,helmet:number,layer:RunningLayer):void;motion(config:{targets:{progress:number};duration:number;onUpdate:()=>void;onComplete:()=>void}):void};
 describe('shared running animation',()=>{
   it.each([1,2] as const)('%i runs hide the standing sprites and draw each lane from the same clock',runs=>{
-    const scene=new StadiumScene() as unknown as SceneHarness;
+    const caption=vi.fn();
+    const scene=new StadiumScene(undefined,caption) as unknown as SceneHarness;
     const batter=vi.fn(),nonStriker=vi.fn(),graphic=vi.fn(),frames:RunnerPose[]=[],layers:RunningLayer[]=[];
     scene.batter={body:{setVisible:batter}};scene.nonStriker={body:{setVisible:nonStriker}};
     const wicket=(x:number):WicketHarness=>({body:{x,y:87,setVisible:vi.fn()},stumps:[],bails:[]});
@@ -82,10 +83,11 @@ describe('shared running animation',()=>{
     scene.drawRunner=(p,_,layer)=>{frames.push(p);layers.push(layer);paintOrder.push(layer===scene.runningBehindBowler?'far':'near');};
     scene.motion=config=>{
       expect(config.duration).toBe(RUN_TIMELINE[runs]*RUNNING_TIME_SCALE);
-      for(const progress of [.25,.5,.75]){config.targets.progress=progress;config.onUpdate();}
+      for(const progress of [.25,.5,.75]){config.targets.progress=progress;config.onUpdate();expect(caption).not.toHaveBeenCalled();}
       config.targets.progress=1;config.onComplete();
     };
     scene.runBetweenWickets(runs);
+    expect(caption).toHaveBeenCalledExactlyOnceWith(runs===1?'1 RUN':'2 RUNS',true);
     expect(batter).toHaveBeenCalledWith(false);expect(nonStriker).toHaveBeenCalledWith(false);
     expect(graphic).toHaveBeenCalledWith(true);
     expect(scene.runningBehindBowler.setVisible).toHaveBeenCalledWith(true);

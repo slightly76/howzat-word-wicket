@@ -39,7 +39,7 @@ describe('visual field settings',()=>{
     expect(dismissalVisual(roll,'defensive')).toBe('caught-field');
     for(let i=0;i<1000;i++)expect(dismissalVisual(i/1000,'defensive')).not.toBe('caught-slip');
     expect(shotPresentation(delivery,true,'caught-slip')).toEqual({
-      caption:'HOWZAT?',duration:SHOT_LINGER_MS['caught-slip']+Math.round((DELIVERY_PROFILES.medium.approachMs-270)*SHOT_MOTION_SCALE),emphasis:'wicket',
+      caption:'',duration:SHOT_LINGER_MS['caught-slip']+Math.round((DELIVERY_PROFILES.medium.approachMs-270)*SHOT_MOTION_SCALE),emphasis:'wicket',
     });
     expect(crowdCue('caught-slip')).toBe('catch');
     expect(crowdPlacard('caught-slip')).toBe('OUT');

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import { boundarySignalCaption } from '../src/ui/shotVisual';
-import { createShotOverlay, shotPresentation, SHOT_FADE_MS } from '../src/ui/shotOverlay';
+import { createShotOverlay, shotPresentation, SHOT_FADE_MS, SHOT_RESULT_HOLD_MS } from '../src/ui/shotOverlay';
 
 afterEach(()=>vi.useRealTimers());
 describe('shot overlay',()=>{
@@ -13,7 +13,7 @@ describe('shot overlay',()=>{
     expect(boundary).toMatchObject({caption:'',emphasis:'boundary'});
     expect(boundarySignalCaption({outcome:'runs',runs:4},'ground-four')).toBe('4 RUNS');
     expect(boundarySignalCaption({outcome:'four',runs:4},'ground-four')).toBe('FOUR!');
-    expect(appeal.caption).toBe('HOWZAT?');
+    expect(appeal.caption).toBe('');
     expect(out.caption).toBe('');
     expect(boundary.duration).toBe(ordinary.duration);
     expect(boundary.duration).toBeGreaterThan(shotPresentation({outcome:'runs',runs:1},false).duration);
@@ -24,7 +24,7 @@ describe('shot overlay',()=>{
     expect(shotPresentation(delivery,false,visual).caption).toBe('');
     expect(boundarySignalCaption(delivery,visual)).toBe('SIX!');
     expect(boundarySignalCaption({outcome:'runs',runs:1},'single')).toBeUndefined();
-    expect(shotPresentation({outcome:'runs',runs:1},false).caption).toBe('1 RUN');
+    expect(shotPresentation({outcome:'runs',runs:1},false).caption).toBe('');
   });
   it('automatically returns to the scoreboard and runs the completion callback once',()=>{
     vi.useFakeTimers();
@@ -76,4 +76,30 @@ describe('shot overlay',()=>{
     vi.advanceTimersByTime(shot.duration);
     expect(newDone).toHaveBeenCalledTimes(1);
   });
+  it('holds a late result on screen rather than hiding it on a fixed timer',()=>{
+    vi.useFakeTimers();
+    const hide=vi.fn(),done=vi.fn();
+    const overlay=createShotOverlay(()=>{},hide);
+    const shot=shotPresentation({outcome:'four',runs:4},false);
+    overlay.show(shot,done,true);
+    vi.advanceTimersByTime(shot.duration+1000);
+    expect(hide).not.toHaveBeenCalled();
+    overlay.result();
+    vi.advanceTimersByTime(SHOT_RESULT_HOLD_MS-1);
+    expect(hide).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(hide).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(SHOT_FADE_MS);
+    expect(done).toHaveBeenCalledTimes(1);
+  });
+  it('ignores a late result after cancellation',()=>{
+    vi.useFakeTimers();
+    const hide=vi.fn(),done=vi.fn();
+    const overlay=createShotOverlay(()=>{},hide);
+    overlay.show(shotPresentation({outcome:'dot',runs:0},false),done,true);
+    overlay.cancel();overlay.result();vi.runAllTimers();
+    expect(hide).toHaveBeenCalledTimes(1);
+    expect(done).not.toHaveBeenCalled();
+  });
+
 });

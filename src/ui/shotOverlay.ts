@@ -4,11 +4,12 @@ import { deliveryDurationDelta } from './deliveryMotion';
 import { fieldingDurationDelta } from './fieldingPose';
 import { runningDurationDelta, PARTNER_TIMELINE_MS } from './runningPose';
 import { keeperDurationDelta } from './keeperPose';
-import { shotVisual, boundarySignalCaption, isBowledVisual, SHOT_LINGER_MS, type ShotVisual } from './shotVisual';
+import { shotVisual, SHOT_LINGER_MS, type ShotVisual } from './shotVisual';
 
 // Keep presentation timings separate from game rules, so a future animation
 // speed/disable setting can change them without affecting the innings.
 export const SHOT_FADE_MS = 220;
+export const SHOT_RESULT_HOLD_MS = 700;
 export const SHOT_MOTION_SCALE = 1.35;
 
 
@@ -16,15 +17,9 @@ export type ShotPresentation = { caption: string; duration: number; emphasis: 'o
 
 export function shotPresentation(delivery: Pick<Delivery,'outcome' | 'runs'>, out: boolean, visual:ShotVisual=shotVisual(delivery,out), style:BowlingStyle='medium'): ShotPresentation {
   const duration=SHOT_LINGER_MS[visual]+Math.round(deliveryDurationDelta(style)*SHOT_MOTION_SCALE)+Math.round(fieldingDurationDelta(visual)*SHOT_MOTION_SCALE)+Math.round(runningDurationDelta(visual)*SHOT_MOTION_SCALE)+Math.round(keeperDurationDelta(visual)*SHOT_MOTION_SCALE);
-  if (out) return { caption: isBowledVisual(visual)?'':'HOWZAT?', duration, emphasis: 'wicket' };
-  if (delivery.outcome === 'six' || delivery.outcome === 'four') {
-    return { caption: '', duration, emphasis: 'boundary' };
-  }
-  if (delivery.outcome === 'appeal') return { caption: 'HOWZAT?', duration, emphasis: 'appeal' };
-  return {
-    caption: boundarySignalCaption(delivery,visual)!==undefined?'':delivery.runs === 0 ? 'DOT BALL' : `${delivery.runs} RUN${delivery.runs === 1 ? '' : 'S'}`,
-    duration, emphasis: 'ordinary',
-  };
+  const emphasis=out?'wicket':delivery.outcome==='six'||delivery.outcome==='four'?'boundary':delivery.outcome==='appeal'?'appeal':'ordinary';
+  // Results are supplied by the animation itself, never by the initial overlay.
+  return {caption:'',duration,emphasis};
 }
 
 export function partnerPresentation():ShotPresentation{
@@ -35,28 +30,46 @@ export function partnerPresentation():ShotPresentation{
 export function createShotOverlay(show: (shot: ShotPresentation) => void, hide: () => void) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let phase: 'idle' | 'visible' | 'fading' = 'idle';
+  let awaitingResult=false, earliestHide=0;
+  let finished: (()=>void)|undefined;
   function cancel() {
     if (timer !== undefined) clearTimeout(timer);
     timer = undefined;
     if (phase === 'visible') hide();
     phase = 'idle';
+    awaitingResult=false;
+    finished=undefined;
+  }
+  function scheduleHide(delay:number){
+    timer=setTimeout(()=>{
+      phase='fading';
+      hide();
+      timer=setTimeout(()=>{
+        phase='idle';
+        timer=undefined;
+        const done=finished;
+        finished=undefined;
+        done?.();
+      },SHOT_FADE_MS);
+    },delay);
   }
   return {
     cancel,
-    show(shot: ShotPresentation, finished?: () => void) {
+    show(shot: ShotPresentation, done?: () => void, waitForResult=false) {
       cancel();
-      phase = 'visible';
+      phase='visible';
+      finished=done;
+      earliestHide=Date.now()+shot.duration;
+      awaitingResult=waitForResult;
       show(shot);
-      timer = setTimeout(() => {
-        phase = 'fading';
-        hide();
-        // Wait for the scoreboard to be fully back before flying runs to it.
-        timer = setTimeout(() => {
-          phase = 'idle';
-          timer = undefined;
-          finished?.();
-        }, SHOT_FADE_MS);
-      }, shot.duration);
+      if(!waitForResult)scheduleHide(shot.duration);
+    },
+    // An actual scene event, not a guessed timer. Even if rendering stalls,
+    // the completed result gets its own readable hold before the wipe.
+    result(){
+      if(phase!=='visible'||!awaitingResult)return;
+      awaitingResult=false;
+      scheduleHide(Math.max(SHOT_RESULT_HOLD_MS,earliestHide-Date.now()));
     },
   };
 }

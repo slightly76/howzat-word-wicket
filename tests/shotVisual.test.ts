@@ -23,7 +23,7 @@ describe('run-specific cricket scenes',()=>{
       expect(dotBallAction(other,1)).toBeUndefined();
     }
     expect(shotPresentation({outcome:'dot',runs:0},false)).toMatchObject({
-      caption:'DOT BALL',emphasis:'ordinary',duration:SHOT_LINGER_MS.defend+runUpExtension+Math.round(keeperDurationDelta("defend")*SHOT_MOTION_SCALE),
+      caption:'',emphasis:'ordinary',duration:SHOT_LINGER_MS.defend+runUpExtension+Math.round(keeperDurationDelta("defend")*SHOT_MOTION_SCALE),
     });
   });
   it('adds correct umpire insets for appeals, boundaries and adjudicated dismissals',()=>{
@@ -61,7 +61,7 @@ describe('run-specific cricket scenes',()=>{
       expect(shotVisual(out,true,()=>roll)).toBe(visual);
       expect(shotVisual(out,false,()=>roll)).toBe('appeal');
       expect(shotPresentation(out,true,visual)).toMatchObject({
-        caption:visual==='wicket'||visual==='wicket-uprooted'?'':'HOWZAT?',
+        caption:'',
         duration:SHOT_LINGER_MS[visual]+runUpExtension+Math.round(fieldingDurationDelta(visual)*SHOT_MOTION_SCALE)+Math.round(runningDurationDelta(visual)*SHOT_MOTION_SCALE)+Math.round(keeperDurationDelta(visual)*SHOT_MOTION_SCALE),emphasis:'wicket',
       });
       expect(SHOT_LINGER_MS[visual]).toBeGreaterThan(SHOT_LINGER_MS.appeal);

@@ -127,11 +127,14 @@ const stadium = new StadiumScene(()=>{
     const out=roll!==undefined;
     const delivery=deliveryStyle||formation||preview==='single'?{outcome:'runs',runs:1} as const:preview==='double'?{outcome:'runs',runs:2} as const:out?{outcome:'appeal',runs:0} as const:preview==='fielded'?{outcome:'runs',runs:3} as const:preview==='four'?{outcome:'four',runs:4} as const:{outcome:'six',runs:6} as const;
     const visual=stadium.playShot(delivery,out,()=>roll??(preview==='carpark-six'?0:0.5),style,field,length,strokePreview(params.get('stroke')));
-    if(visual)shotOverlay.show(shotPresentation(delivery,out,visual,style));
+    if(visual)shotOverlay.show(shotPresentation(delivery,out,visual,style),undefined,true);
   }
-},caption=>{
+},(caption,final)=>{
   // The decision belongs to the current visual, not the innings state.
-  if(el('stadium').classList.contains('shot-visible'))el('shot-caption').textContent=caption;
+  if(el('stadium').classList.contains('shot-visible')){
+    el('shot-caption').textContent=caption;
+    if(final)shotOverlay.result();
+  }
 });
 const played = new Set<string>();
 let innings = startMatch(pickSolutionOfLength(pickBowlingLength(),played),'test');
@@ -428,7 +431,7 @@ function key(value:string){
       const visual=stadium.playShot(delivery,innings.status==='out',Math.random,style,fieldSetting,innings.over.wordLength);
       if(visual){
         clearRunFlight();
-        shotOverlay.show(shotPresentation(delivery,innings.status==='out',visual,style),animateRuns);
+        shotOverlay.show(shotPresentation(delivery,innings.status==='out',visual,style),animateRuns,true);
       }else animateRuns();
     }
     return;

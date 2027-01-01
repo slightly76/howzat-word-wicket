@@ -59,7 +59,8 @@ describe('articulated fielding actions',()=>{
 type SceneHarness={animateFielding(kind:FieldingKind):void;drawFielding(state:FieldingState,kind:FieldingKind):void;decideOut(visual:string):void;motion(config:{targets:{progress:number};onUpdate:()=>void;onComplete:()=>void}):void};
 describe('fielding scene timing',()=>{
   it.each(['ground','catch'] as const)('%s triggers a decision only after a catch is in hand, and only once',kind=>{
-    const scene=new StadiumScene() as unknown as SceneHarness;
+    const caption=vi.fn();
+    const scene=new StadiumScene(undefined,caption) as unknown as SceneHarness;
     const decisions:string[]=[];
     let drawn:FieldingState|undefined;
     scene.drawFielding=state=>{drawn=state;};
@@ -69,9 +70,12 @@ describe('fielding scene timing',()=>{
       expect(decisions).toEqual([]);
       config.targets.progress=(CATCH_AT+1)/FIELDING_TIMELINE[kind];config.onUpdate();
       expect(decisions).toEqual(kind==='catch'?['caught-field']:[]);
+      expect(caption).not.toHaveBeenCalled();
       config.targets.progress=1;config.onUpdate();config.onComplete();
     };
     scene.animateFielding(kind);
+    if(kind==='ground')expect(caption).toHaveBeenCalledExactlyOnceWith('3 RUNS',true);
+    else expect(caption).not.toHaveBeenCalled();
     expect(decisions).toEqual(kind==='catch'?['caught-field']:[]);
   });
 });

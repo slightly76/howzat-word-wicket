@@ -33,6 +33,7 @@ export class StadiumScene extends Phaser.Scene {
   private pitchCrowd!: SpectatorCrowd;
   private outfieldCrowd!: SpectatorCrowd;
   private crowdReacted=false;
+  private verdictGiven=false;
   private bowler!: Player;
   private bowlingGraphic!: Phaser.GameObjects.Graphics;
   private batter!: Player;
@@ -67,7 +68,7 @@ export class StadiumScene extends Phaser.Scene {
   private shotId = 0;
   private pendingBoundaryCaption?:string;
   private ready = false;
-  constructor(private readonly onReady?:()=>void, private readonly onDecision?:(caption:string)=>void) { super('stadium'); }
+  constructor(private readonly onReady?:()=>void, private readonly onDecision?:(caption:string,final?:boolean)=>void) { super('stadium'); }
 
   private graphics(parent: Phaser.GameObjects.Container) {
     const g=this.add.graphics();
@@ -344,7 +345,7 @@ export class StadiumScene extends Phaser.Scene {
     for(const tween of this.active)tween.stop();
     this.active=[];
     this.pendingBoundaryCaption=undefined;
-    this.crowdReacted=false;
+    this.crowdReacted=false;this.verdictGiven=false;
     this.pitchCrowd.draw();this.outfieldCrowd.draw();
     this.umpire.hide();this.umpire.setSide(false);
     this.outfield.setPosition(0,0).setScale(1,1);this.outfieldMirrored=false;this.outfieldLane=0;
@@ -381,7 +382,7 @@ export class StadiumScene extends Phaser.Scene {
     const placard=crowdPlacard(visual);
     const pose={progress:0};
     this.motion({targets:pose,progress:1,duration:CROWD_REACTION_MS,ease:'Linear',
-      onUpdate:()=>crowd.draw(pose.progress,placard,this.outfield.visible&&this.outfieldMirrored),
+      onUpdate:()=>crowd.draw(pose.progress,placard==='OUT'&&!this.verdictGiven?undefined:placard,this.outfield.visible&&this.outfieldMirrored),
       onComplete:()=>crowd.draw(),
     });
   }
@@ -392,15 +393,24 @@ export class StadiumScene extends Phaser.Scene {
     const signal=umpireSignalForVisual(visual);
     if(!signal)return;
     this.umpire.show(signal);
-    if((signal==='four'||signal==='six')&&this.pendingBoundaryCaption){
-      this.onDecision?.(this.pendingBoundaryCaption);
-      this.pendingBoundaryCaption=undefined;
-    }
-    if(signal==='not-out')return;
+    const finish=()=>{
+      this.umpire.draw(signal,1);
+      this.umpire.complete(signal);
+      if(signal==='out'&&isDismissalVisual(visual)){
+        this.verdictGiven=true;
+        this.reactCrowd(visual,'verdict');
+        this.onDecision?.(dismissalCaption(visual),true);
+      }else if(signal==='not-out'){
+        this.onDecision?.('NOT OUT',true);
+      }else if(this.pendingBoundaryCaption){
+        this.onDecision?.(this.pendingBoundaryCaption,true);
+        this.pendingBoundaryCaption=undefined;
+      }
+    };
     const pose={progress:0};
     this.motion({targets:pose,progress:1,duration:signal==='four'?FOUR_SIGNAL_MS:350,ease:'Linear',
       onUpdate:()=>this.umpire.draw(signal,pose.progress),
-      onComplete:()=>this.umpire.draw(signal,1),
+      onComplete:finish,
     });
   }
   private drawRunner(p:RunnerPose,helmet:number,g:Phaser.GameObjects.Graphics){
@@ -456,7 +466,7 @@ export class StadiumScene extends Phaser.Scene {
     };
     update();
     this.motion({targets:time,progress:1,duration:end*RUNNING_TIME_SCALE,ease:'Linear',
-      onUpdate:update,onComplete:()=>{time.progress=1;update();}});
+      onUpdate:update,onComplete:()=>{time.progress=1;update();this.onDecision?.(runs===1?'1 RUN':'2 RUNS',true);}});
   }
   /** Purely visual: the hint has already been paid for by the game engine. */
   playPartnerHint(hint:PartnerHint,style:BowlingStyle,field:FieldSetting,length:WordLength,onReveal:()=>void):boolean{
@@ -493,16 +503,16 @@ export class StadiumScene extends Phaser.Scene {
       }});
     return true;
   }
-  private decideOut(visual:DismissalVisual,captionAlreadyShown=false){
-    // Celebrate a completed catch immediately; LBW waits for the verdict.
-    this.reactCrowd(visual,'catch');
-    // Give the contact/catch a beat before the umpire's verdict.
+  private appealToUmpire(visual:DismissalVisual|'appeal'){
+    this.onDecision?.('HOWZAT?');
     const pause={progress:0};
-    this.motion({targets:pause,progress:1,duration:230,onComplete:()=>{
-      this.reactCrowd(visual,'verdict');
-      if(!captionAlreadyShown)this.onDecision?.(dismissalCaption(visual));
-      this.showUmpire(visual);
-    }});
+    this.motion({targets:pause,progress:1,duration:300,onComplete:()=>this.showUmpire(visual)});
+  }
+  private decideOut(visual:DismissalVisual){
+    // A completed catch may prompt celebration, but the dismissal caption
+    // and verdict crowd cue wait until the umpire has made the signal.
+    this.reactCrowd(visual,'catch');
+    this.appealToUmpire(visual);
   }
   private hitTowardsField(visual:ShotVisual,onComplete:()=>void){
     const stroke=this.stroke??'straight-drive',ball=this.ball;
@@ -532,17 +542,14 @@ export class StadiumScene extends Phaser.Scene {
       this.motion({targets:ball,x:248,y:78,duration:100,onComplete:()=>{
         this.breakWicket(visual==='wicket-uprooted');
         this.reactCrowd(visual,'stumps');
-        // Reveal BOWLED only when the ball actually breaks the wicket.
-        this.onDecision?.(dismissalCaption(visual));
         this.motion({targets:ball,x:264,y:89,duration:230,ease:'Quad.easeOut'});
-        this.decideOut(visual,true);
+        this.decideOut(visual);
       }});
       return;
     }
     if(visual==='lbw'){
-      this.motion({targets:ball,x:202,y:89,duration:200,ease:'Quad.easeOut'});
+      this.motion({targets:ball,x:202,y:89,duration:200,ease:'Quad.easeOut',onComplete:()=>this.decideOut(visual)});
       this.motion({targets:this.batter.body,angle:5,duration:85,yoyo:true});
-      this.decideOut(visual);
       return;
     }
     if(visual==='caught-slip'){
@@ -624,7 +631,7 @@ export class StadiumScene extends Phaser.Scene {
     };
     update();
     this.motion({targets:timeline,progress:1,duration:end*KEEPER_TIME_SCALE,ease:'Linear',
-      onUpdate:update,onComplete:()=>{timeline.progress=1;update();}});
+      onUpdate:update,onComplete:()=>{timeline.progress=1;update();if(moveBall&&kind!=='edge')this.onDecision?.('DOT BALL',true);}});
   }
 
   private drawFielding(state:FieldingState,kind:FieldingKind){
@@ -660,7 +667,7 @@ export class StadiumScene extends Phaser.Scene {
     };
     update();
     this.motion({targets:timeline,progress:1,duration:end*FIELDING_TIME_SCALE,ease:'Linear',
-      onUpdate:update,onComplete:()=>{timeline.progress=1;update();}});
+      onUpdate:update,onComplete:()=>{timeline.progress=1;update();if(kind==='ground')this.onDecision?.('3 RUNS',true);}});
   }
   private carParkSix(){
     this.carPark.show();
@@ -757,7 +764,7 @@ export class StadiumScene extends Phaser.Scene {
         if(isDismissalVisual(visual)){this.dismiss(visual,style);return;}
         if(visual==='appeal'){
           this.motion({targets:ball,x:248,y:Math.max(65,target.y-4),duration:100,onComplete:()=>{
-            this.showUmpire(visual);ball.setVisible(false);
+            ball.setVisible(false);this.appealToUmpire(visual);
           }});
           return;
         }

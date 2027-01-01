@@ -29,9 +29,13 @@ export class UmpireInset {
   setSide(right:boolean){this.panel.setPosition(right?252:4,48);}
 
   show(signal:UmpireSignal){
-    this.caption.setText(signal==='not-out'?'NOT OUT':signal==='out'?'OUT':signal==='four'?'FOUR':'SIX');
+    this.caption.setText('');
     this.panel.setVisible(true);
     this.draw(signal,0);
+  }
+
+  complete(signal:UmpireSignal){
+    this.caption.setText(signal==='not-out'?'NOT OUT':signal==='out'?'OUT':signal==='four'?'FOUR':'SIX');
   }
 
   draw(signal:UmpireSignal,progress:number){
