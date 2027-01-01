@@ -1,0 +1,82 @@
+import { describe,it,expect,vi } from 'vitest';
+import { runnerPose,runningBatTip,RUNNER_JOINTS,RUN_CREASE,RUN,REACH,LEG,TURN,RUN_TIMELINE,RUNNING_TIME_SCALE,runningDurationDelta,type RunCount,type RunnerPose } from '../src/ui/runningPose';
+import { DELIVERY_PROFILES } from '../src/ui/deliveryMotion';
+import { BOWLING_STYLES } from '../src/game/bowling';
+import { shotPresentation,SHOT_MOTION_SCALE } from '../src/ui/shotOverlay';
+vi.mock('phaser',()=>({default:{Scene:class {}}}));
+import { StadiumScene } from '../src/scenes/StadiumScene';
+const dist=(a:{x:number;y:number},b:{x:number;y:number})=>Math.hypot(a.x-b.x,a.y-b.y);
+
+describe('running between wickets',()=>{
+  it.each([1,2] as const)('%i runs keep joints and carried bats continuous',runs=>{
+    for(const index of [0,1] as const){
+      let last=runnerPose(index,0,runs);
+      for(let t=1;t<=RUN_TIMELINE[runs];t++){
+        const p=runnerPose(index,t,runs);
+        for(const k of RUNNER_JOINTS){
+          expect(Number.isFinite(p[k].x)&&Number.isFinite(p[k].y)).toBe(true);
+          expect(dist(p[k],last[k])).toBeLessThan(2);
+        }
+        const tip=runningBatTip(p);
+        expect(dist(tip,p.grip)).toBeCloseTo(17);
+        expect(dist(tip,runningBatTip(last))).toBeLessThan(2);
+        last=p;
+      }
+    }
+  });
+  it.each([1,2] as const)('%i runs separate the players at crossing and ground both bats beyond each crease',runs=>{
+    for(let t=0;t<=RUN_TIMELINE[runs];t+=8){
+      const near=runnerPose(0,t,runs),far=runnerPose(1,t,runs);
+      if(Math.abs(near.hip.x-far.hip.x)<10)expect(near.floor-far.floor).toBeGreaterThanOrEqual(19);
+    }
+    for(const index of [0,1] as const){
+      for(const t of runs===1?[RUN+REACH]:[RUN+REACH,LEG+TURN+RUN+REACH]){
+        const p=runnerPose(index,t,runs),tip=runningBatTip(p);
+        const crease=p.face>0?RUN_CREASE.right:RUN_CREASE.left;
+        expect((tip.x-crease)*p.face).toBeGreaterThan(3);
+        expect(tip.y).toBeCloseTo(p.floor);
+      }
+      const end=runnerPose(index,RUN_TIMELINE[runs],runs);
+      expect(end.hip.x>160).toBe(runs===1?index===0:index===1);
+    }
+  });
+  it('starts the return only after a grounded first run and a turn',()=>{
+    for(const index of [0,1] as const){
+      const planted=runnerPose(index,LEG,2),pivot=runnerPose(index,LEG+TURN*.48,2),back=runnerPose(index,LEG+TURN,2);
+      expect(planted.hip.x).toBeCloseTo(pivot.hip.x);
+      expect(pivot.hip.x).toBeCloseTo(back.hip.x);
+      expect(back.face).toBe(-planted.face);
+      expect(runningBatTip(pivot).y).toBeLessThan(pivot.floor+4);
+    }
+  });
+  it.each(BOWLING_STYLES)('keeps %s shot visible until both batsmen have settled',style=>{
+    const delivery=DELIVERY_PROFILES[style].approachMs+DELIVERY_PROFILES[style].flightMs;
+    for(const runs of [1,2] as const){
+      const visual=runs===1?'single':'double';
+      expect(shotPresentation({outcome:'runs',runs},false,visual,style).duration)
+        .toBeGreaterThan((delivery+230+RUN_TIMELINE[runs]*RUNNING_TIME_SCALE)*SHOT_MOTION_SCALE);
+    }
+    expect(runningDurationDelta('fielded')).toBe(0);
+    expect(runningDurationDelta('ground-four')).toBe(0);
+  });
+});
+
+type SceneHarness={runBetweenWickets(runs:RunCount):void;batter:{body:{setVisible(v:boolean):void}};nonStriker:{body:{setVisible(v:boolean):void}};runningGraphic:{setVisible(v:boolean):void;clear():void};drawRunner(p:RunnerPose,helmet:number):void;motion(config:{targets:{progress:number};duration:number;onUpdate:()=>void;onComplete:()=>void}):void};
+describe('shared running animation',()=>{
+  it.each([1,2] as const)('%i runs hide the standing sprites and draw each lane from the same clock',runs=>{
+    const scene=new StadiumScene() as unknown as SceneHarness;
+    const batter=vi.fn(),nonStriker=vi.fn(),graphic=vi.fn(),frames:RunnerPose[]=[];
+    scene.batter={body:{setVisible:batter}};scene.nonStriker={body:{setVisible:nonStriker}};
+    scene.runningGraphic={setVisible:graphic,clear:()=>{}};
+    scene.drawRunner=p=>frames.push(p);
+    scene.motion=config=>{
+      expect(config.duration).toBe(RUN_TIMELINE[runs]*RUNNING_TIME_SCALE);
+      config.targets.progress=.5;config.onUpdate();
+      config.targets.progress=1;config.onComplete();
+    };
+    scene.runBetweenWickets(runs);
+    expect(batter).toHaveBeenCalledWith(false);expect(nonStriker).toHaveBeenCalledWith(false);
+    expect(graphic).toHaveBeenCalledWith(true);
+    expect(frames).toEqual([0,.5,1].flatMap(t=>[runnerPose(1,t*RUN_TIMELINE[runs],runs),runnerPose(0,t*RUN_TIMELINE[runs],runs)]));
+  });
+});
