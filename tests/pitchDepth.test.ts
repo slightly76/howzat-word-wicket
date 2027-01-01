@@ -7,9 +7,22 @@ class Layer {
   list:Layer[]=[];
   visible=true;
   constructor(public x=0,public y=0){}
-  add(child:Layer){this.list.push(child);return this;}
+  add(child:Layer|Layer[]){this.list.push(...(Array.isArray(child)?child:[child]));return this;}
   setVisible(visible:boolean){this.visible=visible;return this;}
   setScale(){return this;}
+  setDepth(){return this;}
+  setOrigin(){return this;}
+  setPosition(x:number,y:number){this.x=x;this.y=y;return this;}
+  clear(){return this;}
+  fillStyle(){return this;}
+  fillRect(){return this;}
+  fillPoints(){return this;}
+  lineStyle(){return this;}
+  lineBetween(){return this;}
+  beginPath(){return this;}
+  moveTo(){return this;}
+  lineTo(){return this;}
+  strokePath(){return this;}
 }
 type SceneHarness={
   add:{container(x:number,y:number):Layer};
@@ -37,6 +50,38 @@ describe('pitch fielder depth',()=>{
       scene.setField(setting);
       expect(far.list.map(l=>l.visible)).toEqual(FIELD_SETTINGS.map(s=>s===setting));
       expect(near.list.map(l=>l.visible)).toEqual(FIELD_SETTINGS.map(s=>s===setting));
+    }
+  });
+});
+
+describe('pitch running depth',()=>{
+  it('draws both wickets between the far and near running layers',()=>{
+    const scene=new StadiumScene() as unknown as {
+      add:{container(x:number,y:number,children?:Layer[]):Layer;graphics():Layer;rectangle(x:number,y:number):Layer;text():Layer};
+      create():void;
+      pitch:Layer;
+      bowler:{body:Layer};
+      runningBehindBowler:Layer;
+      runningGraphic:Layer;
+    };
+    scene.add={
+      container:(x,y,children=[])=>new Layer(x,y).add(children),
+      graphics:()=>new Layer(),
+      rectangle:(x,y)=>new Layer(x,y),
+      text:()=>new Layer(),
+    };
+    scene.create();
+    const layers=scene.pitch.list;
+    const far=layers.indexOf(scene.runningBehindBowler);
+    const near=layers.indexOf(scene.runningGraphic);
+    const bowler=layers.indexOf(scene.bowler.body);
+    expect(far).toBeGreaterThanOrEqual(0);
+    expect(bowler).toBeGreaterThan(far);
+    expect(near).toBeGreaterThan(bowler);
+    for(const x of [89,245]){
+      const wicket=layers.findIndex(layer=>layer.x===x&&layer.y===87);
+      expect(wicket).toBeGreaterThan(far);
+      expect(wicket).toBeLessThan(near);
     }
   });
 });

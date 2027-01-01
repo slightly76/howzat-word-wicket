@@ -270,12 +270,13 @@ export class StadiumScene extends Phaser.Scene {
     // Popping creases face the middle of the pitch and extend across both running lanes.
     rect(RUN_CREASE.left,66,2,34,0xf5e6b9);rect(RUN_CREASE.right,66,2,34,0xf5e6b9);
     this.pitchCrowd=new SpectatorCrowd(this,this.pitch,'pitch');
-    this.wicket(89);this.stumps=this.wicket(245);
     // The umpire and far-side fielders sit behind the bowler and runners.
     this.player(this.pitch,94,57,0x3c3e39);
     const farFields=this.add.container(0,0);this.pitch.add(farFields);
-    // Far-side running layer below the bowler; near-side runners stay above him.
+    // Far-side runners pass behind both wickets and the bowler.
+    // The near-side running layer is added above all three.
     this.runningBehindBowler=this.graphics(this.pitch).setVisible(false);
+    this.wicket(89);this.stumps=this.wicket(245);
     this.bowler=this.player(this.pitch,74,79,0xe6dab4);
     this.bowlingGraphic=this.graphics(this.bowler.body).setVisible(false);
     const nearFields=this.add.container(0,0);this.pitch.add(nearFields);
