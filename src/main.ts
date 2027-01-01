@@ -11,7 +11,7 @@ import { dismissalPreviewRoll } from './ui/shotVisual';
 import { deliveryPreviewStyle } from './ui/deliveryMotion';
 import { strokePreview } from './ui/shotDirection';
 import { fieldForOver, fieldPreview, hasSlip, FIELD_HELP } from './ui/fieldSettings';
-import { createShotOverlay, shotPresentation, SHOT_FADE_MS } from './ui/shotOverlay';
+import { createShotOverlay, shotPresentation, partnerPresentation, SHOT_FADE_MS } from './ui/shotOverlay';
 import { BOWLER_RULES, type BowlingStyle } from './game/bowling';
 import { bowlerIcon, bowlerPortrait, BOWLER_INTRO_MS } from './ui/bowlerPresentation';
 import { MATCH_FORMATS, type MatchMode } from './game/match';
@@ -482,7 +482,21 @@ function takePartnerHint(){
   partnerPicker().close();shotOverlay.cancel();clearRunFlight();clearGuessError();
   innings=result.innings;
   feedback=`Partner's advice: ${result.hint.letter} in position ${result.hint.position+1}. Two HOWZAT letters added.`;
-  feedbackMood='neutral';render(feedback,feedbackMood,true);
+  feedbackMood='neutral';
+  const hintedInnings=innings;
+  let revealed=false;
+  const reveal=()=>{
+    if(innings===hintedInnings&&!revealed){
+      revealed=true;render(feedback,feedbackMood,true);
+    }
+  };
+  // The engine applies the purchase immediately; the visible clue is
+  // revealed during the cutaway (or instantly if motion is disabled).
+  const animated=stadium.playPartnerHint(result.hint,innings.over.bowlingStyle,fieldSetting,innings.over.wordLength,()=>{
+    if(el('stadium').classList.contains('shot-visible'))reveal();
+  });
+  if(animated)shotOverlay.show(partnerPresentation(),reveal);
+  else reveal();
 }
 function showSummary(){
   const summary=inningsSummary(innings);

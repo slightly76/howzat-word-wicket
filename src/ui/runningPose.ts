@@ -82,3 +82,40 @@ export function runningDurationDelta(visual:ShotVisual):number{
  const runs=visual==='single'?1:visual==='double'?2:0;
  return runs?RUN_TIMELINE[runs]*RUNNING_TIME_SCALE-runs*360:0;
 }
+
+// The partner chat uses the same articulated batsmen and depth lanes as
+// running, but is a stroll between deliveries, not a scoring action.
+export const PARTNER_TIMELINE_MS=3100;
+export const PARTNER_MEET_MS=1000;
+export const PARTNER_REVEAL_MS=1580;
+export const PARTNER_RETURN_MS=2140;
+const PARTNER_TURN_MS=180;
+function stroll(start:number,end:number,floorStart:number,floorEnd:number,time:number,dir:number):RunnerPose{
+ const t=clamp(time),p=runPose(start,end,floorStart,floorEnd,t,dir);
+ const rise=2*Math.sin(Math.PI*t);
+ p.angle*=.55;p.hip.y-=rise;p.shoulder.y-=rise;p.head.y-=rise;
+ return t<.16?blend(standingPose(start,floorStart,dir),p,smooth(t/.16)):
+   t>.84?blend(p,standingPose(end,floorEnd,dir),smooth((t-.84)/.16)):p;
+}
+function conversationPose(x:number,floor:number,dir:number,time:number,speaks:boolean):RunnerPose{
+ const p=standingPose(x,floor,dir),t=clamp(time),wave=Math.sin(Math.PI*t);
+ const gesture=wave*(speaks?1:.3);
+ p.farElbow=L(p.farElbow,P(p.shoulder.x+dir*7,p.shoulder.y+4),gesture);
+ p.farHand=L(p.farHand,P(p.shoulder.x+dir*13,p.shoulder.y-2),gesture);
+ if(!speaks){
+   const nod=Math.sin(Math.PI*clamp((t-.4)/.6));
+   p.head.y+=2*nod;p.head.x+=dir*nod;
+ }
+ return p;
+}
+export function partnerPose(index:0|1,time:number):RunnerPose{
+ const dir=index===0?1:-1,origin=index===0?NON_STRIKER_ORIGIN:STRIKER_ORIGIN;
+ const start=origin.x,stop=index===0?145:175,from=origin.y+7,to=index===0?90:83;
+ const t=Math.max(0,Math.min(time,PARTNER_TIMELINE_MS));
+ if(t<PARTNER_MEET_MS)return stroll(start,stop,from,to,t/PARTNER_MEET_MS,dir);
+ if(t<PARTNER_RETURN_MS)return conversationPose(stop,to,dir,(t-PARTNER_MEET_MS)/(PARTNER_RETURN_MS-PARTNER_MEET_MS),index===0);
+ if(t<PARTNER_RETURN_MS+PARTNER_TURN_MS){
+   return blend(standingPose(stop,to,dir),standingPose(stop,to,-dir),smooth((t-PARTNER_RETURN_MS)/PARTNER_TURN_MS));
+ }
+ return stroll(stop,start,to,from,(t-PARTNER_RETURN_MS-PARTNER_TURN_MS)/(PARTNER_TIMELINE_MS-PARTNER_RETURN_MS-PARTNER_TURN_MS),-dir);
+}

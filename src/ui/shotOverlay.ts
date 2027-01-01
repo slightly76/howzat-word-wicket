@@ -2,7 +2,7 @@ import type { Delivery } from '../game/over';
 import type { BowlingStyle } from '../game/bowling';
 import { deliveryDurationDelta } from './deliveryMotion';
 import { fieldingDurationDelta } from './fieldingPose';
-import { runningDurationDelta } from './runningPose';
+import { runningDurationDelta, PARTNER_TIMELINE_MS } from './runningPose';
 import { keeperDurationDelta } from './keeperPose';
 import { shotVisual, boundarySignalCaption, isBowledVisual, SHOT_LINGER_MS, type ShotVisual } from './shotVisual';
 
@@ -25,6 +25,10 @@ export function shotPresentation(delivery: Pick<Delivery,'outcome' | 'runs'>, ou
     caption: boundarySignalCaption(delivery,visual)!==undefined?'':delivery.runs === 0 ? 'DOT BALL' : `${delivery.runs} RUN${delivery.runs === 1 ? '' : 'S'}`,
     duration, emphasis: 'ordinary',
   };
+}
+
+export function partnerPresentation():ShotPresentation{
+  return {caption:'ASK PARTNER',duration:PARTNER_TIMELINE_MS+120,emphasis:'ordinary'};
 }
 
 /** Visual only: superseded timers must not hide a newer shot, nor delay input. */

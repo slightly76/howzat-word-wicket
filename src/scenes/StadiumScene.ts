@@ -1,12 +1,12 @@
 import Phaser from 'phaser';
-import type { Delivery } from '../game/over';
+import type { Delivery, PartnerHint } from '../game/over';
 import type { BowlingStyle } from '../game/bowling';
 import type { WordLength } from '../game/words';
 import { FIELD_FORMATIONS, FIELD_SETTINGS, type FieldSetting, type FieldPosition } from '../ui/fieldSettings';
 import { deliveryFlight, deliveryTarget, DELIVERY_PROFILES, RELEASE, STRIKER_ORIGIN, NON_STRIKER_ORIGIN, type Position } from '../ui/deliveryMotion';
 import { bowlingPose, followThroughMs } from '../ui/bowlingPose';
 import { fieldingState, FIELDING_TIMELINE, FIELDING_TIME_SCALE, type FieldingKind, type FieldingState } from '../ui/fieldingPose';
-import { runnerPose, runningBatTip, RUN_CREASE, RUN_TIMELINE, RUNNING_TIME_SCALE, type RunnerPose, type RunCount } from '../ui/runningPose';
+import { runnerPose, runningBatTip, RUN_CREASE, RUN_TIMELINE, RUNNING_TIME_SCALE, partnerPose, PARTNER_TIMELINE_MS, PARTNER_MEET_MS, PARTNER_REVEAL_MS, PARTNER_RETURN_MS, type RunnerPose, type RunCount } from '../ui/runningPose';
 import { keeperState, keeperBall, KEEPER_POST_MS, KEEPER_TIME_SCALE, type KeeperPose, type KeeperAction } from '../ui/keeperPose';
 import { battingPose, batPoint, type BattingAction } from '../ui/battingPose';
 import { chooseStroke, strokeFlight, outfieldView, SHOT_EXIT_MS, CAUGHT_EXIT_MS, type Stroke } from '../ui/shotDirection';
@@ -47,6 +47,9 @@ export class StadiumScene extends Phaser.Scene {
   private battingGraphic!: Phaser.GameObjects.Graphics;
   private runningGraphic!: Phaser.GameObjects.Graphics;
   private runningBehindBowler!: Phaser.GameObjects.Graphics;
+  private partnerBubble!: Phaser.GameObjects.Container;
+  private partnerBubbleTitle!: Phaser.GameObjects.Text;
+  private partnerBubbleLetter!: Phaser.GameObjects.Text;
   private activeLength:WordLength=5;
   private battingAction:BattingAction='strike';
   private stroke?:Stroke;
@@ -301,6 +304,16 @@ export class StadiumScene extends Phaser.Scene {
     this.ballShadow=this.add.rectangle(78,87,5,2,0x756b4e).setVisible(false);this.pitch.add(this.ballShadow);
     this.ball=this.add.rectangle(78,68,4,4,0xad3d38).setVisible(false);this.pitch.add(this.ball);
 
+    // The chat bubble sits in the sky, above all pitch actors.
+    this.partnerBubble=this.add.container(0,0).setVisible(false);this.pitch.add(this.partnerBubble);
+    const bubble=this.graphics(this.partnerBubble);
+    this.rect(bubble,111,4,98,31,0x1c392f);
+    this.rect(bubble,112,5,96,29,0xf4e8cb);
+    bubble.fillStyle(0xf4e8cb).fillPoints([{x:139,y:33},{x:151,y:33},{x:146,y:43}],true);
+    this.partnerBubbleTitle=this.add.text(160,13,'',{fontFamily:'monospace',fontSize:'9px',fontStyle:'bold',color:'#233d32'}).setOrigin(.5);
+    this.partnerBubbleLetter=this.add.text(160,24,'',{fontFamily:'monospace',fontSize:'14px',fontStyle:'bold',color:'#233d32'}).setOrigin(.5);
+    this.partnerBubble.add([this.partnerBubbleTitle,this.partnerBubbleLetter]);
+
     // Separate outfield camera: the wicket is off to the left, the rope and
     // spectator bank are clearly visible at the right of the cutaway.
     const f=this.graphics(this.outfield);
@@ -341,6 +354,7 @@ export class StadiumScene extends Phaser.Scene {
     this.resetBowlerGraphic();
     this.runningGraphic.clear().setVisible(false);
     this.runningBehindBowler.clear().setVisible(false);
+    this.partnerBubble.setVisible(false);
     this.batter.body.setVisible(true);this.nonStriker.body.setVisible(true);
     this.fieldingGraphic.clear().setVisible(false);
     this.fielder.core.setVisible(true);this.fielder.legs.setVisible(true);this.fielder.arms.setVisible(true);
@@ -443,6 +457,41 @@ export class StadiumScene extends Phaser.Scene {
     update();
     this.motion({targets:time,progress:1,duration:end*RUNNING_TIME_SCALE,ease:'Linear',
       onUpdate:update,onComplete:()=>{time.progress=1;update();}});
+  }
+  /** Purely visual: the hint has already been paid for by the game engine. */
+  playPartnerHint(hint:PartnerHint,style:BowlingStyle,field:FieldSetting,length:WordLength,onReveal:()=>void):boolean{
+    if(!this.ready||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return false;
+    this.activeLength=length;this.reset(field,style);
+    this.batter.body.setVisible(false);this.nonStriker.body.setVisible(false);
+    this.bowlingWicket.body.setVisible(false);this.stumps.body.setVisible(false);
+    this.runningGraphic.setVisible(true);this.runningBehindBowler.setVisible(true);
+    const clock={progress:0};let chatting=false,revealed=false;
+    const update=()=>{
+      const t=clock.progress*PARTNER_TIMELINE_MS;
+      this.runningGraphic.clear();this.runningBehindBowler.clear();
+      this.drawRunner(partnerPose(1,t),0x283b40,this.runningBehindBowler);
+      this.drawRunningWickets(this.runningBehindBowler);
+      this.drawRunner(partnerPose(0,t),0x304b4c,this.runningGraphic);
+      if(t>=PARTNER_MEET_MS&&!chatting){
+        chatting=true;this.onDecision?.('');
+        this.partnerBubbleTitle.setText('Got a clue?');this.partnerBubbleLetter.setText('…');
+      }
+      if(t>=PARTNER_REVEAL_MS&&!revealed){
+        revealed=true;
+        this.partnerBubbleTitle.setText(`POSITION ${hint.position+1}`);this.partnerBubbleLetter.setText(hint.letter);
+        onReveal();
+      }
+      this.partnerBubble.setVisible(t>=PARTNER_MEET_MS&&t<PARTNER_RETURN_MS);
+    };
+    update();
+    this.motion({targets:clock,progress:1,duration:PARTNER_TIMELINE_MS/SHOT_MOTION_SCALE,ease:'Linear',
+      onUpdate:update,onComplete:()=>{
+        clock.progress=1;update();
+        this.runningGraphic.clear().setVisible(false);this.runningBehindBowler.clear().setVisible(false);
+        this.partnerBubble.setVisible(false);this.resetWicket();
+        this.batter.body.setVisible(true);this.nonStriker.body.setVisible(true);
+      }});
+    return true;
   }
   private decideOut(visual:DismissalVisual,captionAlreadyShown=false){
     // Celebrate a completed catch immediately; LBW waits for the verdict.
