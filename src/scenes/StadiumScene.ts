@@ -44,6 +44,7 @@ export class StadiumScene extends Phaser.Scene {
   private bat!: Phaser.GameObjects.Container;
   private battingGraphic!: Phaser.GameObjects.Graphics;
   private runningGraphic!: Phaser.GameObjects.Graphics;
+  private runningBehindBowler!: Phaser.GameObjects.Graphics;
   private activeLength:WordLength=5;
   private battingAction:BattingAction='strike';
   private ball!: Phaser.GameObjects.Rectangle;
@@ -265,6 +266,8 @@ export class StadiumScene extends Phaser.Scene {
     rect(RUN_CREASE.left,66,2,34,0xf5e6b9);rect(RUN_CREASE.right,66,2,34,0xf5e6b9);
     this.pitchCrowd=new SpectatorCrowd(this,this.pitch,'pitch');
     this.wicket(89);this.stumps=this.wicket(245);
+    // Running layer below the bowler, so a batsman returning to his end is occluded by him.
+    this.runningBehindBowler=this.graphics(this.pitch).setVisible(false);
     this.bowler=this.player(this.pitch,74,79,0xe6dab4);
     this.bowlingGraphic=this.graphics(this.bowler.body).setVisible(false);
     this.player(this.pitch,94,57,0x3c3e39);
@@ -325,6 +328,7 @@ export class StadiumScene extends Phaser.Scene {
     this.pitch.setVisible(true);this.outfield.setVisible(false);this.setField(field);
     this.resetBowlerGraphic();
     this.runningGraphic.clear().setVisible(false);
+    this.runningBehindBowler.clear().setVisible(false);
     this.batter.body.setVisible(true);this.nonStriker.body.setVisible(true);
     this.fieldingGraphic.clear().setVisible(false);
     this.fielder.core.setVisible(true);this.fielder.legs.setVisible(true);this.fielder.arms.setVisible(true);
@@ -373,8 +377,7 @@ export class StadiumScene extends Phaser.Scene {
       onComplete:()=>this.umpire.draw(signal,1),
     });
   }
-  private drawRunner(p:RunnerPose,helmet:number){
-    const g=this.runningGraphic;
+  private drawRunner(p:RunnerPose,helmet:number,g:Phaser.GameObjects.Graphics){
     const {hip,shoulder:s,head:h,frontKnee:fk,rearKnee:rk,frontFoot:ff,rearFoot:rf,nearElbow:ne,grip,farElbow:fe,farHand:fh}=p;
     const d=p.face;
     const r=(x:number,y:number,w:number,h:number,c:number)=>this.rect(g,Math.round(x),Math.round(y),w,h,c);
@@ -402,13 +405,15 @@ export class StadiumScene extends Phaser.Scene {
     // Both players and their bats are driven by one clock. Their original
     // sprites stay hidden until the next shot resets the pitch.
     this.batter.body.setVisible(false);this.nonStriker.body.setVisible(false);
-    this.runningGraphic.setVisible(true);
+    this.runningGraphic.setVisible(true);this.runningBehindBowler.setVisible(true);
     const time={progress:0},end=RUN_TIMELINE[runs];
     const update=()=>{
-      this.runningGraphic.clear();
-      // Draw the far lane first, then the near lane.
-      this.drawRunner(runnerPose(1,time.progress*end,runs),0x283b40);
-      this.drawRunner(runnerPose(0,time.progress*end,runs),0x304b4c);
+      this.runningGraphic.clear();this.runningBehindBowler.clear();
+      // Far lane stays behind the bowler. The near-lane batsman also passes
+      // behind him when returning towards the bowling end on the second run.
+      const far=runnerPose(1,time.progress*end,runs),near=runnerPose(0,time.progress*end,runs);
+      this.drawRunner(far,0x283b40,this.runningBehindBowler);
+      this.drawRunner(near,0x304b4c,near.face<0?this.runningBehindBowler:this.runningGraphic);
     };
     update();
     this.motion({targets:time,progress:1,duration:end*RUNNING_TIME_SCALE,ease:'Linear',

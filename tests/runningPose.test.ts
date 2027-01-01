@@ -61,14 +61,16 @@ describe('running between wickets',()=>{
   });
 });
 
-type SceneHarness={runBetweenWickets(runs:RunCount):void;batter:{body:{setVisible(v:boolean):void}};nonStriker:{body:{setVisible(v:boolean):void}};runningGraphic:{setVisible(v:boolean):void;clear():void};drawRunner(p:RunnerPose,helmet:number):void;motion(config:{targets:{progress:number};duration:number;onUpdate:()=>void;onComplete:()=>void}):void};
+type RunningLayer={setVisible(v:boolean):void;clear():void};
+type SceneHarness={runBetweenWickets(runs:RunCount):void;batter:{body:{setVisible(v:boolean):void}};nonStriker:{body:{setVisible(v:boolean):void}};runningGraphic:RunningLayer;runningBehindBowler:RunningLayer;drawRunner(p:RunnerPose,helmet:number,layer:RunningLayer):void;motion(config:{targets:{progress:number};duration:number;onUpdate:()=>void;onComplete:()=>void}):void};
 describe('shared running animation',()=>{
   it.each([1,2] as const)('%i runs hide the standing sprites and draw each lane from the same clock',runs=>{
     const scene=new StadiumScene() as unknown as SceneHarness;
-    const batter=vi.fn(),nonStriker=vi.fn(),graphic=vi.fn(),frames:RunnerPose[]=[];
+    const batter=vi.fn(),nonStriker=vi.fn(),graphic=vi.fn(),frames:RunnerPose[]=[],layers:RunningLayer[]=[];
     scene.batter={body:{setVisible:batter}};scene.nonStriker={body:{setVisible:nonStriker}};
     scene.runningGraphic={setVisible:graphic,clear:()=>{}};
-    scene.drawRunner=p=>frames.push(p);
+    scene.runningBehindBowler={setVisible:vi.fn(),clear:vi.fn()};
+    scene.drawRunner=(p,_,layer)=>{frames.push(p);layers.push(layer);};
     scene.motion=config=>{
       expect(config.duration).toBe(RUN_TIMELINE[runs]*RUNNING_TIME_SCALE);
       config.targets.progress=.5;config.onUpdate();
@@ -77,6 +79,12 @@ describe('shared running animation',()=>{
     scene.runBetweenWickets(runs);
     expect(batter).toHaveBeenCalledWith(false);expect(nonStriker).toHaveBeenCalledWith(false);
     expect(graphic).toHaveBeenCalledWith(true);
+    expect(scene.runningBehindBowler.setVisible).toHaveBeenCalledWith(true);
     expect(frames).toEqual([0,.5,1].flatMap(t=>[runnerPose(1,t*RUN_TIMELINE[runs],runs),runnerPose(0,t*RUN_TIMELINE[runs],runs)]));
+    for(const [i,p] of frames.entries()){
+      if(i%2===0||p.face<0)expect(layers[i]).toBe(scene.runningBehindBowler);
+      else expect(layers[i]).toBe(scene.runningGraphic);
+    }
+    if(runs===2)expect(layers.at(-1)).toBe(scene.runningBehindBowler);
   });
 });
