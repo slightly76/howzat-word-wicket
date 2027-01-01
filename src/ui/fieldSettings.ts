@@ -1,5 +1,11 @@
 export const FIELD_SETTINGS=['balanced','attacking','defensive'] as const;
 export type FieldSetting=typeof FIELD_SETTINGS[number];
+/** Field settings currently affect presentation only, not the word rules. */
+export const FIELD_HELP:Record<FieldSetting,{name:string;description:string}>={
+  balanced:{name:'Balanced',description:'A mix of close and deeper fielders, including one slip. A slip catch is possible on dismissal.'},
+  attacking:{name:'Attacking',description:'Extra close fielders and slips around the bat, looking for catches.'},
+  defensive:{name:'Defensive',description:'Fielders spread deeper to protect the boundary. No slips, so a slip catch cannot occur.'},
+};
 export type FieldPosition={
   x:number;y:number;scale:number;role:'slip'|'close'|'ring'|'deep';
   /** Near-side slip has a clear, consistent catch point in the wicket camera. */

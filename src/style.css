@@ -468,3 +468,8 @@ body{height:100vh;height:100dvh;overflow:hidden}
   .instructions-section h3{font-size:22px}
   .instructions-section p{font-size:12px}
 }
+
+/* Details in the existing bowler help overlay; no extra space in the game grid. */
+#bowler-help strong{display:block;color:#e5c47c;font-weight:800}
+#bowler-help p{margin:3px 0 9px;line-height:1.35}
+#bowler-help small{display:block;color:#b7c9bc;line-height:1.3}

@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import { FIELD_SETTINGS,FIELD_FORMATIONS,fieldForOver,hasSlip,fieldPreview } from '../src/ui/fieldSettings';
+import { FIELD_SETTINGS,FIELD_FORMATIONS,FIELD_HELP,fieldForOver,hasSlip,fieldPreview } from '../src/ui/fieldSettings';
 import { dismissalVisual,dismissalPreviewRoll,shotVisual,SHOT_LINGER_MS } from '../src/ui/shotVisual';
 import { shotPresentation, SHOT_MOTION_SCALE } from '../src/ui/shotOverlay';
 import { DELIVERY_PROFILES } from '../src/ui/deliveryMotion';
@@ -49,5 +49,19 @@ describe('visual field settings',()=>{
     for(const delivery of outcomes)for(const field of FIELD_SETTINGS){
       expect(shotVisual(delivery,false,()=>.5,field)).toBe(shotVisual(delivery,false,()=>.5,'balanced'));
     }
+  });
+});
+
+describe('field setting help',()=>{
+  it('describes all formations and their actual visual rules',()=>{
+    expect(Object.keys(FIELD_HELP).sort()).toEqual([...FIELD_SETTINGS].sort());
+    for(const field of FIELD_SETTINGS){
+      expect(FIELD_HELP[field].name.toLowerCase()).toBe(field);
+      expect(FIELD_HELP[field].description.length).toBeGreaterThan(0);
+    }
+    expect(FIELD_HELP.attacking.description).toContain('close');
+    expect(FIELD_HELP.balanced.description).toContain('slip');
+    expect(FIELD_HELP.defensive.description).toContain('No slips');
+    expect(hasSlip('defensive')).toBe(false);
   });
 });

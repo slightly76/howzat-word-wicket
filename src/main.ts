@@ -10,7 +10,7 @@ import { carriedClueColumns } from './ui/carriedClues';
 import { dismissalPreviewRoll } from './ui/shotVisual';
 import { deliveryPreviewStyle } from './ui/deliveryMotion';
 import { strokePreview } from './ui/shotDirection';
-import { fieldForOver, fieldPreview, hasSlip } from './ui/fieldSettings';
+import { fieldForOver, fieldPreview, hasSlip, FIELD_HELP } from './ui/fieldSettings';
 import { createShotOverlay, shotPresentation, SHOT_FADE_MS } from './ui/shotOverlay';
 import { BOWLER_RULES, type BowlingStyle } from './game/bowling';
 import { bowlerIcon, bowlerPortrait, BOWLER_INTRO_MS } from './ui/bowlerPresentation';
@@ -44,7 +44,7 @@ app.innerHTML = `
 </section>
 <section class="scorecard" aria-label="Current over">
   <div class="scorehead"><div class="word-heading-group"><button id="bowler-badge" type="button" aria-expanded="false" aria-controls="bowler-help"></button><span id="bowler-name"></span><h2 id="word-over-heading">WORD OVER</h2></div><div id="guesses"><span id="balls-count">0 balls</span><span id="recovery-count"></span><span id="next-bowler"></span></div></div>
-  <div id="bowler-help" role="region" aria-label="Bowler rule" hidden></div>
+  <div id="bowler-help" role="region" aria-label="Bowling and fielding information" hidden><strong id="bowling-help-title"></strong><p id="bowling-help-rule"></p><strong id="field-help-title"></strong><p id="field-help-rule"></p><small>Field settings change the animation, not the scoring rules.</small></div>
   <div id="resumed-row" hidden><strong>RESUMED WORD</strong><button id="prior-toggle" type="button" aria-controls="prior-panel" aria-expanded="false">Earlier guesses</button></div>
   <div class="ball-labels" id="letter-labels" aria-hidden="true"></div>
   <div id="carry-clues" class="ball-labels" role="group" aria-label="Discoveries from previous overs by guessed position" hidden></div>
@@ -69,7 +69,7 @@ app.innerHTML = `
 <button id="records-button" type="button" aria-haspopup="dialog">Records</button>
 <footer><a href="./dictionary-notices.txt" target="_blank" rel="noopener">Dictionary credits</a></footer>
 </div></div>
-${instructionsMarkup("Each over is short (4 letters), good length (5 letters), or full (6 letters). Every over lasts six balls unless dismissed: one valid guess per ball. Solve early and a new word of the same length appears immediately; the ball count, score and HOWZAT letters carry over. Previous guesses remain on the scorecard until the next over; active letter clues reset for each new word. Discover a new letter to avoid an appeal; a new correct position scores one run, up to four. Solve a word in 1\u20133 valid guesses for six runs or 4\u20135 guesses for four. These guesses count across overs. From the sixth guess at the same word onwards, solving scores only newly correct positions (up to four), with no appeal. HOWZAT recovery is separate: solving on actual over balls 1\u20136 removes up to 6, 4, 3, 2, 1 or 0 letters respectively. On the sixth ball the over ends. An unsolved word and all its clues return in later overs bowled at the same length; use Earlier guesses to revisit its prior guesses. Previously scored positions cannot earn runs again. An incorrect valid guess with no new discoveries adds one HOWZAT letter. Complete HOWZAT and you're out. The ball-by-ball scorecard shows runs, \u2022 for a dot ball, ! for an appeal, !! for two letters added and W for dismissal. Invalid words do not count. Choose 10 Overs, Twenty20 or Test Match. Limited matches finish after 10 or 20 completed overs if you are not dismissed first; Test Match continues until you are out. Bowlers alternate in pairs, with each bowling 2\u20133 overs in 10 Overs, 3\u20134 in Twenty20, or 5\u20136 in Test Match before a change of attack. Their styles are independent of word length. Fast doubles position runs (max four) and missed discoveries cost two HOWZAT letters. Swing doubles runs for previously misplaced occurrences moved into a new right spot (max four). Spin adds an appeal on every second consecutive safe dot ball. A score, appeal or solve resets spin pressure. Bowler rules last the whole over, even when a word changes, and never change quick-solve boundaries or recovery. Tap the bowler icon for a reminder.")}
+${instructionsMarkup("Each over is short (4 letters), good length (5 letters), or full (6 letters). Every over lasts six balls unless dismissed: one valid guess per ball. Solve early and a new word of the same length appears immediately; the ball count, score and HOWZAT letters carry over. Previous guesses remain on the scorecard until the next over; active letter clues reset for each new word. Discover a new letter to avoid an appeal; a new correct position scores one run, up to four. Solve a word in 1\u20133 valid guesses for six runs or 4\u20135 guesses for four. These guesses count across overs. From the sixth guess at the same word onwards, solving scores only newly correct positions (up to four), with no appeal. HOWZAT recovery is separate: solving on actual over balls 1\u20136 removes up to 6, 4, 3, 2, 1 or 0 letters respectively. On the sixth ball the over ends. An unsolved word and all its clues return in later overs bowled at the same length; use Earlier guesses to revisit its prior guesses. Previously scored positions cannot earn runs again. An incorrect valid guess with no new discoveries adds one HOWZAT letter. Complete HOWZAT and you're out. The ball-by-ball scorecard shows runs, \u2022 for a dot ball, ! for an appeal, !! for two letters added and W for dismissal. Invalid words do not count. Choose 10 Overs, Twenty20 or Test Match. Limited matches finish after 10 or 20 completed overs if you are not dismissed first; Test Match continues until you are out. Bowlers alternate in pairs, with each bowling 2\u20133 overs in 10 Overs, 3\u20134 in Twenty20, or 5\u20136 in Test Match before a change of attack. Their styles are independent of word length. Fast doubles position runs (max four) and missed discoveries cost two HOWZAT letters. Swing doubles runs for previously misplaced occurrences moved into a new right spot (max four). Spin adds an appeal on every second consecutive safe dot ball. A score, appeal or solve resets spin pressure. Bowler rules last the whole over, even when a word changes, and never change quick-solve boundaries or recovery. Tap the bowler icon for details of both the bowling style and field setting.")}
 <dialog class="game-dialog" id="format-picker" aria-labelledby="format-title">
   <h2 id="format-title">CHOOSE YOUR MATCH</h2>
   <p id="format-note"></p>
@@ -186,9 +186,15 @@ function renderBowler(){
     badge.innerHTML=bowlerIcon(style);
     el('bowler-name').textContent=data.name.toUpperCase()+(pressure?' · 1/2':'');
     el('bowler-name').style.color=data.colour;
-    badge.setAttribute('aria-label',`${data.name} bowler${pressure?', one safe dot — next safe dot adds an appeal':''}. Show rule`);
-    el('bowler-help').textContent=data.rule+(pressure?' One safe dot already bowled — next safe dot adds an appeal.':'');
   }
+  // The field can change even when the same bowling style returns, so keep
+  // the help content independent of the cached badge artwork.
+  const field=FIELD_HELP[fieldSetting];
+  badge.setAttribute('aria-label',`${data.name} bowler${pressure?', one safe dot — next safe dot adds an appeal':''}, ${field.name.toLowerCase()} field. Show bowling and fielding information`);
+  el('bowling-help-title').textContent=`${data.name} bowling`;
+  el('bowling-help-rule').textContent=data.rule+(pressure?' One safe dot already bowled — next safe dot adds an appeal.':'');
+  el('field-help-title').textContent=`${field.name} field`;
+  el('field-help-rule').textContent=field.description;
 }
 const symbols: Record<Mark,string> = {exact:'✓',present:'↔',absent:'•'};
 function describe(d: Delivery):string {
