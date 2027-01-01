@@ -433,7 +433,7 @@ body{height:100vh;height:100dvh;overflow:hidden}
 #instructions-dialog[open]{display:flex;flex-direction:column;overflow:hidden}
 .instructions-header{flex:none;text-align:center;padding-bottom:8px}
 .instructions-header p{font-size:12px;line-height:1.3;margin:4px 0 0}
-.instructions-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-right:3px}
+.instructions-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-inline:8px}
 .instructions-section{border-top:1px solid var(--pavilion-line);padding:8px 0}
 .instructions-section h3{font:700 24px/1 Teko,"Rubik Variable",sans-serif;color:var(--pavilion-gold);margin:0 0 5px;letter-spacing:.02em}
 .instructions-section p{font-size:13px;line-height:1.35;margin:5px 0 0}
