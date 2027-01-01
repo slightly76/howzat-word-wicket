@@ -21,7 +21,7 @@ import { crowdCue, crowdPlacard, OUT_FIELD_ROPE_EDGE, CROWD_REACTION_MS, type Cr
 type Player = { body: Phaser.GameObjects.Container; core: Phaser.GameObjects.Graphics; legs: Phaser.GameObjects.Graphics; arms: Phaser.GameObjects.Graphics; padded?:boolean };
 type CloseFielder = {body:Phaser.GameObjects.Container;graphic:Phaser.GameObjects.Graphics;position:FieldPosition};
 type FieldGroup = {farBody:Phaser.GameObjects.Container;nearBody:Phaser.GameObjects.Container;slip?:CloseFielder};
-type Wicket = { stumps:Phaser.GameObjects.Container[]; bails:Phaser.GameObjects.Rectangle[] };
+type Wicket = { body:Phaser.GameObjects.Container; stumps:Phaser.GameObjects.Container[]; bails:Phaser.GameObjects.Rectangle[] };
 type Motion = Phaser.Types.Tweens.TweenBuilderConfig & {duration:number};
 
 /** Original pixel-art pitch and outfield. All scenes are visual feedback only;
@@ -54,6 +54,7 @@ export class StadiumScene extends Phaser.Scene {
   private fieldBallShadow!: Phaser.GameObjects.Rectangle;
   private umpire!: UmpireInset;
   private carPark!: CarParkCutaway;
+  private bowlingWicket!: Wicket;
   private stumps!: Wicket;
   private active: Phaser.Tweens.Tween[] = [];
   private shotId = 0;
@@ -228,9 +229,10 @@ export class StadiumScene extends Phaser.Scene {
       const bail=this.add.rectangle(offset,-18,4,2,0xf4e8cb);
       parent.add(bail);return bail;
     });
-    return {stumps,bails};
+    return {body:parent,stumps,bails};
   }
   private resetWicket(){
+    this.bowlingWicket.body.setVisible(true);this.stumps.body.setVisible(true);
     this.stumps.stumps.forEach((stump,i)=>stump.setPosition(i*3,0).setAngle(0));
     this.stumps.bails.forEach((bail,i)=>bail.setPosition(1.5+i*3,-18).setAngle(0));
   }
@@ -276,7 +278,7 @@ export class StadiumScene extends Phaser.Scene {
     // Far-side runners pass behind both wickets and the bowler.
     // The near-side running layer is added above all three.
     this.runningBehindBowler=this.graphics(this.pitch).setVisible(false);
-    this.wicket(89);this.stumps=this.wicket(245);
+    this.bowlingWicket=this.wicket(89);this.stumps=this.wicket(245);
     this.bowler=this.player(this.pitch,74,79,0xe6dab4);
     this.bowlingGraphic=this.graphics(this.bowler.body).setVisible(false);
     const nearFields=this.add.container(0,0);this.pitch.add(nearFields);
@@ -405,10 +407,22 @@ export class StadiumScene extends Phaser.Scene {
     line({x:blade.x-1,y:blade.y},{x:tip.x-1,y:tip.y},0xd1a36c,1);
     r(grip.x-2,grip.y-1,4,3,0xf6f1e2);
   }
+  private drawRunningWickets(g:Phaser.GameObjects.Graphics){
+    // Paint the intact wickets in the far runner's own graphics buffer,
+    // AFTER his body and bat. This makes the wicket occlusion independent
+    // of nested container rendering. The near runner is on the front layer.
+    for(const wicket of [this.bowlingWicket,this.stumps]){
+      const {x,y}=wicket.body;
+      for(let i=0;i<3;i++)this.rect(g,x+i*3-1,y-17,2,17,0xf0dfb3);
+      for(const offset of [1.5,4.5])this.rect(g,x+offset-2,y-19,4,2,0xf4e8cb);
+    }
+  }
   private runBetweenWickets(runs:RunCount){
     // Both players and their bats are driven by one clock. Their original
     // sprites stay hidden until the next shot resets the pitch.
     this.batter.body.setVisible(false);this.nonStriker.body.setVisible(false);
+    // Do not show both the standing wicket sprites and their running pass.
+    this.bowlingWicket.body.setVisible(false);this.stumps.body.setVisible(false);
     this.runningGraphic.setVisible(true);this.runningBehindBowler.setVisible(true);
     const time={progress:0},end=RUN_TIMELINE[runs];
     const update=()=>{
@@ -417,6 +431,7 @@ export class StadiumScene extends Phaser.Scene {
       // the same side of the bowler even when turning for a second run.
       const far=runnerPose(1,time.progress*end,runs),near=runnerPose(0,time.progress*end,runs);
       this.drawRunner(far,0x283b40,this.runningBehindBowler);
+      this.drawRunningWickets(this.runningBehindBowler);
       this.drawRunner(near,0x304b4c,this.runningGraphic);
     };
     update();

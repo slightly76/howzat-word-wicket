@@ -62,15 +62,24 @@ describe('running between wickets',()=>{
 });
 
 type RunningLayer={setVisible(v:boolean):void;clear():void};
-type SceneHarness={runBetweenWickets(runs:RunCount):void;batter:{body:{setVisible(v:boolean):void}};nonStriker:{body:{setVisible(v:boolean):void}};runningGraphic:RunningLayer;runningBehindBowler:RunningLayer;drawRunner(p:RunnerPose,helmet:number,layer:RunningLayer):void;motion(config:{targets:{progress:number};duration:number;onUpdate:()=>void;onComplete:()=>void}):void};
+type WicketHarness={body:{x:number;y:number;setVisible(v:boolean):void};stumps:{setPosition(x:number,y:number):{setAngle(a:number):void}}[];bails:{setPosition(x:number,y:number):{setAngle(a:number):void}}[]};
+type SceneHarness={drawRunningWickets(layer:RunningLayer):void;resetWicket():void;bowlingWicket:WicketHarness;stumps:WicketHarness;rect(layer:RunningLayer,x:number,y:number,w:number,h:number,c:number):void;runBetweenWickets(runs:RunCount):void;batter:{body:{setVisible(v:boolean):void}};nonStriker:{body:{setVisible(v:boolean):void}};runningGraphic:RunningLayer;runningBehindBowler:RunningLayer;drawRunner(p:RunnerPose,helmet:number,layer:RunningLayer):void;motion(config:{targets:{progress:number};duration:number;onUpdate:()=>void;onComplete:()=>void}):void};
 describe('shared running animation',()=>{
   it.each([1,2] as const)('%i runs hide the standing sprites and draw each lane from the same clock',runs=>{
     const scene=new StadiumScene() as unknown as SceneHarness;
     const batter=vi.fn(),nonStriker=vi.fn(),graphic=vi.fn(),frames:RunnerPose[]=[],layers:RunningLayer[]=[];
     scene.batter={body:{setVisible:batter}};scene.nonStriker={body:{setVisible:nonStriker}};
+    const wicket=(x:number):WicketHarness=>({body:{x,y:87,setVisible:vi.fn()},stumps:[],bails:[]});
+    scene.bowlingWicket=wicket(89);scene.stumps=wicket(245);
+    const paintOrder:string[]=[];
+    scene.rect=(layer,x,y,w,h,c)=>{
+      expect(layer).toBe(scene.runningBehindBowler);
+      expect([0xf0dfb3,0xf4e8cb]).toContain(c);
+      paintOrder.push('wicket');
+    };
     scene.runningGraphic={setVisible:graphic,clear:()=>{}};
     scene.runningBehindBowler={setVisible:vi.fn(),clear:vi.fn()};
-    scene.drawRunner=(p,_,layer)=>{frames.push(p);layers.push(layer);};
+    scene.drawRunner=(p,_,layer)=>{frames.push(p);layers.push(layer);paintOrder.push(layer===scene.runningBehindBowler?'far':'near');};
     scene.motion=config=>{
       expect(config.duration).toBe(RUN_TIMELINE[runs]*RUNNING_TIME_SCALE);
       for(const progress of [.25,.5,.75]){config.targets.progress=progress;config.onUpdate();}
@@ -86,5 +95,13 @@ describe('shared running animation',()=>{
       else expect(layers[i]).toBe(scene.runningGraphic);
     }
     if(runs===2)expect(layers.at(-1)).toBe(scene.runningGraphic);
+    // Real wicket rectangles are painted after the far runner and before the
+    // near runner, every frame, with the original wicket sprites hidden.
+    expect(paintOrder).toEqual(Array.from({length:5},()=>['far',...Array(10).fill('wicket'),'near']).flat());
+    expect(scene.bowlingWicket.body.setVisible).toHaveBeenCalledWith(false);
+    expect(scene.stumps.body.setVisible).toHaveBeenCalledWith(false);
+    scene.resetWicket();
+    expect(scene.bowlingWicket.body.setVisible).toHaveBeenLastCalledWith(true);
+    expect(scene.stumps.body.setVisible).toHaveBeenLastCalledWith(true);
   });
 });
