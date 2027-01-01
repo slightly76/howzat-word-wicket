@@ -116,9 +116,9 @@ const stadium = new StadiumScene(()=>{
   const requestedField=formation??fieldPreview('field-'+params.get('field'))??'balanced';
   const field=preview==='caught-slip'&&!hasSlip(requestedField)?'balanced':requestedField;
   const roll=dismissalPreviewRoll(preview);
-  if(formation||deliveryStyle||preview==='carpark-six'||preview==='four'||preview==='six'||roll!==undefined){
+  if(formation||deliveryStyle||preview==='carpark-six'||preview==='four'||preview==='six'||preview==='fielded'||roll!==undefined){
     const out=roll!==undefined;
-    const delivery=deliveryStyle||formation?{outcome:'runs',runs:1} as const:out?{outcome:'appeal',runs:0} as const:preview==='four'?{outcome:'four',runs:4} as const:{outcome:'six',runs:6} as const;
+    const delivery=deliveryStyle||formation?{outcome:'runs',runs:1} as const:out?{outcome:'appeal',runs:0} as const:preview==='fielded'?{outcome:'runs',runs:3} as const:preview==='four'?{outcome:'four',runs:4} as const:{outcome:'six',runs:6} as const;
     const visual=stadium.playShot(delivery,out,()=>roll??(preview==='carpark-six'?0:0.5),style,field,length);
     if(visual)shotOverlay.show(shotPresentation(delivery,out,visual,style));
   }

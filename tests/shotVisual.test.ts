@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { shotVisual, dotBallAction, dismissalVisual, dismissalPreviewRoll, dismissalCaption, DISMISSAL_VARIANTS, CAR_PARK_SIX_CHANCE, umpireSignalForVisual, SHOT_LINGER_MS } from '../src/ui/shotVisual';
 import { shotPresentation, SHOT_MOTION_SCALE } from '../src/ui/shotOverlay';
 import { DELIVERY_PROFILES } from '../src/ui/deliveryMotion';
+import { fieldingDurationDelta } from '../src/ui/fieldingPose';
 const runUpExtension=Math.round((DELIVERY_PROFILES.medium.approachMs-270)*SHOT_MOTION_SCALE);
 
 describe('run-specific cricket scenes',()=>{
   it.each([[1,'single'],[2,'double'],[3,'fielded'],[4,'ground-four']] as const)(
     '%i runs selects %s', (runs,visual)=>{
       expect(shotVisual({outcome:'runs',runs},false)).toBe(visual);
-      expect(shotPresentation({outcome:'runs',runs},false).duration).toBe(SHOT_LINGER_MS[visual]+runUpExtension);
+      expect(shotPresentation({outcome:'runs',runs},false).duration).toBe(SHOT_LINGER_MS[visual]+runUpExtension+Math.round(fieldingDurationDelta(visual)*SHOT_MOTION_SCALE));
     }
   );
   it('alternates defensive shots and leaves for dot balls only',()=>{
@@ -59,7 +60,7 @@ describe('run-specific cricket scenes',()=>{
       expect(shotVisual(out,false,()=>roll)).toBe('appeal');
       expect(shotPresentation(out,true,visual)).toMatchObject({
         caption:visual==='wicket'||visual==='wicket-uprooted'?'':'HOWZAT?',
-        duration:SHOT_LINGER_MS[visual]+runUpExtension,emphasis:'wicket',
+        duration:SHOT_LINGER_MS[visual]+runUpExtension+Math.round(fieldingDurationDelta(visual)*SHOT_MOTION_SCALE),emphasis:'wicket',
       });
       expect(SHOT_LINGER_MS[visual]).toBeGreaterThan(SHOT_LINGER_MS.appeal);
     }

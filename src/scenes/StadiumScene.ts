@@ -5,6 +5,7 @@ import type { WordLength } from '../game/words';
 import { FIELD_FORMATIONS, FIELD_SETTINGS, type FieldSetting, type FieldPosition } from '../ui/fieldSettings';
 import { deliveryFlight, deliveryTarget, DELIVERY_PROFILES, RELEASE, STRIKER_ORIGIN, NON_STRIKER_ORIGIN, type Position } from '../ui/deliveryMotion';
 import { bowlingPose, followThroughMs } from '../ui/bowlingPose';
+import { fieldingState, FIELDING_TIMELINE, FIELDING_TIME_SCALE, type FieldingKind, type FieldingState } from '../ui/fieldingPose';
 import { battingPose, batPoint, type BattingAction } from '../ui/battingPose';
 import { SHOT_MOTION_SCALE } from '../ui/shotOverlay';
 import { FOUR_SIGNAL_MS } from '../ui/umpirePose';
@@ -34,6 +35,7 @@ export class StadiumScene extends Phaser.Scene {
   private batter!: Player;
   private nonStriker!: Player;
   private fielder!: Player;
+  private fieldingGraphic!: Phaser.GameObjects.Graphics;
   private keeper!: Player;
   private readonly fieldGroups=new Map<FieldSetting,FieldGroup>();
   private activeField:FieldSetting='balanced';
@@ -45,6 +47,7 @@ export class StadiumScene extends Phaser.Scene {
   private ball!: Phaser.GameObjects.Rectangle;
   private ballShadow!: Phaser.GameObjects.Rectangle;
   private fieldBall!: Phaser.GameObjects.Rectangle;
+  private fieldBallShadow!: Phaser.GameObjects.Rectangle;
   private umpire!: UmpireInset;
   private carPark!: CarParkCutaway;
   private stumps!: Wicket;
@@ -299,7 +302,9 @@ export class StadiumScene extends Phaser.Scene {
     r(260,41,3,63,0x665e45);r(258,41,3,63,0xece2bd);
     for(let y=42;y<104;y+=9)r(259,y,2,5,0xf8edd1);
     this.outfieldCrowd=new SpectatorCrowd(this,this.outfield,'outfield');
+    this.fieldBallShadow=this.add.rectangle(-8,86,5,2,0x376746).setVisible(false);this.outfield.add(this.fieldBallShadow);
     this.fielder=this.player(this.outfield,183,66,0x6c5037);
+    this.fieldingGraphic=this.graphics(this.fielder.body).setVisible(false);
     this.fieldBall=this.add.rectangle(-8,83,4,4,0xad3d38).setVisible(false);
     this.outfield.add(this.fieldBall);
     this.carPark=new CarParkCutaway(this);
@@ -319,6 +324,9 @@ export class StadiumScene extends Phaser.Scene {
     this.carPark.reset();
     this.pitch.setVisible(true);this.outfield.setVisible(false);this.setField(field);
     this.resetBowlerGraphic();
+    this.fieldingGraphic.clear().setVisible(false);
+    this.fielder.core.setVisible(true);this.fielder.legs.setVisible(true);this.fielder.arms.setVisible(true);
+    this.fieldBallShadow.setVisible(false);
     this.bowler.body.setPosition(68,79);this.batter.body.setPosition(STRIKER_ORIGIN.x,STRIKER_ORIGIN.y);
     this.nonStriker.body.setPosition(NON_STRIKER_ORIGIN.x,NON_STRIKER_ORIGIN.y);this.fielder.body.setPosition(183,66);
     this.keeper.body.setPosition(278,75);
@@ -444,13 +452,44 @@ export class StadiumScene extends Phaser.Scene {
     // High, mistimed shot goes straight to the outfield camera.
     this.motion({targets:ball,x:328,y:0,duration:250,onComplete:()=>{
       this.pitch.setVisible(false);this.outfield.setVisible(true);
-      this.fielder.body.setVisible(true).setPosition(183,66);
-      this.fieldBall.setPosition(-8,42).setVisible(true);
-      this.runLeg(this.fielder,201,66,()=>this.drawArms(this.fielder,'overhead'));
-      this.motion({targets:this.fieldBall,x:125,y:12,duration:320,ease:'Sine.easeOut',onComplete:()=>{
-        this.motion({targets:this.fieldBall,x:207,y:41,duration:390,ease:'Sine.easeIn',onComplete:()=>this.decideOut(visual)});
-      }});
+      this.animateFielding('catch');
     }});
+  }
+
+  private drawFielding(state:FieldingState,kind:FieldingKind){
+    const {p,ball,held,visible}=state;
+    const g=this.fieldingGraphic,player=this.fielder;
+    player.body.setVisible(true).setPosition(0,0).setAngle(0);
+    player.core.setVisible(false);player.legs.setVisible(false);player.arms.setVisible(false);
+    g.clear().setVisible(true);
+    const r=(x:number,y:number,w:number,h:number,c:number)=>this.rect(g,Math.round(x),Math.round(y),w,h,c);
+    const line=(a:Position,b:Position,c:number,w:number)=>g.lineStyle(w,c).lineBetween(Math.round(a.x),Math.round(a.y),Math.round(b.x),Math.round(b.y));
+    const limb=(a:Position,b:Position,c:Position,colour:number,w=3)=>{line(a,b,colour,w);line(b,c,colour,w);};
+    const {hip,shoulder:s,head:h,frontKnee:fk,rearKnee:rk,frontFoot:ff,rearFoot:rf,nearElbow:ne,nearHand:nh,farElbow:fe,farHand:fh}=p;
+    r((ff.x+rf.x)/2-8,Math.max(ff.y,rf.y),16,2,0x366746);
+    limb({x:hip.x+2,y:hip.y},rk,rf,0xd5d7c8);r(rf.x-3,rf.y-1,5,2,0x35403a);
+    line({x:s.x+2,y:s.y+1},fe,0xe3ddc9,3);line(fe,fh,0xc78f67,2);r(fh.x-1,fh.y-1,3,3,0xc78f67);
+    limb({x:hip.x-2,y:hip.y},fk,ff,0xf8f2db);r(ff.x-3,ff.y-1,6,2,0x35403a);
+    line(hip,s,0xf0e7ce,7);r(s.x-3,s.y-1,7,3,0xfaf4dd);
+    r(h.x-3,h.y-3,6,6,0xd8a47b);r(h.x-4,h.y-5,8,3,0x6c5037);r(h.x-6,h.y-3,5,1,0x6c5037);r(h.x-2,h.y,1,1,0x4c4137);
+    line(s,ne,0xfaf4dd,3);line(ne,nh,0xd8a47b,2);r(nh.x-1,nh.y-1,3,3,0xd8a47b);
+    this.fieldBall.setPosition(Math.round(ball.x),Math.round(ball.y)).setVisible(visible);
+    this.fieldBallShadow.setPosition(Math.round(ball.x),kind==='ground'?86:85).setVisible(visible&&!held);
+  }
+
+  private animateFielding(kind:FieldingKind){
+    const timeline={progress:0},end=FIELDING_TIMELINE[kind];
+    let caught=false;
+    const update=()=>{
+      const state=fieldingState(kind,timeline.progress*end);
+      this.drawFielding(state,kind);
+      // The ball is already rendered in the hands before the crowd reacts.
+      // A ground pickup must never trigger an out decision or celebration.
+      if(kind==='catch'&&state.held&&!caught){caught=true;this.decideOut('caught-field');}
+    };
+    update();
+    this.motion({targets:timeline,progress:1,duration:end*FIELDING_TIME_SCALE,ease:'Linear',
+      onUpdate:update,onComplete:()=>{timeline.progress=1;update();}});
   }
   private carParkSix(){
     this.carPark.show();
@@ -479,16 +518,7 @@ export class StadiumScene extends Phaser.Scene {
     this.outfield.setVisible(true);
     const ball=this.fieldBall;
     if(visual==='fielded'){
-      this.fielder.body.setVisible(true).setPosition(183,66);
-      ball.setPosition(-8,83).setVisible(true);
-      this.runLeg(this.fielder,201,83);
-      this.motion({targets:ball,x:201,y:83,duration:480,onComplete:()=>{
-        this.motion({targets:this.fielder.body,angle:24,duration:100,yoyo:true});
-        this.motion({targets:ball,x:197,y:67,duration:200,onComplete:()=>{
-          this.motion({targets:this.fielder.body,angle:-16,duration:90,yoyo:true});
-          this.motion({targets:ball,x:-8,y:44,duration:320,onComplete:()=>ball.setVisible(false)});
-        }});
-      }});
+      this.animateFielding('ground');
     }else if(visual==='ground-four'){
       this.fielder.body.setVisible(false);
       ball.setPosition(-8,83).setVisible(true);

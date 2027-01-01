@@ -1,6 +1,7 @@
 import type { Delivery } from '../game/over';
 import type { BowlingStyle } from '../game/bowling';
 import { deliveryDurationDelta } from './deliveryMotion';
+import { fieldingDurationDelta } from './fieldingPose';
 import { shotVisual, boundarySignalCaption, isBowledVisual, SHOT_LINGER_MS, type ShotVisual } from './shotVisual';
 
 // Keep presentation timings separate from game rules, so a future animation
@@ -12,7 +13,7 @@ export const SHOT_MOTION_SCALE = 1.35;
 export type ShotPresentation = { caption: string; duration: number; emphasis: 'ordinary' | 'boundary' | 'appeal' | 'wicket' };
 
 export function shotPresentation(delivery: Pick<Delivery,'outcome' | 'runs'>, out: boolean, visual:ShotVisual=shotVisual(delivery,out), style:BowlingStyle='medium'): ShotPresentation {
-  const duration=SHOT_LINGER_MS[visual]+Math.round(deliveryDurationDelta(style)*SHOT_MOTION_SCALE);
+  const duration=SHOT_LINGER_MS[visual]+Math.round(deliveryDurationDelta(style)*SHOT_MOTION_SCALE)+Math.round(fieldingDurationDelta(visual)*SHOT_MOTION_SCALE);
   if (out) return { caption: isBowledVisual(visual)?'':'HOWZAT?', duration, emphasis: 'wicket' };
   if (delivery.outcome === 'six' || delivery.outcome === 'four') {
     return { caption: '', duration, emphasis: 'boundary' };
