@@ -46,6 +46,7 @@ export function instructionsMarkup(fullRules:string):string{
           <li><span class="exact" aria-hidden="true">A<small>✓</small></span>Right letter, right place</li>
           <li><span class="present" aria-hidden="true">B<small>↔</small></span>Right letter, wrong place</li>
           <li><span class="absent" aria-hidden="true">C<small>•</small></span>Letter not in the word</li>
+          <li><span class="exact new-exact" aria-hidden="true">D<small>✓</small></span>Gold outline: new with this guess</li>
         </ul>
         <p>New correct positions earn runs. Quick solves can score fours and sixes.</p>
       </section>
@@ -54,7 +55,7 @@ export function instructionsMarkup(fullRules:string):string{
         <div class="instructions-appeal" role="img" aria-label="Example: three of six HOWZAT letters revealed">
           ${[...HOWZAT].map((letter,i)=>`<span class="${i<3?'example-appeal':''}">${letter}</span>`).join('')}
         </div>
-        <p>Guesses with no new discoveries risk adding HOWZAT letters. Solving words early can remove them. Spell HOWZAT and you're out!</p>
+        <p>Guesses with no new discoveries add HOWZAT letters, but your first at each new word is free. Solving words early can remove them. Spell HOWZAT and you're out!</p>
       </section>
       <details class="instructions-details"><summary>Full rules &amp; bowler effects</summary><p>${fullRules}</p></details>
     </div>

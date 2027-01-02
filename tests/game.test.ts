@@ -53,6 +53,29 @@ describe('keyboard letter feedback', () => {
     expect(ruledOutLetters(currentWordDeliveries(nextWord(solved, 'LETTER').over)).size).toBe(0);
   });
 });
+describe('first guess at a word', () => {
+  it.each(['medium','fast','swing','spin'] as const)('is a free dot against %s when it finds nothing', style => {
+    const first = bowl({ ...startInnings('WICKET',style), appeals:2 },'BANANA');
+    expect(first.delivery).toMatchObject({ outcome:'dot', runs:0, newLetters:0, appealDelta:0 });
+    expect(first.innings).toMatchObject({ score:0, appeals:2, status:'playing', over:{ spinDotStreak:0 } });
+    expect(first.innings.over.deliveries).toHaveLength(1);
+    const second = bowl(first.innings,'BANANA');
+    expect(second.delivery).toMatchObject({ outcome:'appeal', appealDelta:style==='fast'?2:1 });
+  });
+  it('is free again for a replacement word, but not for a resumed word', () => {
+    let match = nextWord(bowl(startInnings('WICKET'),'WICKET').innings,'LETTER');
+    for(let i=0;i<5;i++) match = bowl(match,'BANANA').innings;
+    expect(match).toMatchObject({ appeals:4, status:'between-overs' });
+    const resumed = nextOver(match,6,()=>'WICKET');
+    expect(bowl(resumed,'BANANA').delivery).toMatchObject({ outcome:'appeal', appealDelta:1 });
+  });
+  it('does not count towards spin pressure', () => {
+    const miss = bowl(startInnings('WICKET','spin'),'BANANA').innings;
+    const found = bowl(miss,'TOWERS');
+    expect(found.delivery).toMatchObject({ outcome:'dot', appealDelta:0 });
+    expect(found.innings.over.spinDotStreak).toBe(1);
+  });
+});
 describe('innings scoring', () => {
   it('invalid words never count towards guesses, score or appeals', () => {
     const initial = startInnings('WICKET');
@@ -102,8 +125,9 @@ describe('innings scoring', () => {
     [1,6,6], [2,6,4], [3,6,3], [4,4,2], [5,4,1], [6,4,0],
   ])('ball %i solve awards %i runs and can recover up to %i letters', (ball,runs,recovery) => {
     // Simulate appeals carried from earlier overs so five letters are
-    // revealed immediately before the successful guess at each ball.
-    let match = { ...startInnings('WICKET'), appeals: 6-ball };
+    // revealed immediately before the successful guess at each ball. The
+    // first miss at a word is free.
+    let match = { ...startInnings('WICKET'), appeals: 5-Math.max(0,ball-2) };
     for(let i=1;i<ball;i++) match = bowl(match, 'BANANA').innings;
     expect(match.appeals).toBe(5);
     expect(recoveryForBall(ball)).toBe(recovery);
@@ -129,7 +153,7 @@ describe('innings scoring', () => {
     expect(result.innings).toMatchObject({score:5,appeals:5,status:'between-overs',completedOvers:1,over:{solved:true}});
   });
   it('early solves clamp recovery to the number of revealed letters and preserve the rest of the innings', () => {
-    let match = startInnings('WICKET');
+    let match = { ...startInnings('WICKET'), appeals:1 };
     match = bowl(match, 'BANANA').innings;
     match = bowl(match, 'BANANA').innings;
     const result = bowl(match, 'WICKET');
@@ -173,18 +197,20 @@ describe('innings scoring', () => {
     for(let i=0;i<5;i++) match=bowl(match,'BANANA').innings;
     const result=bowl(match,'TICKET');
     expect(result.delivery).toMatchObject({ runs:4, appealDelta:0 });
-    expect(result.innings).toMatchObject({ score:4, appeals:5, status:'between-overs', completedOvers:1 });
+    expect(result.innings).toMatchObject({ score:4, appeals:4, status:'between-overs', completedOvers:1 });
   });
   it('six appeals end the innings, including on the last ball or before it', () => {
-    let match = startInnings('WICKET');
+    let match = { ...startInnings('WICKET'), appeals:1 };
     for(let i=0;i<6;i++) match=bowl(match,'BANANA').innings;
     expect(match).toMatchObject({ score:0, appeals:HOWZAT.length, status:'out' });
     expect(match.over.deliveries).toHaveLength(6);
     expect(bowl(match,'WICKET').innings).toBe(match);
     expect(() => nextOver(match,6,()=>'LETTER')).toThrow();
-    const early = bowl({ ...startInnings('WICKET'), appeals: 5 },'BANANA').innings;
+    const safe = bowl({ ...startInnings('WICKET'), appeals: 5 },'BANANA').innings;
+    expect(safe).toMatchObject({ appeals:5, status:'playing' });
+    const early = bowl(safe,'BANANA').innings;
     expect(early.status).toBe('out');
-    expect(early.over.deliveries).toHaveLength(1);
+    expect(early.over.deliveries).toHaveLength(2);
     expect(startInnings('LETTER')).toMatchObject({ score:0, appeals:0, completedOvers:0, status:'playing' });
   });
 });

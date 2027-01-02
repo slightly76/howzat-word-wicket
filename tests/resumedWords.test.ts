@@ -54,11 +54,13 @@ describe('unfinished words persist by bowling length',()=>{
     for(let i=0;i<prior;i++)match=bowl(match,'BOWL').innings;
     expect(match.status).toBe('between-overs');
     expect(match.pendingWords[4]?.deliveries).toHaveLength(prior);
-    expect(match.appeals).toBe(prior);
+    // The first miss at the word was free.
+    const appeals=prior-1;
+    expect(match.appeals).toBe(appeals);
     match=nextOver(match,4,()=>{throw Error('must resume');});
     expect(currentWordDeliveries(match.over)).toHaveLength(prior);
     const result=bowl(match,'CATS');
-    expect(result.delivery).toMatchObject({runs,outcome,appealDelta:-prior});
+    expect(result.delivery).toMatchObject({runs,outcome,appealDelta:appeals?-appeals:0});
     expect(result.innings.appeals).toBe(0);
     expect(result.innings.over.deliveries).toHaveLength(1);
     expect(result.innings.status).toBe('between-words');
@@ -69,7 +71,7 @@ describe('unfinished words persist by bowling length',()=>{
     for(let i=0;i<5;i++) match=bowl(match,'BOWL').innings;
     expect(match.pendingWords[4]?.answer).toBe('CATS');
     expect(match.pendingWords[4]?.deliveries).toHaveLength(5);
-    const same=nextOver(match,4,()=>{throw Error('must resume');});
+    const same=nextOver({...match,appeals:5},4,()=>{throw Error('must resume');});
     expect(same.over.priorDeliveries).toHaveLength(5);
     const out=bowl(same,'BOWL').innings;
     expect(out.status).toBe('out');
