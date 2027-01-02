@@ -1,9 +1,9 @@
 /* The match seen from the umpire's end. The ground fills the screen; the words
    lie on the pitch, or beside it when there is room. This file comes after
    style.css, which still dresses the dialogs. */
-:root{--ink:#15200e;--chalk:#f6f2df;--night:#0b1a0a;--sun:#f2c230;--go:#1f9a3c;--ball-red:#d8322e;--pixel:"Pixelify Sans",Teko,"Rubik Variable",sans-serif;background:var(--night)}
+:root{--ink:#15200e;--chalk:#f6f2df;--night:#0b1a0a;--sun:#f2c230;--go:#1f9a3c;--ball-red:#d8322e;--display:Teko,"Rubik Variable",sans-serif;background:var(--night)}
 body{background:var(--night);overflow:hidden}
-#app{max-width:none;min-height:0;margin:0;padding:0;display:grid;gap:0;font-family:var(--pixel);touch-action:manipulation;
+#app{max-width:none;min-height:0;margin:0;padding:0;display:grid;gap:0;font-family:var(--display);touch-action:manipulation;
   grid-template:"head" auto "ground" minmax(0,1fr) "talk" auto "keys" auto/minmax(0,1fr)}
 
 /* Who is bowling, and where the over stands. */
@@ -11,18 +11,18 @@ body{background:var(--night);overflow:hidden}
 .word-heading-group{grid-template-columns:40px minmax(0,1fr)}
 #bowler-badge{width:40px;height:38px;border:0;border-radius:0;background:none}
 #bowler-badge svg{width:36px;height:32px}
-#bowler-name{font-size:16px;letter-spacing:0;font-weight:700}
-#word-over-heading{font-size:12px;letter-spacing:0;font-weight:500;color:var(--chalk)}
-#guesses{gap:0;font-size:12px;line-height:1.14;color:#d9dfcd}
+#bowler-name{font:700 21px/.9 var(--display);letter-spacing:0;font-weight:700}
+#word-over-heading{font:600 11px/1.2 "Rubik Variable",system-ui,sans-serif;letter-spacing:0;color:var(--chalk)}
+#guesses{gap:0;font:500 11.5px/1.16 "Rubik Variable",system-ui,sans-serif;color:#d9dfcd}
 #match-status{font-size:13px;color:#ff9c84}
 
 /* The ground. */
 #stage{grid-area:ground;position:relative;margin:0;overflow:hidden;background:#236219;container-type:size}
 #pitch,#air{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}
 #field-map{position:absolute;right:6px;top:18cqh;height:12.5cqh;aspect-ratio:60/54;image-rendering:pixelated}
-#shot-caption{top:36%;left:0;right:0;font:700 clamp(38px,12vw,64px)/1 var(--pixel);color:#ffd93b!important;
+#shot-caption{top:36%;left:0;right:0;font:700 clamp(38px,12vw,64px)/1 var(--display);color:#ffd93b!important;
   text-shadow:3px 0 #000,-3px 0 #000,0 3px #000,0 -3px #000,3px 3px #000,-3px 3px #000,3px -3px #000,-3px -3px #000,0 7px #000}
-#partner-bubble{position:absolute;left:50%;top:22%;translate:-50%;z-index:3;padding:8px 14px 10px;background:var(--chalk);color:var(--ink);font-size:19px;font-weight:700;white-space:nowrap;box-shadow:0 0 0 3px var(--ink)}
+#partner-bubble{position:absolute;left:50%;top:22%;translate:-50%;z-index:3;padding:8px 14px 10px;background:var(--chalk);color:var(--ink);font:700 24px/1 var(--display);white-space:nowrap;box-shadow:0 0 0 3px var(--ink)}
 #partner-bubble::after{content:"";position:absolute;left:50%;top:100%;width:12px;height:9px;margin-left:-6px;background:var(--chalk);box-shadow:-3px 0 var(--ink),3px 0 var(--ink),0 3px var(--ink)}
 
 /* The scoreboard standing on the far boundary. --b is its height. */
@@ -31,15 +31,15 @@ body{background:var(--night);overflow:hidden}
   background:#17331f;border:max(2px,calc(var(--b)*.045)) solid #f1ead2;outline:2px solid #0a160c;box-shadow:0 calc(var(--b)*.07) 0 2px #0a160c}
 .ground-board::before,.ground-board::after{content:"";position:absolute;top:100%;width:calc(var(--b)*.07);height:calc(var(--b)*.2);background:#f1ead2;box-shadow:0 0 0 2px #0a160c;z-index:-1}
 .ground-board::before{left:9%}.ground-board::after{right:9%}
-.ground-board>div{display:flex;align-items:center;justify-content:center;gap:calc(var(--b)*.07);font-size:max(10.5px,calc(var(--b)*.17));font-weight:700;line-height:1;color:#f1ead2;white-space:nowrap}
+.ground-board>div{display:flex;align-items:center;justify-content:center;gap:calc(var(--b)*.07);font:600 max(10px,calc(var(--b)*.15))/1 "Rubik Variable",system-ui,sans-serif;line-height:1;color:#f1ead2;white-space:nowrap}
 .ground-board strong{display:flex;gap:2px;--p:calc(var(--b)*.4)}
 .board-runs{grid-area:runs;flex-direction:column;gap:calc(var(--b)*.05)!important}.board-runs strong{--p:calc(var(--b)*.53)}
 .board-overs{grid-area:overs}.board-over{grid-area:over}
 .ground-board .score-digit,.ground-board .appeal>span{display:grid;place-items:center;border:0;border-radius:0;padding:0;line-height:1;background:linear-gradient(#0c0f0b 49%,#30362a 49% 52%,#151913 52%);box-shadow:0 0 0 1px #57604a}
-.ground-board .score-digit{width:calc(var(--p)*.68);min-width:0;height:var(--p);font-size:calc(var(--p)*.88);color:#fff8df}
-.score-point{width:calc(var(--p)*.2);display:grid;place-items:center;height:var(--p);font-size:calc(var(--p)*.88);color:#fff8df}
+.ground-board .score-digit{width:calc(var(--p)*.68);min-width:0;height:var(--p);padding-top:calc(var(--p)*.1);font:700 calc(var(--p)*1.08)/.8 var(--display);color:#fff8df}
+.score-point{width:calc(var(--p)*.2);display:grid;place-items:center;height:var(--p);font:700 calc(var(--p)*1.08)/.8 var(--display);color:#fff8df}
 .ground-board .appeal{grid-area:howzat;display:grid;gap:3px;margin:0;align-items:center}
-.ground-board .appeal>span{height:calc(var(--b)*.27);font-size:calc(var(--b)*.24);font-weight:700}
+.ground-board .appeal>span{height:calc(var(--b)*.27);padding-top:calc(var(--b)*.025);font:700 calc(var(--b)*.29)/.8 var(--display)}
 .ground-board .appeal .waiting{color:#7d8a74}
 .ground-board .appeal .revealed{background:linear-gradient(#a81f16 49%,#5f0d08 49% 52%,#c42a1f 52%);color:#fff}
 .ground-board .appeal-danger>.revealed{box-shadow:0 0 0 2px #ffd93b}
@@ -53,7 +53,7 @@ body{background:var(--night);overflow:hidden}
 .delivery:nth-child(1){--w:.93}.delivery:nth-child(2){--w:.958}.delivery:nth-child(3){--w:.986}.delivery:nth-child(4){--w:1.014}.delivery:nth-child(5){--w:1.042}.delivery:nth-child(6){--w:1.07}
 .delivery-word-start{margin-top:5px}.delivery-word-start::before{content:none}
 .ballnum,.letter small{display:none}
-.delivery .letter{width:calc(var(--t)*var(--w));height:100%;border:0!important;border-radius:0;outline:0!important;font:700 calc(var(--h)*.78)/1 var(--pixel);color:#fffbe9;background:rgba(20,24,10,.62)!important;box-shadow:inset 0 2px rgba(255,255,255,.14),inset 0 -3px rgba(0,0,0,.35)!important}
+.delivery .letter{width:calc(var(--t)*var(--w));height:100%;border:0!important;border-radius:0;outline:0!important;padding-top:calc(var(--h)*.1);font:700 calc(var(--h)*1)/.8 var(--display);color:#fffbe9;background:rgba(20,24,10,.62)!important;box-shadow:inset 0 2px rgba(255,255,255,.14),inset 0 -3px rgba(0,0,0,.35)!important}
 .delivery .letter.exact{background:var(--go)!important}
 .delivery .letter.present{background:var(--sun)!important;color:#1b1503}
 .delivery .letter.absent{background:#3a3f38!important;color:#d6d8cb}
@@ -73,7 +73,7 @@ body{background:var(--night);overflow:hidden}
 #app[data-words=hide][data-shot] #deliveries{opacity:0}
 
 /* The ball hangs outside the row, so only the letters are centred. */
-.delivery .row-result{position:absolute;left:calc(100% + var(--h)*.16);top:50%;translate:0 -50%;width:calc(var(--h)*.88);height:calc(var(--h)*.88);border:0;border-radius:50%;font:700 calc(var(--h)*.56)/1 var(--pixel);color:#fff;
+.delivery .row-result{position:absolute;left:calc(100% + var(--h)*.16);top:50%;translate:0 -50%;width:calc(var(--h)*.88);height:calc(var(--h)*.88);border:0;border-radius:50%;padding-top:calc(var(--h)*.06);font:700 calc(var(--h)*.7)/.8 var(--display);color:#fff;
   box-shadow:inset 0 2px rgba(255,255,255,.25),inset 0 -3px rgba(0,0,0,.3),0 2px rgba(0,0,0,.35)}
 .row-result.ball-pending,.row-result.ball-unbowled{background:rgba(20,24,10,.35);box-shadow:inset 0 0 0 2px rgba(246,242,223,.42)}
 .row-result.ball-next{background:rgba(20,24,10,.35);box-shadow:inset 0 0 0 3px #ffd93b}
@@ -83,53 +83,53 @@ body{background:var(--night);overflow:hidden}
 
 /* Earlier guesses at a word that has come back. */
 #resumed-row{position:absolute;left:6px;top:18.5cqh;z-index:1;margin:0;pointer-events:auto}
-#prior-toggle,#prior-close{min-height:34px;padding:0 8px;border:0;border-radius:0;background:var(--chalk);color:var(--ink);font:700 14px/1 var(--pixel);box-shadow:inset 0 -3px rgba(0,0,0,.22)}
+#prior-toggle,#prior-close{min-height:34px;padding:0 8px;border:0;border-radius:0;background:var(--chalk);color:var(--ink);font:700 14px/1 var(--display);box-shadow:inset 0 -3px rgba(0,0,0,.22)}
 #app[data-shot] #resumed-row{opacity:0}
 #prior-panel,#bowler-help{position:absolute;inset:auto 8px 8px;top:18cqh;z-index:5;pointer-events:auto;background:var(--night);border:3px solid var(--chalk);border-radius:0;box-shadow:none;max-width:460px;margin-inline:auto}
 #bowler-help{inset:8px 8px auto;font:500 14px/1.45 "Rubik Variable",system-ui,sans-serif;max-height:calc(100cqh - 16px);overflow:auto}
-#bowler-help strong{font:700 18px/1.2 var(--pixel);color:#ffd93b}
+#bowler-help strong{font:700 18px/1.2 var(--display);color:#ffd93b}
 .prior-head{font-size:15px;color:#ffd93b}
-.prior-row .letter{height:32px;border:0;border-radius:0;font:700 20px/1 var(--pixel)}
+.prior-row .letter{height:32px;border:0;border-radius:0;font:700 20px/1 var(--display)}
 .prior-row .letter.exact{background:var(--go)!important}.prior-row .letter.present{background:var(--sun)!important;color:#1b1503}.prior-row .letter.absent{background:#3a3f38!important}
 
 /* The commentator. */
 .commentary{grid-area:talk;height:66px;margin:0;border-radius:0;background:var(--night);border-top:3px solid var(--tone)}
 #commentator-portrait{width:76px;height:56px;align-self:center}
 .commentary-copy{border:0;gap:1px;padding:3px 8px 3px 10px}
-#commentary-line{font:700 clamp(18px,5.2vw,22px)/1.05 var(--pixel);color:var(--chalk)}
+#commentary-line{font:700 clamp(21px,6vw,26px)/.95 var(--display);color:var(--chalk)}
 #message{font:500 13px/1.25 "Rubik Variable",system-ui,sans-serif;color:#d9dfcd}
 
 /* The keys. */
 #control-dock{grid-area:keys;padding:6px 5px 4px;background:var(--night);--key-height:clamp(36px,5.4dvh,46px)}
 #keyboard,.keyrow{gap:4px}
-.keyrow button{max-width:62px;height:var(--key-height);border:0;border-radius:0;background:#e9e4cf;color:var(--ink);font:700 21px/1 var(--pixel);box-shadow:inset 0 -4px rgba(0,0,0,.26)}
+.keyrow button{max-width:62px;height:var(--key-height);border:0;border-radius:0;background:#e9e4cf;color:var(--ink);padding-top:3px;font:700 26px/1 var(--display);box-shadow:inset 0 -4px rgba(0,0,0,.26)}
 .keyrow button:active{transform:translateY(2px);border:0}
 .keyrow button.key-exact{background:var(--go);color:#fff}.keyrow button.key-present{background:var(--sun);color:#1b1503}.keyrow button.key-ruled-out{background:#39423a;color:#a9b3a2}
-.keyrow.actions{padding-inline:0}.keyrow.actions button,.keyrow.actions #partner-button{max-width:none;height:var(--key-height);border:0;border-radius:0;font:700 18px/1 var(--pixel);background:#e9e4cf;color:var(--ink);box-shadow:inset 0 -4px rgba(0,0,0,.26)}
+.keyrow.actions{padding-inline:0}.keyrow.actions button,.keyrow.actions #partner-button{max-width:none;height:var(--key-height);border:0;border-radius:0;padding-top:3px;font:700 21px/1 var(--display);background:#e9e4cf;color:var(--ink);box-shadow:inset 0 -4px rgba(0,0,0,.26)}
 .keyrow.actions button:last-child{flex:1.4;border-radius:0;background:var(--ball-red);color:#fff}
 .keyrow.actions #partner-button.partner-unavailable{background:#39423a;color:#a9b3a2}
-#continue{min-height:56px;border:0;border-radius:0;background:var(--ball-red);color:#fff;font:700 24px/1 var(--pixel);box-shadow:inset 0 -4px rgba(0,0,0,.26)}
+#continue{min-height:56px;border:0;border-radius:0;background:var(--ball-red);color:#fff;font:700 30px/1 var(--display);box-shadow:inset 0 -4px rgba(0,0,0,.26)}
 #utility{margin-top:3px;padding-inline:4px}
-#utility button{min-height:26px;font:700 13px/1 var(--pixel);color:#d9dfcd;text-decoration:none}
+#utility button{min-height:26px;font:600 12px/1 "Rubik Variable",system-ui,sans-serif;color:#d9dfcd;text-decoration:none}
 button:focus-visible{outline:3px solid #ffd93b;outline-offset:1px}
 
 .game-dialog,#format-picker,.summary-actions button{font-family:"Rubik Variable",system-ui,sans-serif}
 /* Dialogs share the match's square, chalk-edged look. */
 .game-dialog{border:3px solid var(--chalk);border-radius:0;background:#10240f;box-shadow:0 6px 0 #050d05}
-.game-dialog h2,.instructions-section h3,#summary-runs,.record-row .record-score{font-family:var(--pixel);letter-spacing:0;color:#ffd93b}
+.game-dialog h2,.instructions-section h3,#summary-runs,.record-row .record-score{font-family:var(--display);letter-spacing:0;color:#ffd93b}
 .game-dialog :is(button,select,.record-row),.summary-score,.summary-stats>div,.instructions-lengths>div,.instructions-appeal>span,.settings-speed label span,#format-picker button{border-radius:0}
-.game-dialog :is(#summary-replay,#summary-share,#settings-save,#partner-confirm),#instructions-continue{border:0;background:var(--ball-red);color:#fff;font-family:var(--pixel);font-size:18px;box-shadow:inset 0 -4px rgba(0,0,0,.26)}
-#format-picker{background:var(--night)}#format-picker button strong{font-family:var(--pixel);font-size:18px;letter-spacing:0}
+.game-dialog :is(#summary-replay,#summary-share,#settings-save,#partner-confirm),#instructions-continue{border:0;background:var(--ball-red);color:#fff;font-family:var(--display);font-size:24px;box-shadow:inset 0 -4px rgba(0,0,0,.26)}
+#format-picker{background:var(--night)}#format-picker button strong{font-family:var(--display);font-size:24px;line-height:1;letter-spacing:0}
 
 /* The new bowler is announced along the near end of the pitch. */
 .bowler-intro{inset:auto 0 0;height:30%;min-height:104px;max-height:190px;border:0;border-top:3px solid var(--bowler-colour);background:var(--night);z-index:4}
-.bowler-intro-copy{border:0}.bowler-intro-copy strong{font-family:var(--pixel)}.bowler-intro-copy small{letter-spacing:0;font-size:13px}.bowler-intro-symbol{display:none}
+.bowler-intro-copy{border:0}.bowler-intro-copy strong{font-family:var(--display)}.bowler-intro-copy small{letter-spacing:0;font-size:13px}.bowler-intro-symbol{display:none}
 .bowler-portrait{width:auto;max-width:40%;object-fit:contain}
-.run-flight{border-radius:0;font-family:var(--pixel)}
+.run-flight{border-radius:0;font-family:var(--display)}
 .settings-words label[data-layout=beside]{display:none}
 #app[data-wide=true] .settings-words label[data-layout=beside]{display:block}
 
-@media(max-width:340px){#commentary-line{font-size:16px}#message{font-size:12px}#bowler-name{font-size:14px}#word-over-heading,#guesses{font-size:11px}.keyrow.actions button,.keyrow.actions #partner-button{font-size:15px}}
+@media(max-width:340px){#commentary-line{font-size:20px}#message{font-size:12px}#bowler-name{font-size:18px}#word-over-heading,#guesses{font-size:10.5px}.keyrow.actions button,.keyrow.actions #partner-button{font-size:18px}}
 @media(max-height:620px){.scorehead{height:42px}#guesses{font-size:11px;line-height:1.1}#bowler-badge{height:34px}#utility{margin-top:0}#utility button{min-height:22px}}
 
 /* A wide screen: the ground on the left, everything else on the right. */
@@ -144,9 +144,9 @@ button:focus-visible{outline:3px solid #ffd93b;outline-offset:1px}
 #app[data-wide=true] #shot-caption{font-size:clamp(34px,6vw,76px)}
 #app[data-wide=true] #control-dock{--key-height:clamp(28px,8dvh,52px)}
 @media(max-height:480px){
-  #app[data-wide=true] .scorehead{height:40px;padding-block:1px}#app[data-wide=true] #bowler-badge{height:30px}#app[data-wide=true] #bowler-badge svg{height:26px}
+  #app[data-wide=true] .scorehead{height:40px;padding-block:1px}#app[data-wide=true] #word-over-heading,#app[data-wide=true] #guesses{font-size:10px;line-height:1.1}#app[data-wide=true] #bowler-name{font-size:17px}#app[data-wide=true] #bowler-badge{height:30px}#app[data-wide=true] #bowler-badge svg{height:26px}
   #app[data-wide=true] .commentary{height:54px}#app[data-wide=true] #commentator-portrait{width:54px;height:40px}#app[data-wide=true] .commentary-copy{padding-block:2px}
-  #app[data-wide=true] #commentary-line{font-size:17px}#app[data-wide=true] #message{font-size:12px}
+  #app[data-wide=true] #commentary-line{font-size:20px}#app[data-wide=true] #message{font-size:12px}
   #app[data-wide=true] #control-dock{padding-block:3px 1px}#app[data-wide=true] #keyboard,#app[data-wide=true] .keyrow{gap:3px}#app[data-wide=true] #utility{margin:0}
 }
 @media(prefers-reduced-motion:reduce){.delivery-revealed .letter{animation:none}#deliveries{transition:none}}
