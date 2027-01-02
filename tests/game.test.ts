@@ -27,6 +27,13 @@ describe('word feedback', () => {
     expect(bowl(startInnings('WICKET'), 'colour').innings.over.deliveries).toHaveLength(1);
     expect(bowl(startInnings('WICKET'), 'center').innings.over.deliveries).toHaveLength(1);
   });
+  it('includes familiar cricket terms as answers, and accepts more obscure ones as guesses', () => {
+    for(const word of ['BAILS','CREASE','GOOGLY','HOWZAT','MAIDEN','SEAMER','STUMPS','WICKET','YORKER']) expect(solutions).toContain(word);
+    for(const word of ['DOOSRA','JAFFA']) {
+      expect(acceptedGuesses.has(word)).toBe(true);
+      expect(solutions).not.toContain(word);
+    }
+  });
   it('keeps all solutions in the accepted list and all words four to six letters', () => {
     expect(new Set(solutions).size).toBe(solutions.length);
     for(const w of solutions) expect(acceptedGuesses.has(w)).toBe(true);

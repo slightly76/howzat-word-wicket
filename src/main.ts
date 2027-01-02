@@ -2,7 +2,7 @@
 import Phaser from 'phaser';
 import { StadiumScene } from './scenes/StadiumScene';
 import { bowl, nextOver, nextWord, currentWordDeliveries, startMatch, nextBowler, HOWZAT, recoveryForBall, buyPartnerHint, partnerHintUnavailable, PARTNER_HINT_COST, type Delivery, type Over } from './game/over';
-import { BALLS_PER_OVER, isWordLength, bowlingLengthLabel, pickBowlingLength, pickSolutionOfLength, letterMarks, type Mark } from './game/words';
+import { BALLS_PER_OVER, isWordLength, bowlingLengthLabel, pickBowlingLength, pickAnswer, letterMarks, type Mark } from './game/words';
 import { setPlateValue, setAppealPlates, isDismissalWarning, popBall, flyRuns, clearRunFlight, setScoreboardAnimationSpeed } from './ui/scoreboard';
 import { ballScorecard, overRuns, renderBallScorecard } from './ui/ballScorecard';
 import { guessHistoryRows } from './ui/guessHistory';
@@ -166,7 +166,7 @@ let draftSettings={...settings};
 let settingsPersisted=true;
 const played = new Set<string>();
 let savedInnings=loadInnings(recordStorage);
-let innings = startMatch(pickSolutionOfLength(pickBowlingLength(),played),'test',Math.random,'medium',enabledBowlers(activeRules));
+let innings = startMatch(pickAnswer(pickBowlingLength(),played),'test',Math.random,'medium',enabledBowlers(activeRules));
 let fieldSetting=fieldForOver(0,activeRules.changingFields);
 function applyAnimationSettings(){
   document.documentElement.dataset.animation=animationsAllowed(settings.animation)?settings.animation:'off';
@@ -465,7 +465,7 @@ function key(value:string){
     const replacement=innings.status==='between-words';
     if(replacement){
       const {wordLength,answer}=innings.over;
-      innings=nextWord(innings,pickSolutionOfLength(wordLength,played,Math.random,answer));
+      innings=nextWord(innings,pickAnswer(wordLength,played,Math.random,answer));
     }
     storeInnings();
     render(feedback,true);
@@ -670,7 +670,7 @@ function beginMatch(mode:MatchMode,opening?:BowlingStyle){
   played.clear();
   activeRules=matchRules(opening?FULL_RULES:settings);
   personalBests=recordsFor(activeRules);
-  innings=startMatch(pickSolutionOfLength(pickBowlingLength(),played),mode,Math.random,opening,enabledBowlers(activeRules));
+  innings=startMatch(pickAnswer(pickBowlingLength(),played),mode,Math.random,opening,enabledBowlers(activeRules));
   fieldSetting=fieldForOver(0,activeRules.changingFields);
   storeInnings();
   last=undefined;input='';
@@ -683,7 +683,7 @@ function proceed(){
   if(innings.status!=='between-overs')return;
   const upcoming=nextBowler(innings);
   const length=pickBowlingLength(),previous=innings.over.answer;
-  innings=nextOver(innings,length,l=>pickSolutionOfLength(l,played,Math.random,previous));
+  innings=nextOver(innings,length,l=>pickAnswer(l,played,Math.random,previous));
   fieldSetting=fieldForOver(innings.completedOvers,activeRules.changingFields);
   storeInnings();
   feedback=announce(overReport(innings.over.bowlingStyle,fieldSetting,innings.over.wordLength,innings.over.priorDeliveries.length>0));

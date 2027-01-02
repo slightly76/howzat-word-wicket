@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { acceptedGuesses, bowlingLengthLabel, evaluateGuess, pickSolution, pickSolutionOfLength, solutions } from '../src/game/words';
+import { acceptedGuesses, bowlingLengthLabel, evaluateGuess, pickSolution, pickSolutionOfLength, pickAnswer, cricketWords, CRICKET_WORD_CHANCE, solutions } from '../src/game/words';
 import { bowl, nextOver, nextWord, startInnings } from '../src/game/over';
 
 describe('bowling lengths', () => {
@@ -66,5 +66,20 @@ describe('bowling lengths', () => {
     const replacement=pickSolutionOfLength(4,played,()=>0,four[0]);
     expect(replacement).toBe(four[1]);
     expect(played).toEqual(new Set(['WICKET',replacement]));
+  });
+  it('draws every cricket word from the answers, with plenty of each length', () => {
+    expect(new Set(cricketWords).size).toBe(cricketWords.length);
+    for(const word of cricketWords) expect(solutions).toContain(word);
+    for(const length of [4,5,6]) expect(cricketWords.filter(word=>word.length===length).length).toBeGreaterThanOrEqual(20);
+  });
+  it('favours an unused cricket word one time in eight, then falls back to the full pool', () => {
+    const themed = cricketWords.filter(word=>word.length===5);
+    const draws = (first:number) => { const values=[first,0,0]; return ()=>values.shift()!; };
+    expect(pickAnswer(5,new Set(),draws(CRICKET_WORD_CHANCE-.01))).toBe(themed[0]);
+    expect(pickAnswer(5,new Set(),draws(CRICKET_WORD_CHANCE-.01),themed[0])).toBe(themed[1]);
+    expect(pickAnswer(5,new Set(),draws(CRICKET_WORD_CHANCE))).toBe(solutions.find(word=>word.length===5));
+    const played = new Set(themed);
+    expect(themed).not.toContain(pickAnswer(5,played,()=>0));
+    expect(played.size).toBe(themed.length+1);
   });
 });
