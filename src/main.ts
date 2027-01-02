@@ -775,6 +775,9 @@ window.addEventListener('keydown', e=>{
   if(e.key==='Enter' && innings.status!=='playing'){e.preventDefault();proceed();return;}
   if(e.key==='Enter' && document.activeElement instanceof HTMLButtonElement && !input.length)return;
   if(e.key==='Backspace'||e.key==='Enter'||/^[a-z]$/i.test(e.key)){
+    // Closing a dialog returns focus to the button that opened it. Typing moves
+    // on to the guess, so the next Enter plays the shot, not that button.
+    if(e.key!=='Enter'&&document.activeElement instanceof HTMLButtonElement)document.activeElement.blur();
     e.preventDefault();key(e.key.length===1?e.key.toUpperCase():e.key);
   }
 });
