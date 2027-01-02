@@ -1,11 +1,14 @@
 import { BOWLING_STYLES, type BowlingStyle } from './bowling';
 
 export const MATCH_FORMATS = {
+  daily: {name:"Today's Match", maxOvers:2, spell:[1,1]},
   ten: {name:'10 Overs', maxOvers:10, spell:[2,3]},
   twenty: {name:'Twenty20', maxOvers:20, spell:[3,4]},
   test: {name:'Test Match', maxOvers:null, spell:[5,6]},
 } as const;
 export type MatchMode = keyof typeof MATCH_FORMATS;
+/** Formats that can be played at any time, with personal bests by ruleset. */
+export const OPEN_FORMATS = ['ten','twenty','test'] as const satisfies readonly MatchMode[];
 
 type Pair = readonly [BowlingStyle,BowlingStyle];
 export type BowlingAttack = {

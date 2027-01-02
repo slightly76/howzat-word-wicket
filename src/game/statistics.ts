@@ -1,6 +1,6 @@
 import type { Delivery, Innings } from './over';
 import type { MatchMode } from './match';
-import { MATCH_FORMATS } from './match';
+import { MATCH_FORMATS, OPEN_FORMATS } from './match';
 import { BALLS_PER_OVER } from './words';
 import { rulesKey, type MatchRules } from './settings';
 
@@ -79,7 +79,7 @@ export function loadRecords(storage?:RecordStorage,key=RECORDS_KEY):RecordBook{
     const value:unknown=JSON.parse(raw);
     if(!value||typeof value!=='object')return {};
     const book:RecordBook={};
-    for(const mode of Object.keys(MATCH_FORMATS) as MatchMode[]){
+    for(const mode of OPEN_FORMATS){
       const record=(value as Record<string,unknown>)[mode];
       if(validSummary(record,mode)){
         const {runs,balls,fours,sixes,wordsSolved,result}=record;
