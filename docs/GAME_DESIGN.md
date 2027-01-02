@@ -72,11 +72,13 @@ Each new over gives the bowler, current formation and new or returning word leng
 
 ## Plays
 `src/pitch/plays.ts` lists every way a ball can look. The innings decides the result; a play only decides which version of it to show, and no version comes up twice running while there is another:
-- six: straight back over the umpire, pulled over midwicket, ramped into the scoreboard (which shakes), or rarely out of the ground and through a windscreen in the car park;
+- six: straight back over the umpire, pulled over midwicket, ramped over the keeper into the crowd, or rarely out of the ground and through a windscreen in the car park;
 - four: driven, cut behind point or pulled;
 - dot ball: blocked or left alone;
 - appeal: beaten outside off stump or hit on the pad;
 - out: bowled (rarely with the middle stump cartwheeling), leg before, caught in the field, behind, at slip or by the bowler, or run out. There is no slip catch when the field has no slip.
+
+Only a single stays in the main picture. Twos, threes, fours and sixes leave it, and `src/pitch/outfield.ts` shows the pick-up, the chase to the rope, the boundary or the catch in the crowd. The scoreboard sits up in the stand, behind the boundary: it is never on the grass and nothing touches it.
 
 A shout for leg before or a catch behind looks the same whether or not the batter is out, until the umpire gives the answer. The scoreboard uses plain painted numbers: no split line across them, which reads as a flip clock.
 
@@ -97,7 +99,7 @@ The opening screen offers **Add to home screen** only where it can work: Chrome,
 ## Sound
 `src/ui/sound.ts` makes every sound from arithmetic when the game starts, so there are no audio files to download or license. Each one is tied to a moment in the shot animation, so a skipped shot is silent:
 - contact: a crack, a deeper crack for a six, a soft block, a thin edge or a thud on the pad. Leaves and misses make no bat sound;
-- the ball reaching the keeper's gloves, the stumps breaking, the ball hitting the scoreboard, and the windscreen in the car park;
+- the ball reaching the keeper's gloves, the stumps breaking, and the windscreen in the car park;
 - the crowd: a cheer as a boundary lands, light applause once runs are complete, a rising murmur for an appeal, then a sigh for not out or a groan and some applause for a wicket.
 
 Sound is on by default, with a switch in Settings that plays a sample. Browsers only allow it after the first tap or key press. With animation off or reduced motion, one crowd sound gives the result. A new ball fades out the last one.

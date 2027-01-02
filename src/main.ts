@@ -146,11 +146,9 @@ const stadium=new UmpireView(canvas('pitch'),canvas('air'),canvas('field-map'),(
   if(app.dataset.shot===undefined)return;
   el('shot-caption').textContent=caption;
   if(final){releaseBoard();shotOverlay.result();}
-},cue=>sounds.play(cue),()=>{
-  // A ramped six clatters into the scoreboard.
-  document.querySelector('.ground-board')?.animate?.([0,-5,4,-3,2,0].map(x=>({transform:`translateX(${x}px) rotate(${x*.12}deg)`})),{duration:380});
-});
+},cue=>sounds.play(cue));
 mountTitle(canvas('title-art'),canvas('logo-wicket'));
+if(import.meta.env.VITE_TRIAL)Object.assign(window,{howzatStage:stadium});
 const sounds=new Sounds();
 const recordStorage=(()=>{try{return window.localStorage;}catch{return undefined;}})();
 let settings=loadSettings(recordStorage);

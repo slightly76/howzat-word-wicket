@@ -25,14 +25,12 @@ body{background:var(--night);overflow:hidden}
 #partner-bubble{position:absolute;left:50%;top:22%;translate:-50%;z-index:3;padding:8px 14px 10px;background:var(--chalk);color:var(--ink);font:700 24px/1 var(--display);white-space:nowrap;box-shadow:0 0 0 3px var(--ink)}
 #partner-bubble::after{content:"";position:absolute;left:50%;top:100%;width:12px;height:9px;margin-left:-6px;background:var(--chalk);box-shadow:-3px 0 var(--ink),3px 0 var(--ink),0 3px var(--ink)}
 
-/* The scoreboard standing on the far boundary. --b is its height. */
+/* The scoreboard, up in the stand behind the boundary. --b is its height. */
 /* Painted numbers on plain boards in a wooden frame. No line across the
    numbers: that turns them into a flip clock. */
 .ground-board{--b:max(50px,min(16cqh,30cqw));position:absolute;left:50%;top:1cqh;translate:-50%;height:var(--b);width:min(calc(100cqw - 10px),calc(var(--b)*6.1));
   display:grid;grid-template:"runs overs over" minmax(0,1fr) "howzat howzat howzat" calc(var(--b)*.27)/1.25fr 1.15fr .9fr;gap:calc(var(--b)*.05) calc(var(--b)*.07);padding:calc(var(--b)*.04) calc(var(--b)*.07) calc(var(--b)*.06);
   background:linear-gradient(165deg,#2c372c,#1b261e);border:max(3px,calc(var(--b)*.05)) solid #7d6443;outline:1px solid #2c2113;box-shadow:inset 0 0 0 1px #b39868,0 calc(var(--b)*.05) 0 1px #2c2113}
-.ground-board::before,.ground-board::after{content:"";position:absolute;top:100%;width:calc(var(--b)*.08);height:calc(var(--b)*.2);background:#7d6443;box-shadow:0 0 0 1px #2c2113;z-index:-1}
-.ground-board::before{left:9%}.ground-board::after{right:9%}
 .ground-board>div:not(.appeal){display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(var(--b)*.02);min-width:0;text-align:center;font:500 max(9px,calc(var(--b)*.12))/1.1 "Rubik Variable",system-ui,sans-serif;letter-spacing:.04em;color:#f1e7cd;white-space:nowrap}
 .board-runs{grid-area:runs}.board-overs{grid-area:overs}.board-over{grid-area:over}
 .ground-board strong,.ground-board .appeal>span{background:#11160f;border:1px solid #57503d;border-radius:2px;box-shadow:inset 0 2px 3px #0008;color:#fff5d7;font:700 calc(var(--b)*.31)/1 "Rubik Variable",system-ui,sans-serif;font-variant-numeric:tabular-nums}

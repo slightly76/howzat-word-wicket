@@ -4,7 +4,7 @@ import type { SoundCue } from '../ui/sound';
 
 /** Every way a ball can look. The innings decides the result; this only
  * decides which version of that result to show. */
-export const PLAY_KINDS=['six','six-pull','six-board','six-car','four','four-cut','four-pull','runs1','runs2','runs3','block','leave','miss','pad',
+export const PLAY_KINDS=['six','six-pull','six-ramp','six-car','four','four-cut','four-pull','runs1','runs2','runs3','block','leave','miss','pad',
   'bowled','bowled-rare','lbw','caught','caught-behind','caught-slip','caught-bowled','run-out'] as const;
 export type PlayKind=typeof PLAY_KINDS[number];
 export type Signal='six'|'four'|'out'|'no'|null;
@@ -14,16 +14,16 @@ type PlaySpec={caption:string;sign:Signal;signal:number;end:number;moment?:numbe
 const OUT=(caption:string,moment:number,signal:number,sounds:PlaySpec['sounds'],asks=false):PlaySpec=>
   ({caption,sign:'out',moment,signal,end:signal+1.1,asks,sounds:[...sounds,['signal','out']]});
 export const PLAYS:Readonly<Record<PlayKind,PlaySpec>>={
-  six:{caption:'Six!',sign:'six',signal:1.3,end:2.3,sounds:[[0,'power'],[.85,'cheer']]},
-  'six-pull':{caption:'Six!',sign:'six',signal:1.3,end:2.3,sounds:[[0,'power'],[.85,'cheer']]},
-  'six-board':{caption:'Six!',sign:'six',signal:1.5,end:2.5,sounds:[[0,'bat'],[.7,'block'],[.95,'cheer']]},
+  six:{caption:'Six!',sign:'six',signal:2.3,end:3.2,sounds:[[0,'power'],[1.6,'cheer']]},
+  'six-pull':{caption:'Six!',sign:'six',signal:2,end:2.9,sounds:[[0,'power'],[1.25,'cheer']]},
+  'six-ramp':{caption:'Six!',sign:'six',signal:2,end:2.9,sounds:[[0,'bat'],[1.25,'cheer']]},
   'six-car':{caption:'Six!',sign:'six',signal:3.5,end:4.5,sounds:[[0,'power'],[1.85,'glass'],[3.4,'cheer']]},
-  four:{caption:'Four!',sign:'four',signal:1.2,end:2.2,sounds:[[0,'bat'],[.75,'cheer']]},
-  'four-cut':{caption:'Four!',sign:'four',signal:1.2,end:2.2,sounds:[[0,'bat'],[.8,'cheer']]},
-  'four-pull':{caption:'Four!',sign:'four',signal:1.2,end:2.2,sounds:[[0,'bat'],[.75,'cheer']]},
+  four:{caption:'Four!',sign:'four',signal:2.1,end:3,sounds:[[0,'bat'],[1.4,'cheer']]},
+  'four-cut':{caption:'Four!',sign:'four',signal:2.1,end:3,sounds:[[0,'bat'],[1.35,'cheer']]},
+  'four-pull':{caption:'Four!',sign:'four',signal:2.1,end:3,sounds:[[0,'bat'],[1.35,'cheer']]},
   runs1:{caption:'One run',sign:null,signal:.9,end:1.15,sounds:[[0,'bat'],['signal','clap']]},
-  runs2:{caption:'Two runs',sign:null,signal:1.5,end:1.75,sounds:[[0,'bat'],['signal','clap']]},
-  runs3:{caption:'Three runs',sign:null,signal:2,end:2.25,sounds:[[0,'bat'],['signal','clap']]},
+  runs2:{caption:'Two runs',sign:null,signal:1.95,end:2.2,sounds:[[0,'bat'],['signal','clap']]},
+  runs3:{caption:'Three runs',sign:null,signal:2.7,end:2.95,sounds:[[0,'bat'],['signal','clap']]},
   block:{caption:'',sign:null,signal:.7,end:.85,sounds:[[0,'block']]},
   leave:{caption:'',sign:null,signal:.7,end:.85,sounds:[[.1,'glove']]},
   miss:{caption:'Not out',sign:'no',moment:.18,asks:true,signal:1.5,end:2.25,sounds:[[.1,'glove'],[.25,'appeal'],['signal','sigh']]},
@@ -40,7 +40,7 @@ export const PLAYS:Readonly<Record<PlayKind,PlaySpec>>={
 /** How often each version turns up, out of the total for its result. */
 type Choices=readonly (readonly [PlayKind,number])[];
 export const VARIETY:Readonly<Record<'six'|'four'|'dot'|'appeal'|'out',Choices>>={
-  six:[['six',12],['six-pull',10],['six-board',6],['six-car',2]],
+  six:[['six',12],['six-pull',10],['six-ramp',6],['six-car',2]],
   four:[['four',10],['four-cut',9],['four-pull',9]],
   dot:[['block',3],['leave',2]],
   appeal:[['miss',3],['pad',2]],
@@ -62,6 +62,5 @@ export type PlayTiming={release:number;contact:number;signal:number;end:number};
 export function playSounds(kind:PlayKind,{contact,signal}:PlayTiming):[number,SoundCue][]{
   return PLAYS[kind].sounds.map(([at,cue])=>[at==='signal'?signal:contact+at,cue]);
 }
-/** When a six meets the scoreboard, and the car park takes over the picture. */
-export const BOARD_HIT=.7;
+/** When the car park takes over the picture. */
 export const CAR_PARK={from:1.15,crash:1.85,turn:2.25,to:3.3} as const;

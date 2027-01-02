@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { choosePlay, PLAY_KINDS, PLAYS, playSounds, VARIETY, type PlayKind } from '../src/pitch/plays';
+import { OUTFIELD } from '../src/pitch/outfield';
 import { playTiming } from '../src/pitch/painter';
 import { BOWLING_STYLES } from '../src/game/bowling';
 
@@ -49,6 +50,13 @@ describe("umpire's view",()=>{
       expect(end).toBeGreaterThan(signal);
       // Only the trip to the car park may linger.
       expect(end).toBeLessThan(kind==='six-car'?6.5:5);
+    }
+  });
+  it('follows every ball but a single out of the picture, and is back before the umpire signals',()=>{
+    for(const kind of PLAY_KINDS){
+      const shown=OUTFIELD[kind],leaves=/^(six|four|runs[23])/.test(kind)&&kind!=='six-car';
+      expect(shown!==undefined).toBe(leaves);
+      if(shown){expect(shown[0]).toBeGreaterThan(0);expect(shown[1]).toBeGreaterThan(shown[0]+1);expect(shown[1]).toBeLessThanOrEqual(PLAYS[kind].signal);}
     }
   });
   it('never makes a sound that gives the result away before the ball is hit',()=>{

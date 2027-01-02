@@ -2,7 +2,8 @@ import type { BowlingStyle } from '../game/bowling';
 import type { FieldSetting } from '../ui/fieldSettings';
 import { hex, pal, type Tones } from './palette';
 import { drawCarPark } from './carPark';
-import { BOARD_HIT, CAR_PARK, PLAYS, type PlayKind, type PlayTiming, type Signal } from './plays';
+import { drawOutfield, exitSide, OUTFIELD, type OutfieldView } from './outfield';
+import { CAR_PARK, PLAYS, type PlayKind, type PlayTiming, type Signal } from './plays';
 
 /** One spectator: where they sit, and when they jump. */
 export type Fan={x:number;y:number;shirt:number;dark:number;skin:number;hat:number;phase:number};
@@ -10,6 +11,8 @@ export type Fan={x:number;y:number;shirt:number;dark:number;skin:number;hat:numb
  * resolution, with four-tone shading, in the spirit of 16-bit sports games. */
 /** The view is always this many pixels tall; its width follows the screen. */
 export const VIEW_HEIGHT=270;
+/** The stand is deep enough for the scoreboard to sit in it, clear of the grass. */
+const STAND_ROWS=8;
 const H=VIEW_HEIGHT;
 type Point=readonly [number,number];
 export const WHITE=pal('#4d5b70','#8f9cae','#ccd3da','#f6f7f5'),COAT=pal('#59636c','#a3a9ab','#dcdcd6','#fbf9f0'),
@@ -114,7 +117,7 @@ export class Screen{
     const line=(x0:number,y0:number,x1:number,y1:number,w=1)=>{const n=Math.ceil(Math.hypot(x1-x0,y1-y0));for(let i=0;i<=n;i++)for(let k=0;k<w;k++){const x=Math.round(ox+x0+(x1-x0)*i/n),y=Math.round(y0+(y1-y0)*i/n)+k;if(x>=0&&x<W&&y<H&&rnd()<.96)b[y*W+x]=CHALK;}};
 line(-46,99,46,99);line(-32,90,32,90);line(-29,81,-33,99);line(29,81,33,99);
     line(-74,212,74,212,2);line(-54,226,54,226,2);line(-51,212,-58,246,2);line(51,212,58,246,2);
-    this.crowd=paintStand(b,W,ox,0,rnd);
+    this.crowd=paintStand(b,W,ox,0,rnd,STAND_ROWS);
   }
   begin(){this.near=null;this.buf.set(this.back);}
   end(){this.ctx?.putImageData(this.img,0,0);}
@@ -129,13 +132,15 @@ function paintFan(put:(x:number,y:number,c:number)=>void,{x,y,shirt,dark,skin,ha
   for(let i=-1;i<2;i++){put(x+i,y-2,shirt);put(x+i,y-1,i===1?dark:shirt);put(x+i,y,dark);}
   if(up){put(x-2,y-3,shirt);put(x+2,y-3,shirt);put(x-2,y-4,skin);put(x+2,y-4,skin);}else{put(x-2,y-1,shirt);put(x+2,y-1,dark);}
 }
-/** Three rows of people behind the boundary boards and the rope. */
-export function paintStand(b:Uint32Array,W:number,ox:number,top:number,rnd:()=>number):Fan[]{
+/** Rows of people, then the boundary boards and the rope. Returns the people;
+ * the boards start six pixels below the last row's feet. */
+export function paintStand(b:Uint32Array,W:number,ox:number,top:number,rnd:()=>number,rows=3):Fan[]{
+  const H=b.length/W,deep=rows*6;
   const put=(x:number,y:number,c:number)=>{x=Math.round(x+ox);if(x>=0&&x<W&&y>=0&&y<H)b[y*W+x]=c;};
   const SEAT=pal('#1c2733','#2b3a49'),BOARDS=pal('#f4f1e4','#1f4f86','#f2c230','#a5382c','#17553c'),WORDS=pal('#17553c','#f4f1e4','#7a2a1c','#f6e7bd','#f2c230');
   const fans:Fan[]=[];
-  for(let y=0;y<18;y++)for(let x=-ox;x<W-ox;x++)put(x,top+y,SEAT[y%6===5?1:0]);
-  for(let row=0;row<3;row++)for(let x=-ox-3+row*3%5;x<W-ox+3;x+=6){
+  for(let y=0;y<deep;y++)for(let x=-ox;x<W-ox;x++)put(x,top+y,SEAT[y%6===5?1:0]);
+  for(let row=0;row<rows;row++)for(let x=-ox-3+row*3%5;x<W-ox+3;x+=6){
     if(rnd()<.1)continue;
     const n=Math.floor(rnd()*SHIRTS.length),fan={x:Math.round(x+rnd()),y:top+4+row*6,shirt:SHIRTS[n],dark:SHADE[n],skin:FACES[Math.floor(rnd()*5)],hat:HATS[Math.floor(rnd()*7)],phase:rnd()};
     fans.push(fan);paintFan(put,fan,false);
@@ -143,19 +148,19 @@ export function paintStand(b:Uint32Array,W:number,ox:number,top:number,rnd:()=>n
   // Painted boards, each with something like a name on it.
   for(let i=-Math.ceil(ox/38)-1;i*38<W-ox;i++){
     const n=((i%5)+5)%5;
-    for(let x=0;x<38;x++)for(let y=0;y<6;y++)put(i*38+x,top+17+y,x===37?SEAT[0]:y===5?HATS[6]:BOARDS[n]);
-    for(let x=5,k=0;x<32;k++){const w=1+((i*i+k*3)%3);if(k%5!==4)for(let j=0;j<w+1&&x+j<33;j++)for(let y=1;y<4;y++)if(y!==2||j===0||(k+i)%2)put(i*38+x+j,top+17+y,WORDS[n]);x+=w+2;}
+    for(let x=0;x<38;x++)for(let y=0;y<6;y++)put(i*38+x,top+deep-1+y,x===37?SEAT[0]:y===5?HATS[6]:BOARDS[n]);
+    for(let x=5,k=0;x<32;k++){const w=1+((i*i+k*3)%3);if(k%5!==4)for(let j=0;j<w+1&&x+j<33;j++)for(let y=1;y<4;y++)if(y!==2||j===0||(k+i)%2)put(i*38+x+j,top+deep-1+y,WORDS[n]);x+=w+2;}
   }
-  for(let x=-ox;x<W-ox;x++){put(x,top+25,CREAM[3]);put(x,top+26,(x&3)===0?CREAM[1]:CREAM[2]);put(x,top+27,hex('#174a17')>>>0);}
+  for(let x=-ox;x<W-ox;x++){put(x,top+deep+7,CREAM[3]);put(x,top+deep+8,(x&3)===0?CREAM[1]:CREAM[2]);put(x,top+deep+9,hex('#174a17')>>>0);}
   return fans;
 }
 /** Up on their feet: everyone jumps in their own time. */
-function cheer(s:Screen,strength:number,clock:number){
+export function cheer(s:Screen,strength:number,clock:number,boards=STAND_ROWS*6-1){
   if(strength<=0)return;
   for(const fan of s.crowd){
     if(fan.phase>strength)continue;
     const jump=Math.round(Math.max(0,Math.sin(clock*9+fan.phase*19))*2);
-    paintFan((x,y,c)=>{if(y<17)s.px(x,y,c);},{...fan,y:fan.y-jump},true);
+    paintFan((x,y,c)=>{if(y<boards)s.px(x,y,c);},{...fan,y:fan.y-jump},true);
   }
 }
 /** Size of things standing at ground line y. */
@@ -358,12 +363,14 @@ const GUARD=16;
 const pitchEdge=(y:number)=>33+(y-72)*.185;
 
 /** Draw one moment. With no play, everyone waits for the next ball. */
-export function drawScene(s:Screen,{play,partner,clock,field,style}:{play?:Play;partner?:number;clock:number;field:FieldSetting;style:BowlingStyle}){
+export function drawScene(s:Screen,{play,partner,clock,field,style,view='inset'}:{view?:OutfieldView;play?:Play;partner?:number;clock:number;field:FieldSetting;style:BowlingStyle}){
   s.begin();
   const how=BOWLING[style],kind=play?.kind,t=play?.t??0,side=play?.side??1;
   const release=play?.timing.release??0,contact=play?.timing.contact??0;
   const hit=play?t-contact:-9,sig=play&&t>play.timing.signal?t-play.timing.signal:-1;
   if(kind==='six-car'&&hit>CAR_PARK.from&&hit<CAR_PARK.to){drawCarPark(s,hit);s.end();return;}
+  const shown=kind&&OUTFIELD[kind],away=shown&&hit>shown[0]&&hit<shown[1]?(hit-shown[0])/(shown[1]-shown[0]):undefined;
+  if(away!==undefined&&view==='cutaway'){drawOutfield(s,kind!,away,clock,side,view);s.near=null;s.end();return;}
   const spec=kind&&PLAYS[kind],moment=spec?.moment??9,out=spec?.sign==='out';
   // Past the bat or off its edge: nobody knows the answer until the umpire gives it.
   const bowled=kind==='bowled'||kind==='bowled-rare',padded=kind==='pad'||kind==='lbw',edged=kind==='caught-behind'||kind==='caught-slip';
@@ -380,7 +387,7 @@ export function drawScene(s:Screen,{play,partner,clock,field,style}:{play?:Play;
   const edge=s.ox-17,placed=(q:Place)=>({...q,x:Math.sign(q.x)*Math.min(Math.abs(q.x),edge),k:standing(q.y)});
   const {slips:cordon,close,extra}=FIELDS[field],ring=FIELDS[field].ring.map(placed),slips=cordon.map(placed);
   // The crowd is up for a boundary or a wicket, once it is certain.
-  const roar=spec?.sign==='six'||spec?.sign==='four'?ease((hit-.75)/.5):out?ease((spec!.asks?sig:hit-moment)/.4)*.55:0;
+  const roar=spec?.sign==='six'||spec?.sign==='four'?ease((hit-spec!.signal+.5)/.5):out?ease((spec!.asks?sig:hit-moment)/.4)*.55:0;
   cheer(s,roar,clock);
   const reach=(u:number,to:Point):Point=>[to[0]*u,lerp(24,to[1],u)];
   slips.forEach((p,i)=>{
@@ -418,7 +425,7 @@ export function drawScene(s:Screen,{play,partner,clock,field,style}:{play?:Play;
     else if(kind==='leave')p=mixPose(p,POSE.leave,into(.25,.3));
     else if(padded)p=mixPose(p,POSE.pad,into(.2,.12));
     else if(beaten)p=mixPose(p,POSE.drive,into(.2,.06));
-    else if(kind==='six-board')p=mixPose(p,POSE.ramp,into(.2,.16));
+    else if(kind==='six-ramp')p=mixPose(p,POSE.ramp,into(.2,.16));
     else{p=mixPose(p,POSE.drive,into(.13,.13));p=mixPose(p,kind==='four-cut'?POSE.cut:kind==='four-pull'||kind==='six-pull'?POSE.pull:spec!.sign==='six'||kind==='caught'?POSE.loft:POSE.follow,ease(hit/.2));}
     if(out&&sig>.2)p={...p,head:[p.head[0]-1,p.head[1]-3*ease((sig-.2)/.4)]};
   }else p={...p,bat:[p.bat[0],p.bat[1]+Math.max(0,Math.sin(clock*2.6))*3],head:[p.head[0],p.head[1]+idle]};
@@ -458,14 +465,13 @@ export function drawScene(s:Screen,{play,partner,clock,field,style}:{play?:Play;
       if(b&&hit>.6){over=b;b=null;}
     }else if(kind==='six-pull'){
       const u=hit/1.1;if(u<=1.2)over=[u*175,98+u*44,14+Math.sin(Math.min(1,u*.72)*Math.PI)*165,1.9+u*2.6];
-    }else if(kind==='six-board'){
-      // Over the keeper, off the scoreboard and down on to the grass.
-      const u=hit/BOARD_HIT,v=clamp((hit-BOARD_HIT)/.45),y=u<1?lerp(89,27,u)-Math.sin(u*Math.PI)*9:27+v*v*30;
-      over=[Math.min(1,u)*14+v*8,y,0,u<1?2.5:2.1];
+    }else if(kind==='six-ramp'){
+      // Scooped over the keeper and into the people behind.
+      const u=hit/.75;if(u<1)b=[u*16,401,(401-(lerp(86,14,u)-Math.sin(u*Math.PI)*16))/depth(401),2.6-u*.9];
     }else if(kind==='four-cut'){
-      const u=hit/1;if(u<=1.1)b=[-u*112,98-u*72,Math.abs(Math.sin(u*9))*3*(1-u*.6),2-u*.6];
+      const u=hit/1;if(u<=1)b=[-u*(s.ox+10)*1.4,98-u*36,Math.abs(Math.sin(u*9))*3*(1-u*.6),2-u*.4];
     }else if(kind==='four-pull'){
-      const u=hit/.85;if(u<=1.4)b=[u*118,98+u*65,Math.abs(Math.sin(u*9))*4*(1-u*.5),1.9+u*.8];
+      const u=hit/.85;if(u<=1)b=[u*(s.ox+10)*1.3,98+u*62,Math.abs(Math.sin(u*9))*4*(1-u*.5),1.9+u*.8];
     }else if(kind==='four'){
       const u=hit/.95;if(u<=1.1)b=[-side*u*34-side*u*u*60,98+u**1.35*190,Math.abs(Math.sin(u*9))*5*(1-u*.6),1.9+u*3];
     }else if(kind==='caught'){
@@ -479,6 +485,9 @@ export function drawScene(s:Screen,{play,partner,clock,field,style}:{play?:Play;
       if(hit<.55){const u=hit/.55;b=[lerp(0,fx,u),lerp(98,from.y,u),Math.abs(Math.sin(u*7))*5*(1-u),2.1];}
       else if(hit>.8&&hit<moment){const u=(hit-.8)/(moment-.8);b=[lerp(fx,side*2,u),lerp(from.y,225,u),lerp(44,16,u)+Math.sin(u*Math.PI)*16,lerp(2,2.9,u)];}
       else if(hit>=moment){const u=ease((hit-moment)/.5);b=[-side*u*26,225+u*5,(1-u)*12,2.9];}
+    }else if(runs>1){
+      // Past the man in the ring and away: the chase is shown from the outfield.
+      const u=hit/.7;if(u<1)b=[side*u*(s.ox+12),98+u*(side<0?34:44),Math.abs(Math.sin(u*8))*5*(1-u*.5),2.1];
     }else if(runs){
       const u=clamp(hit/.75),to=ring[side<0?0:1];b=[lerp(0,to.x-side*9,u),lerp(98,to.y,u),Math.abs(Math.sin(u*7))*6*(1-u),2.1];
     }else if(kind==='block'){const u=ease(hit/.6);b=[-2-u*9,100+u*20,0,2.1];}
@@ -491,5 +500,6 @@ export function drawScene(s:Screen,{play,partner,clock,field,style}:{play?:Play;
   s.near=null;
   umpire(s,0,304,1.36,sig<0?null:spec!.sign,Math.max(0,sig));
   if(over)ball(s,over);
+  if(away!==undefined){const near=s.near;drawOutfield(s,kind!,away,clock,side,view);s.near=near;}
   s.end();
 }

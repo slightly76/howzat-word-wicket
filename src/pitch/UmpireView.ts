@@ -4,9 +4,10 @@ import { animationMultiplier, animationsAllowed, type AnimationSpeed } from '../
 import type { FieldSetting } from '../ui/fieldSettings';
 import type { SoundCue } from '../ui/sound';
 import { drawScene, PARTNER_TIMING, playTiming, Screen, VIEW_HEIGHT } from './painter';
-import { BOARD_HIT, CAR_PARK, choosePlay, PLAYS, playSounds, type PlayKind, type PlayTiming } from './plays';
+import { OUTFIELD, type OutfieldView } from './outfield';
+import { CAR_PARK, choosePlay, PLAYS, playSounds, type PlayKind, type PlayTiming } from './plays';
 
-type Running={kind:PlayKind;side:1|-1;started:number;pace:number;timing:PlayTiming;cues:[number,SoundCue][];asked:boolean;struck:boolean;decided:boolean};
+type Running={kind:PlayKind;side:1|-1;started:number;pace:number;timing:PlayTiming;cues:[number,SoundCue][];asked:boolean;decided:boolean};
 /** Dots on the field map: everyone but the batters and umpires. */
 const MAP_FIELD:Record<FieldSetting,readonly (readonly [number,number])[]>={
   // Keeper and bowler, then slip, point, cover, mid-off, mid-on, midwicket, square leg, fine leg, third man.
@@ -25,6 +26,8 @@ export class UmpireView {
   private readonly map:CanvasRenderingContext2D|null;
   private running?:Running;
   private partner?:{started:number;pace:number;reveal?:()=>void};
+  /** How the ball is followed once it leaves the picture. */
+  outfield:OutfieldView='inset';
   private previous?:PlayKind;
   private field:FieldSetting='balanced';
   private style:BowlingStyle='medium';
@@ -33,7 +36,7 @@ export class UmpireView {
   private lastDrawn=-1e9;
   private frame=0;
   constructor(private readonly view:HTMLCanvasElement,private readonly air:HTMLCanvasElement,map:HTMLCanvasElement,
-    private readonly onDecision:(caption:string,final?:boolean)=>void,private readonly onSound?:(cue:SoundCue)=>void,private readonly onBoardHit?:()=>void){
+    private readonly onDecision:(caption:string,final?:boolean)=>void,private readonly onSound?:(cue:SoundCue)=>void){
     this.screen=new Screen(view);
     this.sky=air.getContext('2d');this.map=map.getContext('2d');
     if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>this.fit()).observe(view);
@@ -62,7 +65,7 @@ export class UmpireView {
     if(!this.canPlay(speed))return false;
     const timing=playTiming(kind,style),pace=animationMultiplier(speed);
     this.previous=kind;this.partner=undefined;this.field=field;this.style=style;this.moving=true;
-    this.running={kind,timing,pace,side:random()<.5?-1:1,started:performance.now(),cues:playSounds(kind,timing),asked:false,struck:false,decided:false};
+    this.running={kind,timing,pace,side:random()<.5?-1:1,started:performance.now(),cues:playSounds(kind,timing),asked:false,decided:false};
     return timing.end*1000*pace;
   }
   /** The batters meet mid-pitch; the clue appears while they are talking. */
@@ -83,7 +86,7 @@ export class UmpireView {
     if(this.running!==run)return;
     const talk=chat?(now-chat.started)/1000/chat.pace:undefined;
     if(chat&&talk!>=PARTNER_TIMING.reveal&&chat.reveal){const reveal=chat.reveal;chat.reveal=undefined;reveal();}
-    drawScene(this.screen,{
+    drawScene(this.screen,{view:this.outfield,
       play:run?{kind:run.kind,side:run.side,timing:run.timing,t:Math.max(0,Math.min(t,run.timing.end))}:undefined,
       partner:talk===undefined?undefined:Math.max(0,Math.min(talk,PARTNER_TIMING.end)),
       clock:this.moving?now/1000:0,field:this.field,style:this.style,
@@ -93,7 +96,6 @@ export class UmpireView {
   private report(run:Running,t:number){
     while(run.cues.length&&t>=run.cues[0][0])this.onSound?.(run.cues.shift()![1]);
     const {contact,signal}=run.timing,{caption,moment=0,asks}=PLAYS[run.kind];
-    if(!run.struck&&run.kind==='six-board'&&t>=contact+BOARD_HIT){run.struck=true;this.onBoardHit?.();}
     if(!run.asked&&asks&&t>contact+moment+.13&&t<signal){run.asked=true;this.onDecision('Howzat?');}
     if(!run.decided&&t>=signal){run.decided=true;this.onDecision(caption,true);}
   }
@@ -118,7 +120,8 @@ export class UmpireView {
     if(!g)return;
     g.clearRect(0,0,60,54);
     const away=run?t-run.timing.contact:0;
-    if(run?.kind==='six-car'&&away>CAR_PARK.from&&away<CAR_PARK.to)return;
+    const shown=run&&(run.kind==='six-car'?[CAR_PARK.from,CAR_PARK.to] as const:OUTFIELD[run.kind]);
+    if(shown&&away>shown[0]&&away<shown[1])return;
     g.fillStyle='rgba(12,48,18,.86)';g.strokeStyle='#f4f1e0';
     g.beginPath();g.ellipse(30,27,28.5,25.5,0,0,Math.PI*2);g.fill();g.stroke();
     g.fillStyle='#b9a557';g.fillRect(28,19,4,13);
@@ -126,7 +129,7 @@ export class UmpireView {
     for(const [x,y] of MAP_FIELD[this.field])g.fillRect(x-1,y-1,3,3);
     if(!run||t<run.timing.contact)return;
     const u=Math.min(1,t-run.timing.contact),{kind,side}=run,runs=kind==='runs1'||kind==='run-out'?1:kind==='runs2'?2:kind==='runs3'?3:0;
-    const ends:Partial<Record<PlayKind,readonly [number,number]>>={six:[36,54],'six-car':[36,54],'six-pull':[59,26],'six-board':[32,0],four:[30-side*23,44],'four-cut':[6,10],'four-pull':[57,34],
+    const ends:Partial<Record<PlayKind,readonly [number,number]>>={six:[36,54],'six-car':[36,54],'six-pull':[59,26],'six-ramp':[32,0],four:[30-side*23,44],'four-cut':[6,10],'four-pull':[57,34],
       caught:[30+side*17,25],block:[28,25],pad:[30,22],lbw:[30,22],'caught-slip':[25,12],'caught-bowled':[27,32]};
     const [x,y]=runs?[30+side*(12+runs*3),24+runs*2]:ends[kind]??[30,10];
     g.strokeStyle='#ffd93b';g.beginPath();g.moveTo(30,20);g.lineTo(30+(x-30)*u,20+(y-20)*u);g.stroke();
