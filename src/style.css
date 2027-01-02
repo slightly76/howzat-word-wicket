@@ -22,9 +22,8 @@
 .score-stats>div{min-width:0;display:grid;gap:3px;font-size:10px;line-height:1.15;letter-spacing:1px}
 .score-stats strong{display:flex;justify-content:center;align-items:center;gap:2px;height:31px;overflow:hidden;padding:3px;font-size:clamp(18px,5vw,27px);line-height:1.2;letter-spacing:0;border-radius:2px}
 .score-stats strong,.appeal>span{background:linear-gradient(#141712 48%,#34372b 49%,#0f120e 51%);border:1px solid #514b3c;box-shadow:1px 2px #090b08;color:#fff5d7;font-variant-numeric:tabular-nums}
-.this-over{display:flex;align-items:center;gap:6px;margin-top:6px}
-.this-over #ball-scorecard{flex:1}
-#over-runs{width:46px;text-align:right;font-size:12px;font-weight:600;color:#f6ead0}
+/* Same columns as HOWZAT above, so each ball sits under a letter. */
+#ball-scorecard{margin-top:6px}
 #match-status{font-weight:700;color:#ffd3a7}
 .visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .appeal{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-top:8px;text-align:center}.appeal>span{font-size:19px;font-weight:bold;padding:2px 0}.appeal .waiting{color:#77786a}.appeal .revealed{background:linear-gradient(#943f35 48%,#c17760 49%,#713027 51%);color:#fff5d7;border-color:#dc9169}
@@ -67,7 +66,7 @@
 .plate-previous::before{content:attr(data-value)}
 
 /* Six plates describe balls, independently of the word's letter count. */
-#ball-scorecard,.instructions-balls{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;--ball-size:36px}
+#ball-scorecard,.instructions-balls{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;--ball-size:36px}
 .ball-slot{position:relative;display:grid;place-items:center;min-width:0}
 .ball-word-start::before{content:"";position:absolute;left:-3px;top:18%;bottom:18%;width:2px;background:#8d7450}
 .ball{display:grid;place-items:center;width:var(--ball-size);height:var(--ball-size);border-radius:50%;border:2px solid transparent;font-size:19px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
@@ -143,8 +142,7 @@ body{height:100vh;height:100dvh;overflow:hidden}
   .score-stats>div{gap:1px}
   .appeal{margin-top:4px}
   .appeal>span{font-size:15px;padding:0}
-  .this-over{margin-top:4px}
-  #ball-scorecard{--ball-size:28px}
+  #ball-scorecard{--ball-size:28px;margin-top:4px}
   .ball{font-size:16px}
   #keyboard{gap:3px}
 }
@@ -524,8 +522,7 @@ body{height:100vh;height:100dvh;overflow:hidden}
 @media(max-height:760px) {
   #app {--stage-max:82px}
   .score-stats strong {height:27px;font-size:19px}
-  #ball-scorecard {--ball-size:30px}
-  .this-over {margin-top:4px}
+  #ball-scorecard {--ball-size:30px;margin-top:4px}
 }
 @media(max-height:720px) {
   #app {--stage-max:96px}
