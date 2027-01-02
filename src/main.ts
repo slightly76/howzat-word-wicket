@@ -39,11 +39,11 @@ app.innerHTML = `
 <section class="scoreboard" aria-label="Cricket scoreboard">
   <div class="score-stats">
     <div><span>RUNS</span><strong id="score">000</strong></div>
-    <div><span>OVERS</span><strong id="over-number">0.0</strong><span id="overs-limit"></span></div>
-    <div><span>LAST</span><strong id="last-runs">–</strong></div>
+    <div><span>OVERS<span id="overs-limit"></span></span><strong id="over-number">0.0</strong></div>
+    <div><span>THIS OVER</span><strong id="over-runs">0</strong></div>
   </div>
   <div class="appeal" id="appeal" aria-label="HOWZAT: no letters revealed"></div>
-  <div class="this-over"><div id="ball-scorecard" role="list" aria-label="Ball-by-ball scorecard"></div><strong id="over-runs">0 runs</strong></div>
+  <div id="ball-scorecard" role="list" aria-label="Ball-by-ball scorecard"></div>
 </section>
 <section class="scorecard" aria-label="Current over">
   <div class="scorehead"><div class="word-heading-group"><button id="bowler-badge" type="button" aria-expanded="false" aria-controls="bowler-help"></button><span id="bowler-name"></span><h2 id="word-over-heading">WORD OVER</h2></div><div id="guesses"><span id="word-number"></span><span id="match-status" hidden role="status"></span><span id="recovery-count"></span><span id="next-bowler"></span></div></div>
@@ -334,15 +334,13 @@ function renderBoard(){
   const penalty=over.bowlingStyle==='fast'?2:1;
   setPlateValue(el('score'),String(innings.score).padStart(3,'0'),String(innings.score));
   setPlateValue(el('over-number'),oversFaced(innings.stats.balls));
-  setPlateValue(el('last-runs'),last ? String(last.runs) : '–');
+  setPlateValue(el('over-runs'),String(overRuns(over.deliveries)));
   setAppealPlates(el('appeal'),HOWZAT,innings.appeals,penalty);
   const matchStatus=innings.status==='out'?'All out':innings.status==='complete'?'Innings complete':innings.status==='between-overs'?'Over complete':isDismissalWarning(innings.appeals,HOWZAT.length,penalty)?'One appeal left':'';
   el('match-status').textContent=matchStatus;
   el('match-status').hidden=!matchStatus;
   el('word-number').hidden=!!matchStatus;
   renderBallScorecard(el('ball-scorecard'),ballScorecard(over.deliveries,innings.status),guessHistoryRows(over,innings.status).map(row=>row.startsWord));
-  const runs=overRuns(over.deliveries);
-  el('over-runs').textContent=`${runs} run${runs===1?'':'s'}`;
 }
 /** Show a comment, typing out its spoken line whenever that is new. */
 function speak(commentary:Commentary,replay=false){
@@ -362,7 +360,7 @@ function render(commentary = feedback, replay=false) {
   app.style.setProperty('--word-length', String(over.wordLength));
   el('word-over-heading').textContent=`${bowlingLengthLabel(over.wordLength).toUpperCase()} · ${over.wordLength} LETTERS`;
   const format=MATCH_FORMATS[innings.mode];
-  el('overs-limit').textContent=format.maxOvers===null?'':`/ ${format.maxOvers}`;
+  el('overs-limit').textContent=format.maxOvers===null?'':` / ${format.maxOvers}`;
   el('mode-button').textContent=format.name;
   const upcoming=nextBowler(innings), upcomingLabel=el('next-bowler');
   upcomingLabel.textContent=upcoming?`Next: ${BOWLER_RULES[upcoming.style].name}${upcoming.change?' ↻':''}`:'';
