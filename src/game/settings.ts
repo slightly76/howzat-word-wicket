@@ -2,11 +2,11 @@ import { BOWLING_STYLES, type BowlingStyle } from './bowling';
 
 export const ANIMATION_SPEEDS=['off','fast','normal','slow'] as const;
 export type AnimationSpeed=typeof ANIMATION_SPEEDS[number];
-export type GameSettings={fast:boolean;swing:boolean;spin:boolean;changingFields:boolean;animation:AnimationSpeed};
+export type GameSettings={fast:boolean;swing:boolean;spin:boolean;changingFields:boolean;animation:AnimationSpeed;sound:boolean};
 export type MatchRules=Pick<GameSettings,'fast'|'swing'|'spin'|'changingFields'>;
 export const FULL_RULES:Readonly<MatchRules>={fast:true,swing:true,spin:true,changingFields:true};
 export const CLASSIC_RULES:Readonly<MatchRules>={fast:false,swing:false,spin:false,changingFields:false};
-export const DEFAULT_SETTINGS:Readonly<GameSettings>={...FULL_RULES,animation:'normal'};
+export const DEFAULT_SETTINGS:Readonly<GameSettings>={...FULL_RULES,animation:'normal',sound:true};
 export const SETTINGS_KEY='howzat.settings.v1';
 type SettingsStorage=Pick<Storage,'getItem'|'setItem'>;
 
@@ -46,6 +46,7 @@ export function loadSettings(storage?:SettingsStorage):GameSettings{
       spin:typeof value.spin==='boolean'?value.spin:DEFAULT_SETTINGS.spin,
       changingFields:typeof value.changingFields==='boolean'?value.changingFields:DEFAULT_SETTINGS.changingFields,
       animation:ANIMATION_SPEEDS.includes(value.animation)?value.animation:DEFAULT_SETTINGS.animation,
+      sound:typeof value.sound==='boolean'?value.sound:DEFAULT_SETTINGS.sound,
     };
   }catch{return {...DEFAULT_SETTINGS};}
 }

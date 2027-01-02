@@ -23,6 +23,7 @@ import { createLinePicker, deliveryReport, overReport, partnerReport, rejectedRe
 import { logoMarkup } from './ui/logo';
 import { instructionsMarkup, skipInstructions, saveSkipInstructions } from './ui/instructions';
 import { loadSettings, saveSettings, matchRules, enabledBowlers, rulesKey, rulesLabel, allMatchRules, animationMultiplier, animationsAllowed, CLASSIC_RULES, FULL_RULES, ANIMATION_SPEEDS, type GameSettings, type AnimationSpeed, type MatchRules } from './game/settings';
+import { Sounds, resultCue } from './ui/sound';
 import './style.css';
 
 const app = document.querySelector<HTMLElement>('#app')!;
@@ -37,9 +38,9 @@ app.innerHTML = `
 </div>
 <section class="scoreboard" aria-label="Cricket scoreboard">
   <div class="score-stats">
-    <div><span>Runs</span><strong id="score">0</strong></div>
-    <div><span>Overs</span><strong id="over-number">0.0</strong><span id="overs-limit"></span></div>
-    <div><span>Last</span><strong id="last-runs">–</strong></div>
+    <div><span>RUNS</span><strong id="score">000</strong></div>
+    <div><span>OVERS</span><strong id="over-number">0.0</strong><span id="overs-limit"></span></div>
+    <div><span>LAST</span><strong id="last-runs">–</strong></div>
   </div>
   <div class="appeal" id="appeal" aria-label="HOWZAT: no letters revealed"></div>
   <div class="this-over"><div id="ball-scorecard" role="list" aria-label="Ball-by-ball scorecard"></div><strong id="over-runs">0 runs</strong></div>
@@ -131,7 +132,10 @@ ${instructionsMarkup("Each over is short (4 letters), good length (5 letters), o
   <fieldset class="settings-section"><legend>ANIMATION SPEED</legend>
     <div class="settings-speed">${ANIMATION_SPEEDS.map(speed=>`<label><input type="radio" name="animation-speed" value="${speed}"><span>${speed[0].toUpperCase()+speed.slice(1)}</span></label>`).join('')}</div>
   </fieldset>
-  <p class="summary-note" id="settings-note" role="status">Gameplay changes take effect next innings. Animation changes apply when saved.</p>
+  <fieldset class="settings-section"><legend>SOUND</legend>
+    <label class="settings-row"><span class="settings-copy"><strong>Bat and crowd sounds</strong><small>Plays a sample when switched on</small></span><input type="checkbox" role="switch" id="settings-sound" class="settings-switch" /></label>
+  </fieldset>
+  <p class="summary-note" id="settings-note" role="status">Gameplay changes take effect next innings. Animation and sound changes apply when saved.</p>
   <div class="summary-actions"><button id="settings-save" type="button">Save &amp; close</button><button id="settings-cancel" type="button">Cancel</button></div>
   <div class="dialog-links"><a href="./dictionary-notices.txt" target="_blank" rel="noopener">Dictionary credits</a></div>
 </dialog>`;
@@ -162,11 +166,13 @@ const stadium = new StadiumScene(()=>{
     el('shot-caption').textContent=caption;
     if(final){releaseBoard();shotOverlay.result();}
   }
-});
+},cue=>sounds.play(cue));
+const sounds=new Sounds();
 const recordStorage=(()=>{try{return window.localStorage;}catch{return undefined;}})();
 let settings=loadSettings(recordStorage);
 let activeRules=matchRules(settings);
 let draftSettings={...settings};
+sounds.enabled=settings.sound;
 let settingsPersisted=true;
 const played = new Set<string>();
 /** Set while today's match is on the board. */
@@ -326,7 +332,7 @@ function renderBoard(){
   if(boardHeld)return;
   const {over}=innings;
   const penalty=over.bowlingStyle==='fast'?2:1;
-  setPlateValue(el('score'),String(innings.score));
+  setPlateValue(el('score'),String(innings.score).padStart(3,'0'),String(innings.score));
   setPlateValue(el('over-number'),oversFaced(innings.stats.balls));
   setPlateValue(el('last-runs'),last ? String(last.runs) : '–');
   setAppealPlates(el('appeal'),HOWZAT,innings.appeals,penalty);
@@ -523,6 +529,7 @@ function key(value:string){
         :pickAnswer(wordLength,played,Math.random,answer));
     }
     storeInnings();
+    sounds.hush();
     boardHeld=stadium.canPlay(settings.animation);
     render(boardHeld&&last?announce(waitingReport(last.word,innings.over.bowlingStyle)):feedback,true);
     // The most recent submitted ball stays in the history even after a solve.
@@ -541,7 +548,11 @@ function key(value:string){
       if(visual){
         clearRunFlight();
         shotOverlay.show(scaledShot(shotPresentation(delivery,innings.status==='out',visual,style)),animateRuns,true);
-      }else{releaseBoard();animateRuns();}
+      }else{
+        const cue=resultCue(delivery,innings.status==='out');
+        if(cue)sounds.play(cue);
+        releaseBoard();animateRuns();
+      }
     }
     return;
   }else if(value==='Backspace'){
@@ -825,13 +836,14 @@ function renderSettings(){
   (el('settings-fields') as HTMLInputElement).checked=draftSettings.changingFields;
   el('settings-field-detail').textContent=draftSettings.changingFields?'Balanced, attacking and defensive':'Balanced field only';
   for(const radio of settingsPicker().querySelectorAll<HTMLInputElement>('input[name="animation-speed"]'))radio.checked=radio.value===draftSettings.animation;
+  (el('settings-sound') as HTMLInputElement).checked=draftSettings.sound;
   el('settings-classic').setAttribute('aria-pressed',String(rulesKey(draftSettings)==='0000'));
   el('settings-full').setAttribute('aria-pressed',String(rulesKey(draftSettings)==='1111'));
 }
 function openSettings(){
   if(settingsPicker().open)return;
   draftSettings={...settings};renderSettings();
-  el('settings-note').textContent=settingsPersisted?'Gameplay changes take effect next innings. Animation changes apply when saved.':'Settings are only saved for this session (browser storage unavailable). Gameplay changes apply next innings.';
+  el('settings-note').textContent=settingsPersisted?'Gameplay changes take effect next innings. Animation and sound changes apply when saved.':'Settings are only saved for this session (browser storage unavailable). Gameplay changes apply next innings.';
   settingsPicker().showModal();
 }
 for(const style of ['fast','swing','spin'] as const)(el('settings-'+style) as HTMLInputElement).onchange=e=>{
@@ -843,12 +855,19 @@ for(const style of ['fast','swing','spin'] as const)(el('settings-'+style) as HT
 for(const radio of settingsPicker().querySelectorAll<HTMLInputElement>('input[name="animation-speed"]'))radio.onchange=()=>{
   if(radio.checked)draftSettings.animation=radio.value as AnimationSpeed;
 };
+(el('settings-sound') as HTMLInputElement).onchange=e=>{
+  draftSettings.sound=(e.target as HTMLInputElement).checked;
+  if(draftSettings.sound)sounds.sample('power');
+  else sounds.hush();
+};
 el('settings-classic').onclick=()=>{draftSettings={...draftSettings,...CLASSIC_RULES};renderSettings();};
-el('settings-full').onclick=()=>{draftSettings={...FULL_RULES,animation:'normal'};renderSettings();};
+el('settings-full').onclick=()=>{draftSettings={...draftSettings,...FULL_RULES,animation:'normal'};renderSettings();};
 el('settings-save').onclick=()=>{
   const speedChanged=settings.animation!==draftSettings.animation;
   settings={...draftSettings};settingsPersisted=saveSettings(settings,recordStorage);
   applyAnimationSettings();
+  sounds.enabled=settings.sound;
+  if(!sounds.enabled)sounds.hush();
   settingsPicker().close();
   if(speedChanged){
     stadium.stopAnimation();hideBowlerIntro();clearRunFlight();shotOverlay.finish();
@@ -891,6 +910,9 @@ el('bowler-intro').onclick=hideBowlerIntro;
 el('bowler-badge').onclick=()=>{hideBowlerIntro();toggleBowlerHelp(el('bowler-help').hidden);};
 el('prior-toggle').onclick=()=>{toggleBowlerHelp(false);togglePriorPanel(el('prior-panel').hidden,true);};
 el('prior-close').onclick=()=>togglePriorPanel(false,true);
+// Phones only allow sound after a tap, and take it away again in the background.
+for(const type of ['pointerup','click','keydown'] as const)window.addEventListener(type,()=>sounds.unlock(),true);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)sounds.suspend();});
 window.addEventListener('keydown', e=>{
   if(anyDialogOpen())return;
   if(e.key==='Escape'&&!el('bowler-help').hidden){e.preventDefault();toggleBowlerHelp(false);return;}
