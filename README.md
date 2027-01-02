@@ -72,7 +72,7 @@ The innings in progress is saved on the device after every ball, partner clue an
 
 ## Offline dictionary
 
-The accepted list includes English, British, American, Australian and Canadian spellings from SCOWL tiers 10–70 via the pinned build-time `wordlist-english` package. Entries are four to six lowercase ASCII letters before normalisation; the app bundles uppercase, sorted, deduplicated strings. The answer pool is curated separately and every answer is accepted as a guess. The dictionary does not require an internet connection during play.
+The accepted list includes English, British, American, Australian and Canadian spellings from SCOWL tiers 10–70 via the pinned build-time `wordlist-english` package. Entries are four to six lowercase ASCII letters before normalisation; the app bundles uppercase, sorted, deduplicated strings. The answer pool is curated separately and every answer is accepted as a guess. About one word in eight is drawn from `src/data/cricket-words.json`, a themed subset of the answers. The dictionary does not require an internet connection during play.
 
 To regenerate guesses after editing solutions or accepted extras, run `npm run dictionary:generate`. The generated data is committed; no dictionary package is loaded at runtime. Full source credits and redistribution notices are included in [public/dictionary-notices.txt](public/dictionary-notices.txt) and shipped with the app. The accepted list may contain archaic, offensive, or uncommon words; the solution pool still needs pre-release review and playtesting.
 

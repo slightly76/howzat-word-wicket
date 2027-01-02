@@ -1,5 +1,6 @@
 import solutionList from '../data/solutions.json';
 import acceptedList from '../data/accepted-guesses.json';
+import cricketList from '../data/cricket-words.json';
 export const WORD_LENGTHS = [4, 5, 6] as const;
 export type WordLength = typeof WORD_LENGTHS[number];
 export const isWordLength = (length: number): length is WordLength => WORD_LENGTHS.some(value => value === length);
@@ -35,6 +36,23 @@ export function pickSolutionOfLength(length: WordLength, played: Set<string>, ra
   const word = available[Math.floor(random() * available.length)];
   played.add(word);
   return word;
+}
+/** Cricket terms from the solution pool, drawn more often than their numbers
+ * alone would allow. */
+export const cricketWords: readonly string[] = cricketList;
+export const CRICKET_WORD_CHANCE = 1 / 8;
+/** Pick an answer, favouring the theme about one time in eight while unused
+ * cricket words of that length remain. */
+export function pickAnswer(length: WordLength, played: Set<string>, random = Math.random, previous?: string): string {
+  if (random() < CRICKET_WORD_CHANCE) {
+    const themed = cricketWords.filter(word => word.length === length && !played.has(word) && word !== previous);
+    if (themed.length) {
+      const word = themed[Math.floor(random() * themed.length)];
+      played.add(word);
+      return word;
+    }
+  }
+  return pickSolutionOfLength(length, played, random, previous);
 }
 export const normalise = (word: string) => word.trim().toUpperCase();
 export type Mark = 'exact' | 'present' | 'absent';
