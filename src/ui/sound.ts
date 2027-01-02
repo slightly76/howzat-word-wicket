@@ -5,7 +5,7 @@ export type SoundCue=typeof SOUND_CUES[number];
 export const SOUND_RATE=22050;
 
 /** Loudest sample for each cue: knocks stand out, the crowd stays behind them. */
-const PEAK:Record<SoundCue,number>={bat:.74,power:.8,block:.35,edge:.3,pad:.35,glove:.35,stumps:.8,glass:.8,clap:.25,cheer:.5,appeal:.3,sigh:.28,out:.35};
+const PEAK:Record<SoundCue,number>={bat:.8,power:.8,block:.35,edge:.3,pad:.35,glove:.35,stumps:.8,glass:.8,clap:.25,cheer:.5,appeal:.3,sigh:.28,out:.35};
 
 const samples=(seconds:number)=>new Float32Array(Math.round(seconds*SOUND_RATE));
 
@@ -32,6 +32,19 @@ function knock(out:Float32Array,at:number,rings:readonly (readonly [number,numbe
     let value=snap*(random()*2-1)*Math.exp(-t/.003);
     for(const [frequency,decay,level] of rings)value+=level*Math.sin(2*Math.PI*frequency*t)*Math.exp(-t*1000/decay);
     out[i]+=value;
+  }
+}
+/** A dry hit with no note in it: [centre, narrowness, decay in ms, level] for
+ * each band of noise. Keep the narrowness near 1, or it starts to ring. */
+function crack(out:Float32Array,at:number,bands:readonly (readonly [number,number,number,number])[],random:()=>number){
+  const start=Math.round(at*SOUND_RATE);
+  for(const [centre,narrow,decay,level] of bands){
+    const raw=new Float32Array(Math.min(out.length-start,Math.round(decay*.009*SOUND_RATE)));
+    for(let i=0;i<raw.length;i++)raw[i]=(random()*2-1)*Math.exp(-i/SOUND_RATE*1000/decay);
+    const heard=band(raw,centre,narrow);
+    // Level each band by its own peak: one burst of noise is never like the next.
+    const top=heard.reduce((most,value)=>Math.max(most,Math.abs(value)),0)||1;
+    for(let i=0;i<heard.length;i++)out[start+i]+=heard[i]/top*level;
   }
 }
 /** Pushed until it just distorts: fuller and rougher, with no higher a peak. */
@@ -78,29 +91,31 @@ const AH=[760,1180,2600],OH=[480,880,2400],OO=[340,820,2200];
 export function renderSound(cue:SoundCue,random:()=>number=Math.random):Float32Array{
   let out:Float32Array;
   switch(cue){
-    // CLOCK: a sharp click, then the hollow "o" of thick willow, low and short.
+    // Leather on willow is one dry crack, over in about 25ms. Anything that
+    // rings on longer than that sounds like a stump, or a xylophone.
     case 'bat':
-      out=samples(.42);
-      knock(out,0,[[205,34,.75],[545,46,1.25],[1010,30,1],[1730,9,.5],[3300,2.5,.5]],1.5,random);
-      echo(out,.074,.13);press(out,1.9);
+      out=samples(.3);
+      crack(out,0,[[420,1.1,7,1.3],[1150,1.2,5,1.9],[2500,.9,2.5,1.5]],random);
+      press(out,2.8);echo(out,.09,.05);
       break;
     case 'power':
-      out=samples(.55);
-      knock(out,0,[[118,70,1],[212,48,.9],[468,58,1.3],[905,36,1.05],[1560,11,.5],[3100,3,.5]],1.9,random);
-      echo(out,.082,.17);echo(out,.19,.08);press(out,2.5);
+      out=samples(.4);
+      crack(out,0,[[190,1,13,1.3],[400,1.1,9,1.6],[1050,1.2,6,2],[2400,.9,3,1.5]],random);
+      press(out,3);echo(out,.1,.08);echo(out,.21,.04);
       break;
     case 'block':out=samples(.18);knock(out,0,[[290,32,1],[640,16,.5]],.3,random);break;
     case 'edge':out=samples(.1);knock(out,0,[[2300,9,.8],[3600,5,.5]],.8,random);break;
     case 'pad':out=samples(.2);knock(out,0,[[135,45,1],[240,22,.5]],.25,random);break;
     case 'glove':out=samples(.16);knock(out,0,[[190,26,1],[420,10,.6]],.7,random);break;
     case 'stumps':{
-      // The ball thuds in, all three stumps clatter, then bits come to ground.
-      out=samples(1.25);
-      const stump=(at:number,pitch:number,level:number)=>knock(out,at,[[410*pitch,44,level],[960*pitch,24,.85*level],[1680*pitch,13,.6*level],[2750*pitch,7,.4*level]],1.1*level,random);
-      knock(out,0,[[92,60,1.1],[170,42,.8]],1,random);
-      stump(0,1,1.15);stump(.026,1.2,.95);stump(.058,.86,.9);stump(.105,1.1,.62);stump(.15,1.34,.48);
-      for(const [at,level] of [[.27,.42],[.33,.24],[.46,.34],[.53,.2],[.68,.2],[.82,.1]] as const)stump(at+random()*.02,.9+random()*.75,level);
-      press(out,2.4);
+      // The ball crashes in, the stumps knock together, then bits come to
+      // ground. All noise and no notes, or three stumps make a tune.
+      out=samples(1.1);
+      const wood=(at:number,level:number,tone=.8+random()*.5)=>crack(out,at,[[330*tone,.9,13,level],[820*tone,1,9,1.2*level],[1900*tone,.8,4,level]],random);
+      crack(out,0,[[120,.8,32,1.7],[300,.8,16,1.4]],random);
+      wood(0,1.5);wood(.017,1.1);wood(.041,1.2);wood(.06,.7);wood(.098,.75);wood(.131,.4);wood(.172,.45);
+      for(const [at,level] of [[.27,.3],[.3,.16],[.42,.22],[.46,.12],[.6,.13],[.73,.07]] as const)wood(at+random()*.03,level);
+      press(out,2.2);
       break;
     }
     case 'glass':{

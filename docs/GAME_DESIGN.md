@@ -98,7 +98,7 @@ The opening screen offers **Add to home screen** only where it can work: Chrome,
 
 ## Sound
 `src/ui/sound.ts` makes every sound from arithmetic when the game starts, so there are no audio files to download or license. Each one is tied to a moment in the shot animation, so a skipped shot is silent:
-- contact: a hollow "clock" off the middle of the bat, deeper for a six, a soft block, a thin edge or a thud on the pad. Leaves and misses make no bat sound;
+- contact: one dry crack off the middle of the bat, deeper for a six, a soft block, a thin edge or a thud on the pad. Leaves and misses make no bat sound;
 - the ball reaching the keeper's gloves, the stumps breaking, and the windscreen in the car park;
 - the crowd: a cheer as a boundary lands, light applause once runs are complete, a rising murmur for an appeal, then a sigh for not out or a groan and some applause for a wicket.
 
