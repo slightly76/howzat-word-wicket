@@ -335,24 +335,46 @@ function umpire(s:Screen,x:number,y:number,k:number,sig:Signal,t:number){
   s.oval(hx,hy,5.2*k,5.6*k,HAIR);for(const sd of [-1,1])s.oval(hx+sd*5*k,hy+1*k,1*k,1.7*k,PINK);s.oval(hx,hy-3.4*k,6*k,5*k,STRAW);s.limb(hx-5.4*k,hy-1.9*k,1*k,hx+5.4*k,hy-1.9*k,1*k,NAVY);s.oval(hx,hy-.4*k,9.6*k,2.2*k,STRAW);
   });
 }
-/** uproot: the middle stump goes cartwheeling instead of leaning back. */
+/** Three turned stumps and two bails, drawn pixel by pixel: as far apart and as
+ * tall as real ones, with the ground showing between them. uproot: the middle
+ * stump goes cartwheeling instead of leaning back. */
 export function wicket(s:Screen,x:number,y:number,k:number,broken=0,uproot=false){
-  s.shadow(x+5*k,y,11*k,1.6*k);
-  // Far away, a full outline would fill the gaps between the stumps.
-  const far=k<.8,framed=far?(draw:()=>void)=>draw():(draw:()=>void)=>s.outlined(draw);
-  framed(()=>{
-  for(let i=-1;i<2;i++){
-    if(uproot&&broken&&i===0){
+  const near=k>=.8,wide=near?Math.round(2.75*k):2,step=wide+(near?2:1),tall=Math.round(25*k),left=Math.round(x-step-wide/2+.5),foot=Math.round(y),bark=hex('#3b2812')>>>0;
+  // Lit from the left: a pale edge, the wood, then a dark side.
+  const grain=near?[WOOD[3],...Array.from({length:wide-2},(_,i)=>i===0?WOOD[2]:WOOD[1]),WOOD[0]]:[WOOD[3],WOOD[1]];
+  const fall=broken?Math.min(1,broken*2.6):0;
+  s.shadow(x+tall*.24,y+.5,tall*.42,near?2:1);
+  for(let i=0;i<3;i++){
+    const x0=left+i*step,lean=broken?(i-1)*5*fall+((i-1)||.6)*6*fall:0;
+    // Soil turned up around the foot.
+    for(let j=0;j<wide;j++)s.px(x0+j,foot+1,bark);
+    if(uproot&&broken&&i===1){
       const u=Math.min(1,broken/.75),turn=u*7.6,cx=x+u*26*k,cy=y-11*k-Math.sin(u*Math.PI)*34*k+u*9*k,dx=Math.sin(turn)*11*k,dy=Math.cos(turn)*11*k;
-      s.limb(cx-dx,cy+dy,1.25*k,cx+dx,cy-dy,1.25*k,WOOD);continue;
+      s.outlined(()=>s.limb(cx-dx,cy+dy,wide*.42,cx+dx,cy-dy,wide*.42,WOOD),bark);continue;
     }
-    const f=broken?Math.min(1,broken*2.6):0,d=i*5*f+(i||.6)*6*f;
-const foot=x+i*(far?4.6:4)*k+d*.2,tipX=x+i*(far?4.6:4)*k+d,tipY=y-23*k*(1-f*.35)-(i===0?f*9:0);
-    if(far)s.limb(foot+.9,y,.8,tipX+.9,tipY,.8,BLACK);
-    s.limb(foot,y,1.25*k,tipX,tipY,1.25*k,far?[WOOD[2],WOOD[3],WOOD[3],WOOD[3]]:WOOD);}
-  const f=broken;s.limb(x-4.5*k-f*20,y-24*k-Math.sin(Math.min(1,f)*3.1)*26,.9*k,x-.5*k-f*14,y-24.4*k-Math.sin(Math.min(1,f)*3.1)*32,.9*k,STRAW);
-  s.limb(x+.5*k+f*16,y-24*k-Math.sin(Math.min(1,f)*3.1)*30,.9*k,x+4.5*k+f*22,y-24.4*k-Math.sin(Math.min(1,f)*3.1)*24,.9*k,STRAW);
-  });
+    const height=Math.round(tall*(1-fall*.3)),stump=()=>{
+      for(let h=0;h<=height;h++){
+        const at=x0+Math.round(lean*h/height),top=h===height,ring=near&&(h===height-3||h===height-5);
+        for(let j=0;j<wide;j++)if(!top||wide<3||(j>0&&j<wide-1))s.px(at+j,foot-h,ring?WOOD[Math.max(0,1-(j===wide-1?1:0))]:h<2?WOOD[j?0:1]:grain[j]);
+      }
+    };
+    if(broken)s.outlined(stump,bark);
+    else{
+      stump();
+      // A dark line only round the outside, so the gaps stay open.
+      for(let h=0;h<=tall;h++){if(i===0)s.px(x0-1,foot-h,bark);if(i===2)s.px(x0+wide,foot-h,bark);}
+    }
+  }
+  const top=foot-tall-1,from=left+Math.floor(wide/2),middle=from+step,to=middle+step;
+  if(!broken){
+    const bail=(a:number,b:number)=>{for(let q=a;q<=b;q++){s.px(q,top,near?WOOD[1]:WOOD[3]);if(near)s.px(q,top-1,q===a||q===b?bark:WOOD[3]);s.px(q,top-(near?2:1),bark);}};
+    bail(from-(near?1:0),middle-(near?1:1));bail(middle+1,to+(near?1:0));
+    s.px(middle,top,bark);
+    return;
+  }
+  // The bails spin up, then drop to the ground either side and lie there.
+  const f=Math.min(1,broken/.8),arc=(rise:number)=>top-Math.sin(f*Math.PI)*rise+f*f*(tall+2),tip=Math.sin(f*Math.PI)*3*k,bail=(a:number,ya:number,b:number,yb:number)=>s.outlined(()=>s.limb(a,ya,near?1.1:.7,b,yb,near?1.1:.7,[WOOD[1],WOOD[2],WOOD[3],WOOD[3]]),bark);
+  bail(x-4.5*k-f*20,arc(28)+tip,x-.5*k-f*19,arc(32)-tip);bail(x+.5*k+f*18,arc(31)-tip,x+4.5*k+f*19,arc(26)+tip);
 }
 type Ball=readonly [x:number,y:number,height:number,radius:number];
 function ball(s:Screen,[x,y,h,r]:Ball){const k=depth(y);if(y<H+20&&h>.5)s.shadow(x+h*.12,y,Math.max(1.4,r*.9),Math.max(.9,r*.4));const by=y-h*k;s.near={x:x+s.ox,y:by,r};
@@ -526,7 +548,7 @@ export function drawScene(s:Screen,{play,partner,clock,field,style}:{play?:Play;
   }
   for(const [,draw] of order.sort((a,b)=>a[0]-b[0]))draw();
   s.near=null;
-  umpire(s,0,304,1.36,sig<0?null:spec!.sign,Math.max(0,sig));
+  umpire(s,0,315,1.36,sig<0?null:spec!.sign,Math.max(0,sig));
   if(over)ball(s,over);
   if(away!==undefined){const near=s.near;drawOutfield(s,kind!,away,clock,side,play!.across);s.near=near;}
   s.end();
