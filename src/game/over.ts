@@ -4,9 +4,12 @@ import { swingBonus, type BowlingStyle } from './bowling';
 import { acceptedGuesses, evaluateGuess, normalise, isWordLength, BALLS_PER_OVER, type WordLength, type Mark } from './words';
 
 export const HOWZAT = 'HOWZAT';
-export const PARTNER_HINT_COST=2;
+export const PARTNER_HINT_COST=1;
 export const PARTNER_HINT_MIN_GUESSES=3;
 export type PartnerHint={position:number;letter:string};
+/** The last guess at a word that still earns a six, then a four. Short words
+ * have the most lookalikes, so they allow one more. */
+export const boundaryGuesses=(length:WordLength):{six:number;four:number}=>length===4?{six:4,four:6}:{six:3,four:5};
 /** Recovery allowance for a solve on balls one through six. */
 const RECOVERY_BY_BALL = [6, 4, 3, 2, 1, 0] as const;
 export function recoveryForBall(ball: number): number {
@@ -120,7 +123,7 @@ export function partnerHintUnavailable(innings:Innings):string|undefined{
     return `Available after three guesses. Make ${remaining} more valid guess${remaining===1?'':'es'}.`;
   }
   if(over.exactPositions.every(Boolean))return 'Every position is already known.';
-  if(innings.appeals+PARTNER_HINT_COST>=HOWZAT.length)return 'Two more HOWZAT letters would end your innings.';
+  if(innings.appeals+PARTNER_HINT_COST>=HOWZAT.length)return 'One more HOWZAT letter would end your innings.';
   return undefined;
 }
 export function buyPartnerHint(innings:Innings,random:()=>number=Math.random):{innings:Innings;hint?:PartnerHint;error?:string}{
@@ -220,12 +223,13 @@ export function bowl(innings: Innings, input: string): { innings: Innings; deliv
   // Boundary rewards follow the word across overs and reset only for a new
   // word. Recovery remains tied to the actual ball in the current over.
   const attempt = currentWordDeliveries(over).length + 1;
-  const quick = solved && attempt <= 3;
-  const boundary = solved && attempt <= 5;
+  const allowed = boundaryGuesses(over.wordLength);
+  const quick = solved && attempt <= allowed.six;
+  const boundary = solved && attempt <= allowed.four;
   const discovery = newExact > 0 || newLetters > 0;
   // The first guess at a word has no clues to go on, so finding nothing is
   // bad luck rather than a mistake: a dot ball, and not one for spin pressure.
-  // A solve after five attempts uses ordinary position scoring, never an appeal.
+  // A later solve uses ordinary position scoring, never an appeal.
   const safeDot = !solved && discovery && newExact === 0;
   const spinPressure = over.bowlingStyle === 'spin' && safeDot && over.spinDotStreak === 1;
   const spinDotStreak = over.bowlingStyle === 'spin' && safeDot && !spinPressure ? 1 : 0;
