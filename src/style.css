@@ -61,24 +61,20 @@
 
 /* Six plates describe balls, independently of the word's letter count. */
 .over-score-head{display:flex;align-items:center;justify-content:space-between;margin:8px 0 3px;font-size:10px;letter-spacing:.65px;color:#e9ddb9}
-.over-score-head strong{font-weight:600;text-transform:uppercase;letter-spacing:.3px}
-#ball-scorecard{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;text-align:center}
-.ball-plate{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px 0 3px;background:#121710;border:1px solid #514b3c;box-shadow:0 1px #090b08;border-radius:1px}
-.ball-index{font-size:9px;line-height:1;color:#b2b49d;font-weight:500}
-.ball-symbol{font-variant-numeric:tabular-nums;font-size:19px;line-height:1.05;color:#f5eed9}
-.ball-next{border-color:#e4c27b;box-shadow:inset 0 0 0 1px #9d7545}
-.ball-next .ball-index,.ball-next .ball-symbol{color:#f7dd8d}
-.ball-pending .ball-symbol,.ball-unbowled .ball-symbol{color:#6b7061}
-.ball-unbowled{border-color:#3f443a;background:#1a2019}
-.ball-dot .ball-symbol{color:#e7e3d5;font-size:20px}
-.ball-runs{background:#25372a;border-color:#6a8a62}
-.ball-runs .ball-symbol{color:#daefbf}
-.ball-boundary{background:#d8b66b;border-color:#ffe1a0}
-.ball-boundary .ball-symbol,.ball-boundary .ball-index{color:#223124}
-.ball-appeal{background:#59332a;border-color:#ab624b}
-.ball-appeal .ball-symbol{color:#ffd3b3}
-.ball-wicket{background:#963f35;border-color:#ef9e81}
-.ball-wicket .ball-symbol,.ball-wicket .ball-index{color:#fff0d9}
+.over-score-head strong{font-size:12px;font-weight:700;letter-spacing:.2px;color:#f6ead0}
+#ball-scorecard,.instructions-balls{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;--ball-size:36px}
+.ball-slot{position:relative;display:grid;place-items:center;min-width:0}
+.ball-word-start::before{content:"";position:absolute;left:-3px;top:18%;bottom:18%;width:2px;background:#8d7450}
+.ball{display:grid;place-items:center;width:var(--ball-size);height:var(--ball-size);border-radius:50%;border:2px solid transparent;font-size:19px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.ball-pending{border-color:#4a5548}
+.ball-unbowled{border-color:#39423a}
+.ball-next{border-color:#e5c47c}
+.ball-dot{background:#3a463b}
+.ball-dot::after{content:"";width:8px;height:8px;border-radius:50%;background:#f6ead0}
+.ball-runs{background:#39734c;color:#fff7df}
+.ball-boundary{background:#e5c47c;color:#223124}
+.ball-appeal{background:#7a392d;color:#ffe3d0}
+.ball-wicket{background:#c4402f;color:#fff}
 
 /* Keep all six submitted balls in view; finished words retain their result,
    while previous attempts recede without losing readable letter clues. */
@@ -143,8 +139,8 @@ body{height:100vh;height:100dvh;overflow:hidden}
   .scoreboard{padding:4px 6px;border-width:3px}
   .score-stats strong{height:27px;min-height:27px;font-size:19px}
   .appeal>span{font-size:15px}
-  .ball-symbol{font-size:16px}
-  .ball-dot .ball-symbol{font-size:17px}
+  #ball-scorecard{--ball-size:32px}
+  .ball{font-size:17px}
   #keyboard{gap:3px}
   #message{font-size:12px}
 }
@@ -314,7 +310,6 @@ body{height:100vh;height:100dvh;overflow:hidden}
   box-shadow:inset 0 0 0 1px #a78c61,0 3px 0 #0a1913;
 }
 .score-stats strong,.appeal>span {border-radius:2px}
-.ball-plate {border-radius:3px}
 #stadium,.bowler-intro {border-radius:2px}
 .scorecard {
   background:var(--pavilion-panel);border:1px solid #58745e;border-radius:8px;
@@ -425,16 +420,14 @@ body{height:100vh;height:100dvh;overflow:hidden}
 .instructions-section{border-top:1px solid var(--pavilion-line);padding:8px 0}
 .instructions-section h3{font:700 24px/1 Teko,"Rubik Variable",sans-serif;color:var(--pavilion-gold);margin:0 0 5px;letter-spacing:.02em}
 .instructions-section p{font-size:13px;line-height:1.35;margin:5px 0 0}
-.instructions-lengths,.instructions-balls,.instructions-appeal{display:grid;gap:4px;text-align:center}
+.instructions-lengths,.instructions-appeal{display:grid;gap:4px;text-align:center}
 .instructions-lengths{grid-template-columns:repeat(3,minmax(0,1fr))}
 .instructions-lengths>div{display:grid;gap:1px;padding:5px 2px;background:var(--pavilion-deep);border:1px solid var(--pavilion-line);border-radius:4px}
 .instructions-lengths strong{font:700 27px/.9 Teko,"Rubik Variable",sans-serif}
 .instructions-lengths span{font-size:10px;color:var(--pavilion-gold);font-weight:700}
-.instructions-balls,.instructions-appeal{grid-template-columns:repeat(6,minmax(0,1fr))}
-.instructions-balls>div,.instructions-appeal>span{display:grid;gap:1px;background:#141712;border:1px solid #786244;border-radius:3px;padding:3px 1px}
-.instructions-balls small{font-size:9px;color:var(--pavilion-gold)}
-.instructions-balls strong,.instructions-appeal span{font:700 22px/1 Teko,"Rubik Variable",sans-serif}
-.instructions-balls .example-solved{background:#39734c;border-color:#9ecb95}
+.instructions-appeal{grid-template-columns:repeat(6,minmax(0,1fr))}
+.instructions-appeal>span{display:grid;gap:1px;background:#141712;border:1px solid #786244;border-radius:3px;padding:3px 1px}
+.instructions-appeal span{font:700 22px/1 Teko,"Rubik Variable",sans-serif}
 .instructions-example{display:flex;align-items:center;justify-content:center;gap:6px;font-size:10px;font-weight:700;margin:5px 0;color:var(--pavilion-gold);text-align:center}
 .instructions-example span:first-child{color:#a5d6a6}
 .instructions-legend{display:grid;gap:4px;list-style:none;margin:0;padding:0}

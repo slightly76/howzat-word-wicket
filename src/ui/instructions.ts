@@ -35,7 +35,7 @@ export function instructionsMarkup(fullRules:string):string{
       <section class="instructions-section">
         <h3>SIX BALLS PER OVER</h3>
         <div class="instructions-balls" role="img" aria-label="Example: two dot balls, word solved on ball three, three balls remaining.">
-          ${Array.from({length:BALLS_PER_OVER},(_,i)=>`<div class="${i===2?'example-solved':''}"><small>${i+1}</small><strong>${i<2?'•':i===2?'✓':'–'}</strong></div>`).join('')}
+          ${Array.from({length:BALLS_PER_OVER},(_,i)=>`<div class="ball-slot${i===3?' ball-word-start':''}"><strong class="ball ball-${i<2?'dot':i===2?'boundary':i===3?'next':'pending'}">${i===2?'6':''}</strong></div>`).join('')}
         </div>
         <div class="instructions-example"><span>WORD SOLVED</span><span aria-hidden="true">→</span><span>NEW WORD · 3 BALLS LEFT</span></div>
         <p>Each valid guess uses one ball. Solve a word early and another begins immediately. Unfinished words return in later overs bowled at the same length.</p>

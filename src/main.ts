@@ -3,7 +3,7 @@ import Phaser from 'phaser';
 import { StadiumScene } from './scenes/StadiumScene';
 import { bowl, nextOver, nextWord, currentWordDeliveries, startMatch, nextBowler, HOWZAT, recoveryForBall, buyPartnerHint, partnerHintUnavailable, PARTNER_HINT_COST, type Delivery, type Over } from './game/over';
 import { BALLS_PER_OVER, isWordLength, bowlingLengthLabel, pickBowlingLength, pickSolutionOfLength, letterMarks, type Mark } from './game/words';
-import { setPlateValue, setAppealPlates, isDismissalWarning, flyRuns, clearRunFlight, setScoreboardAnimationSpeed } from './ui/scoreboard';
+import { setPlateValue, setAppealPlates, isDismissalWarning, popBall, flyRuns, clearRunFlight, setScoreboardAnimationSpeed } from './ui/scoreboard';
 import { ballScorecard, overRuns, renderBallScorecard } from './ui/ballScorecard';
 import { guessHistoryRows } from './ui/guessHistory';
 import { carriedClueColumns } from './ui/carriedClues';
@@ -35,7 +35,7 @@ app.innerHTML = `
     <div><span>LAST</span><strong id="last-runs">–</strong></div>
   </div>
   <div class="appeal" id="appeal" aria-label="HOWZAT: no letters revealed"></div>
-  <div class="over-score-head"><span id="word-number">THIS OVER · WORD 1</span><span id="match-status" hidden role="status"></span><strong id="over-runs">0 runs</strong></div>
+  <div class="over-score-head"><span id="this-over">THIS OVER</span><span id="match-status" hidden role="status"></span><strong id="over-runs">0 runs</strong></div>
   <div id="ball-scorecard" role="list" aria-label="Ball-by-ball scorecard"></div>
   <div id="stadium" aria-hidden="true">
     <div id="stadium-canvas"></div>
@@ -45,7 +45,7 @@ app.innerHTML = `
   </div>
 </section>
 <section class="scorecard" aria-label="Current over">
-  <div class="scorehead"><div class="word-heading-group"><button id="bowler-badge" type="button" aria-expanded="false" aria-controls="bowler-help"></button><span id="bowler-name"></span><h2 id="word-over-heading">WORD OVER</h2></div><div id="guesses"><span id="recovery-count"></span><span id="next-bowler"></span></div></div>
+  <div class="scorehead"><div class="word-heading-group"><button id="bowler-badge" type="button" aria-expanded="false" aria-controls="bowler-help"></button><span id="bowler-name"></span><h2 id="word-over-heading">WORD OVER</h2></div><div id="guesses"><span id="word-number"></span><span id="recovery-count"></span><span id="next-bowler"></span></div></div>
   <div id="bowler-help" role="region" aria-label="Bowling and fielding information" hidden><strong id="bowling-help-title"></strong><p id="bowling-help-rule"></p><strong id="field-help-title"></strong><p id="field-help-rule"></p><small>Your first guess at each new word never adds HOWZAT letters. Field settings change the animation, not the scoring rules.</small></div>
   <div id="resumed-row" hidden><strong>RESUMED WORD</strong><button id="prior-toggle" type="button" aria-controls="prior-panel" aria-expanded="false">Earlier guesses</button></div>
   <div class="ball-labels" id="letter-labels" role="group" aria-label="Word positions and partner clue"></div>
@@ -322,14 +322,14 @@ function render(message = feedback, mood=feedbackMood, replay=false) {
   const matchStatus=innings.status==='out'?'ALL OUT':innings.status==='complete'?'INNINGS COMPLETE':innings.status==='between-overs'?'OVER COMPLETE':isDismissalWarning(innings.appeals,HOWZAT.length,penalty)?'ONE APPEAL LEFT':'';
   el('match-status').textContent=matchStatus;
   el('match-status').hidden=!matchStatus;
-  el('word-number').hidden=!!matchStatus;
+  el('this-over').hidden=!!matchStatus;
   setAppealPlates(el('appeal'),HOWZAT,innings.appeals,penalty);
   const recovery=recoveryForBall(over.deliveries.length+1);
   el('recovery-count').textContent=innings.status==='playing'?(recovery>0?'Recover up to '+recovery:'No recovery'):'';
   const attempts=currentWordDeliveries(over).length;
   el('word-number').textContent=innings.status==='playing'
-    ?`WORD ${over.wordNumber} · GUESS ${attempts+1}`
-    :`WORD ${over.wordNumber} · ${attempts} GUESS${attempts===1?'':'ES'}`;
+    ?`Word ${over.wordNumber} · Guess ${attempts+1}`
+    :`Word ${over.wordNumber} · ${attempts} guess${attempts===1?'':'es'}`;
   if(renderedOver!==over){
     renderedOver=over;
     const earlier=over.priorDeliveries;
@@ -388,7 +388,8 @@ function render(message = feedback, mood=feedbackMood, replay=false) {
       panel.append(row);
     });
     const balls=ballScorecard(over.deliveries,innings.status);
-    renderBallScorecard(el('ball-scorecard'),balls);
+    const historyRows=guessHistoryRows(over,innings.status);
+    renderBallScorecard(el('ball-scorecard'),balls,historyRows.map(row=>row.startsWord));
     const runs=overRuns(over.deliveries);
     el('over-runs').textContent=`${runs} run${runs===1?'':'s'}`;
     const wordDeliveries=currentWordDeliveries(over);
@@ -403,7 +404,7 @@ function render(message = feedback, mood=feedbackMood, replay=false) {
       button.setAttribute('aria-label',mark?`${letter}, ${keyDescriptions[mark]}`:letter);
     }
     el('deliveries').replaceChildren();
-    guessHistoryRows(over,innings.status).forEach(({delivery:d,ball,kind,startsWord,wordNumber})=>{
+    historyRows.forEach(({delivery:d,ball,kind,startsWord,wordNumber})=>{
       const row=document.createElement('div');
       row.className='delivery delivery-'+kind+(startsWord?' delivery-word-start':'');
       row.setAttribute('role','listitem');
@@ -495,6 +496,7 @@ function key(value:string){
       const animateRuns=()=>{
         if(innings!==finishedInnings)return;
         if(summary){if(!anyDialogOpen())showSummary();return;}
+        popBall(el('ball-scorecard').children[finishedInnings.over.deliveries.length-1]?.firstElementChild);
         if(resultCell)flyRuns(resultCell,el('score'),delivery.runs,delivery.outcome==='four'||delivery.outcome==='six');
       };
       const style=innings.over.bowlingStyle;
