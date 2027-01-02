@@ -38,23 +38,22 @@ export function overRuns(deliveries: readonly Pick<Delivery, 'runs'>[]): number 
   return deliveries.reduce((total, delivery) => total + delivery.runs, 0);
 }
 
-export function renderBallScorecard(field: HTMLElement, balls: readonly BallPlate[]) {
-  field.replaceChildren(...balls.map(ball => {
-    const plate = document.createElement('div');
-    plate.className = `ball-plate ball-${ball.kind}`;
-    plate.setAttribute('role', 'listitem');
-    plate.setAttribute('aria-label', `Ball ${ball.ball}: ${ball.description}`);
-    plate.title = ball.description;
-    if (ball.kind === 'next') plate.setAttribute('aria-current', 'step');
-    const number = document.createElement('span');
-    number.className = 'ball-index';
-    number.textContent = String(ball.ball);
-    number.setAttribute('aria-hidden','true');
-    const symbol = document.createElement('strong');
-    symbol.className = 'ball-symbol';
-    symbol.textContent = ball.symbol;
-    symbol.setAttribute('aria-hidden','true');
-    plate.append(number, symbol);
-    return plate;
+/** Show each delivery as a cricket ball. Empty rings carry no text, and a
+ * divider marks where a new word starts within the over. */
+export function renderBallScorecard(field: HTMLElement, balls: readonly BallPlate[], wordStarts: readonly boolean[] = []) {
+  field.replaceChildren(...balls.map((ball, index) => {
+    const slot = document.createElement('div');
+    slot.className = 'ball-slot' + (wordStarts[index] ? ' ball-word-start' : '');
+    slot.setAttribute('role', 'listitem');
+    slot.setAttribute('aria-label', `Ball ${ball.ball}: ${ball.description}`);
+    slot.title = ball.description;
+    if (ball.kind === 'next') slot.setAttribute('aria-current', 'step');
+    const face = document.createElement('strong');
+    face.className = `ball ball-${ball.kind}`;
+    // A dot is drawn in CSS so it sits exactly in the middle of the ball.
+    face.textContent = ['next', 'pending', 'unbowled', 'dot'].includes(ball.kind) ? '' : ball.symbol;
+    face.setAttribute('aria-hidden','true');
+    slot.append(face);
+    return slot;
   }));
 }

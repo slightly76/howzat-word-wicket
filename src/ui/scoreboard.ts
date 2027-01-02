@@ -111,6 +111,14 @@ export function clearRunFlight() {
   document.querySelectorAll('.run-flight').forEach(node => node.remove());
 }
 
+/** Draw the eye to the ball just bowled once its shot animation has ended. */
+export function popBall(ball: Element | null | undefined) {
+  if (!ball || !motionAllowed() || typeof ball.animate !== 'function') return;
+  ball.animate([
+    { transform: 'scale(1)' }, { transform: 'scale(1.28)', offset: .4 }, { transform: 'scale(1)' },
+  ], { duration: 320*animationMultiplier(speed), easing: 'ease-out' });
+}
+
 /** Visual-only run counter: no timers or promises feed back into gameplay. */
 export function flyRuns(from: HTMLElement, to: HTMLElement, runs: number, boundary: boolean) {
   clearRunFlight();
