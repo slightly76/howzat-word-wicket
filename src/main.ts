@@ -18,8 +18,8 @@ import { MATCH_FORMATS, OPEN_FORMATS, type MatchMode } from './game/match';
 import { currentStreak, dailyBall, dailyDate, dailyNumber, dailyPlan, loadDaily, loadDailyLog, recordDaily, saveDaily, saveDailyLog, shareText, startDaily, type DailyGame, type DailyResult } from './game/daily';
 import { inningsSummary, strikeRate, oversFaced, updatePersonalBest, type InningsSummary, loadRecords, saveRecords, recordStorageKey, RECORDS_KEY, type RecordBook } from './game/statistics';
 import { saveInnings, loadInnings } from './game/savedInnings';
-import { Commentator } from './ui/commentator';
-import { createLinePicker, deliveryReport, overReport, partnerReport, rejectedReport, welcomeReport, type Commentary, type Report } from './ui/commentary';
+import { Commentator, typeLine } from './ui/commentator';
+import { createLinePicker, deliveryReport, overReport, partnerReport, rejectedReport, waitingReport, welcomeReport, type Commentary, type Report } from './ui/commentary';
 import { logoMarkup } from './ui/logo';
 import { instructionsMarkup, skipInstructions, saveSkipInstructions } from './ui/instructions';
 import { loadSettings, saveSettings, matchRules, enabledBowlers, rulesKey, rulesLabel, allMatchRules, animationMultiplier, animationsAllowed, CLASSIC_RULES, FULL_RULES, ANIMATION_SPEEDS, type GameSettings, type AnimationSpeed, type MatchRules } from './game/settings';
@@ -57,7 +57,7 @@ app.innerHTML = `
       <div id="prior-list" tabindex="0"></div>
     </section>
   </div>
-  <div class="commentary"><canvas id="commentator-portrait" width="62" height="46" aria-hidden="true"></canvas><div class="commentary-copy" role="status" aria-live="polite" aria-atomic="true"><p id="message"></p><p id="commentary-line"></p></div></div>
+  <div class="commentary"><canvas id="commentator-portrait" width="62" height="46" aria-hidden="true"></canvas><div class="commentary-copy"><div role="status" aria-live="polite" aria-atomic="true"><p id="message"></p><p id="commentary-spoken" class="visually-hidden"></p></div><p id="commentary-line" aria-hidden="true"></p></div></div>
 </section>
 <div id="control-dock"><div id="controls-area">
 <div id="keyboard" aria-label="On-screen keyboard"></div>
@@ -300,13 +300,27 @@ function renderInput(){
   // The player may have scrolled back to earlier balls before typing.
   if(input)keepRowInView(over.deliveries.length);
 }
-/** The scoreboard waits for the umpire: it must not give away a result that
- * the shot animation has yet to show. The grid always updates at once. */
+/** The scoreboard, the R column and the commentator wait for the umpire: they
+ * must not give away a result that the shot animation has yet to show. The
+ * letter clues always appear at once. */
 let boardHeld=false;
 function releaseBoard(){
   if(!boardHeld)return;
   boardHeld=false;
   renderBoard();
+  renderResults();
+  speak(feedback,true);
+}
+/** The R column: what each ball in the over was worth. */
+function renderResults(){
+  const {deliveries}=innings.over, balls=ballScorecard(deliveries,innings.status);
+  el('deliveries').querySelectorAll<HTMLElement>('.row-result').forEach((cell,i)=>{
+    const d=deliveries[i], waiting=boardHeld&&i===deliveries.length-1;
+    const shown=d&&!waiting;
+    cell.classList.toggle('row-appeal',shown&&d.outcome==='appeal');
+    cell.textContent=shown?balls[i].symbol:'–';
+    cell.setAttribute('aria-label',shown?balls[i].description:waiting?'Waiting for the umpire':'No result yet');
+  });
 }
 function renderBoard(){
   if(boardHeld)return;
@@ -323,6 +337,17 @@ function renderBoard(){
   renderBallScorecard(el('ball-scorecard'),ballScorecard(over.deliveries,innings.status),guessHistoryRows(over,innings.status).map(row=>row.startsWord));
   const runs=overRuns(over.deliveries);
   el('over-runs').textContent=`${runs} run${runs===1?'':'s'}`;
+}
+/** Show a comment, typing out its spoken line whenever that is new. */
+function speak(commentary:Commentary,replay=false){
+  el('message').textContent=commentary.facts;
+  // Screen readers get the whole line at once, not letter by letter.
+  if(replay||el('commentary-spoken').textContent!==commentary.line){
+    el('commentary-spoken').textContent=commentary.line;
+    typeLine(el('commentary-line'),commentary.line,settings.animation);
+  }
+  app.querySelector<HTMLElement>('.commentary')!.dataset.tone=commentary.tone;
+  commentator.show(commentary.line,commentary.mood,replay,settings.animation);
 }
 function render(commentary = feedback, replay=false) {
   renderBoard();
@@ -400,7 +425,6 @@ function render(commentary = feedback, replay=false) {
       });
       panel.append(row);
     });
-    const balls=ballScorecard(over.deliveries,innings.status);
     const historyRows=guessHistoryRows(over,innings.status);
     const wordDeliveries=currentWordDeliveries(over);
     const marks=new Map(letterMarks(wordDeliveries));
@@ -433,19 +457,14 @@ function render(commentary = feedback, replay=false) {
         }
         row.append(cell);
       }
-      const result=document.createElement('span');result.className='row-result'+(d?.outcome==='appeal'?' row-appeal':'');result.textContent=d?balls[ball-1].symbol:'–';
-      result.setAttribute('aria-label',d?balls[ball-1].description:'No result yet');row.append(result);
+      const result=document.createElement('span');result.className='row-result';row.append(result);
       el('deliveries').append(row);
     });
+    renderResults();
     keepRowInView(innings.status==='playing'?over.deliveries.length:over.deliveries.length-1);
   }
   renderInput();
-  if(el('message').textContent!==commentary.facts||el('commentary-line').textContent!==commentary.line){
-    el('message').textContent=commentary.facts;
-    el('commentary-line').textContent=commentary.line;
-  }
-  app.querySelector<HTMLElement>('.commentary')!.dataset.tone=commentary.tone;
-  commentator.show(commentary.line,commentary.mood,replay,settings.animation);
+  speak(commentary,replay);
   const playing=innings.status==='playing';
   el('controls-area').dataset.playing=String(playing);
   const hintReason=partnerHintUnavailable(innings);
@@ -505,7 +524,7 @@ function key(value:string){
     }
     storeInnings();
     boardHeld=stadium.canPlay(settings.animation);
-    render(feedback,true);
+    render(boardHeld&&last?announce(waitingReport(last.word,innings.over.bowlingStyle)):feedback,true);
     // The most recent submitted ball stays in the history even after a solve.
     const resultCell=el('deliveries').querySelector<HTMLElement>(`.delivery:nth-child(${innings.over.deliveries.length}) .row-result`);
     if(last){
@@ -833,7 +852,7 @@ el('settings-save').onclick=()=>{
   settingsPicker().close();
   if(speedChanged){
     stadium.stopAnimation();hideBowlerIntro();clearRunFlight();shotOverlay.finish();
-    commentator.show(feedback.line,feedback.mood,true,settings.animation);
+    speak(feedback,true);
     if(settings.animation==='off'){
       document.querySelectorAll('.score-digit,.appeal>span').forEach(node=>node.getAnimations({subtree:true}).forEach(animation=>animation.cancel()));
       document.querySelectorAll('.plate-previous').forEach(node=>node.remove());
