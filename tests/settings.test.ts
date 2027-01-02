@@ -4,7 +4,7 @@ import { startAttack, advanceAttack, attackEnd, bowlerForOver } from '../src/gam
 import { startMatch, nextOver, nextWord, bowl, nextBowler } from '../src/game/over';
 import { fieldForOver } from '../src/ui/fieldSettings';
 import { loadRecords, saveRecords, RECORDS_KEY, recordStorageKey, type InningsSummary } from '../src/game/statistics';
-import { createShotOverlay, shotPresentation } from '../src/ui/shotOverlay';
+import { createShotOverlay } from '../src/ui/shotOverlay';
 
 function memoryStorage(){
   const data=new Map<string,string>();
@@ -82,7 +82,7 @@ describe('game preferences',()=>{
     try{
       const show=vi.fn(),hide=vi.fn(),done=vi.fn();
       const overlay=createShotOverlay(show,hide);
-      overlay.show(shotPresentation({outcome:'runs',runs:1},false),done,true);
+      overlay.show({caption:'',duration:2400,emphasis:'ordinary'},done,true);
       overlay.finish();overlay.result();vi.runAllTimers();
       expect(done).toHaveBeenCalledTimes(1);
       expect(hide).toHaveBeenCalledTimes(1);

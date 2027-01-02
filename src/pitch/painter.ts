@@ -17,7 +17,7 @@ export const WHITE=pal('#4d5b70','#8f9cae','#ccd3da','#f6f7f5'),COAT=pal('#59636
   BAT=pal('#62390f','#a06824','#d49c44','#f4d285'),RED=pal('#570a0e','#9c1419','#d62c2a','#ff8c72'),
   PINK=pal('#6a3420','#aa6540','#d8955f','#f2bf90'),BROWN=pal('#2e170d','#5a301b','#86502f','#ad7448'),
   STRAW=pal('#6c5a3a','#b09a68','#ded0a0','#f7efcf'),GLOVE=pal('#1d3a2c','#2f6a4c','#4c9a70','#9ad0ae'),
-  CAP=pal('#06261a','#0d4230','#176349','#3f9a75'),CREAM=pal('#6a6350','#a89f84','#d9d1b8','#f5f0de'),WOOD=pal('#7a5526','#b98a48','#e3bf7c','#f8e6b6'),TRIM=pal('#15304f','#1f4f86','#2f74b8','#6aa9dd'),HAIR=pal('#1a100a','#2c1c12','#42301f','#5c452e'),BLACK=pal('#050505','#161616','#2a2a2a','#444444');
+  CAP=pal('#06261a','#0d4230','#176349','#3f9a75'),CREAM=pal('#6a6350','#a89f84','#d9d1b8','#f5f0de'),WOOD=pal('#7a5526','#b98a48','#e3bf7c','#f8e6b6'),TRIM=pal('#15304f','#1f4f86','#2f74b8','#6aa9dd'),WOOL=pal('#8b8163','#c8bd99','#ebe1c3','#fdf8e7'),GOLD=pal('#8a6414','#c9951f','#f2c230','#ffe27a'),HAIR=pal('#1a100a','#2c1c12','#42301f','#5c452e'),BLACK=pal('#050505','#161616','#2a2a2a','#444444');
 export const INK=hex('#132016')>>>0;
 const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>v/16);
 export class Screen{
@@ -27,7 +27,7 @@ export class Screen{
   private ctx:CanvasRenderingContext2D|null;
   private img!:ImageData;
   buf!:Uint32Array;
-  private back!:Uint32Array;
+  back!:Uint32Array;
   /** Where a ball was last drawn, so that a six can pass over the scoreboard. */
   near:{x:number;y:number;r:number}|null=null;
   /** While a figure is drawn, which pixels belong to it. */
@@ -35,11 +35,12 @@ export class Screen{
   private tracing=false;
   private box=[0,0,0,0];
   crowd:readonly Fan[]=[];
-  constructor(private readonly canvas:HTMLCanvasElement){this.ctx=canvas.getContext('2d');this.resize(172);}
+  /** Portraits are smaller, and paint their own background into `back`. */
+  constructor(private readonly canvas:HTMLCanvasElement,readonly H=VIEW_HEIGHT){this.ctx=canvas.getContext('2d');this.resize(H===VIEW_HEIGHT?172:canvas.width);}
   resize(w:number){
     if(!this.ctx||w===this.W)return;
-    this.W=w;this.canvas.width=w;this.canvas.height=H;this.img=this.ctx.createImageData(w,H);
-    this.buf=new Uint32Array(this.img.data.buffer);this.ox=Math.round(w/2);this.back=new Uint32Array(w*H);this.mask=new Uint8Array(w*H);this.paintGround();
+    this.W=w;this.canvas.width=w;this.canvas.height=this.H;this.img=this.ctx.createImageData(w,this.H);
+    this.buf=new Uint32Array(this.img.data.buffer);this.ox=Math.round(w/2);this.back=new Uint32Array(w*this.H);this.mask=new Uint8Array(w*this.H);if(this.H===VIEW_HEIGHT)this.paintGround();
   }
   private set(x:number,y:number,c:number){
     const i=y*this.W+x;this.buf[i]=c;
@@ -47,14 +48,14 @@ export class Screen{
     this.mask[i]=1;const b=this.box;
     if(x<b[0])b[0]=x;if(y<b[1])b[1]=y;if(x>b[2])b[2]=x;if(y>b[3])b[3]=y;
   }
-  px(x:number,y:number,c:number){x=Math.round(x+this.ox);y=Math.round(y);if(x>=0&&x<this.W&&y>=0&&y<H)this.set(x,y,c);}
+  px(x:number,y:number,c:number){x=Math.round(x+this.ox);y=Math.round(y);if(x>=0&&x<this.W&&y>=0&&y<this.H)this.set(x,y,c);}
   /** Draw something, then put a dark line around all of it. */
   outlined(draw:()=>void,ink=INK){
-    const {W,mask}=this,b=this.box=[W,H,-1,-1];
+    const {W,H,mask}=this,b=this.box=[W,this.H,-1,-1];
     this.tracing=true;draw();this.tracing=false;
     if(b[2]<0)return;
-    const at=(x:number,y:number)=>x>=0&&x<W&&y>=0&&y<H&&mask[y*W+x];
-    for(let y=Math.max(0,b[1]-1);y<=Math.min(H-1,b[3]+1);y++)for(let x=Math.max(0,b[0]-1);x<=Math.min(W-1,b[2]+1);x++)
+    const at=(x:number,y:number)=>x>=0&&x<W&&y>=0&&y<this.H&&mask[y*W+x];
+    for(let y=Math.max(0,b[1]-1);y<=Math.min(this.H-1,b[3]+1);y++)for(let x=Math.max(0,b[0]-1);x<=Math.min(W-1,b[2]+1);x++)
       if(!mask[y*W+x]&&(at(x-1,y)||at(x+1,y)||at(x,y-1)||at(x,y+1)))this.buf[y*W+x]=ink;
     for(let y=b[1];y<=b[3];y++)mask.fill(0,y*W+b[0],y*W+b[2]+1);
   }
@@ -62,7 +63,7 @@ export class Screen{
   limb(x0:number,y0:number,r0:number,x1:number,y1:number,r1:number,p:Tones){
     x0+=this.ox;x1+=this.ox;
     const R=Math.max(r0,r1)+1,a=Math.max(0,Math.floor(Math.min(x0,x1)-R)),b=Math.min(this.W-1,Math.ceil(Math.max(x0,x1)+R)),
-      c=Math.max(0,Math.floor(Math.min(y0,y1)-R)),d=Math.min(H-1,Math.ceil(Math.max(y0,y1)+R)),dx=x1-x0,dy=y1-y0,l=dx*dx+dy*dy||1;
+      c=Math.max(0,Math.floor(Math.min(y0,y1)-R)),d=Math.min(this.H-1,Math.ceil(Math.max(y0,y1)+R)),dx=x1-x0,dy=y1-y0,l=dx*dx+dy*dy||1;
     for(let y=c;y<=d;y++)for(let x=a;x<=b;x++){
       const t=Math.max(0,Math.min(1,((x-x0)*dx+(y-y0)*dy)/l)),r=r0+(r1-r0)*t,ex=x-(x0+dx*t),ey=y-(y0+dy*t),e=Math.hypot(ex,ey);
       if(e>r)continue;
@@ -73,7 +74,7 @@ export class Screen{
   }
   oval(cx:number,cy:number,rx:number,ry:number,p:Tones){
     cx+=this.ox;
-    for(let y=Math.max(0,Math.floor(cy-ry));y<=Math.min(H-1,cy+ry);y++)for(let x=Math.max(0,Math.floor(cx-rx));x<=Math.min(this.W-1,cx+rx);x++){
+    for(let y=Math.max(0,Math.floor(cy-ry));y<=Math.min(this.H-1,cy+ry);y++)for(let x=Math.max(0,Math.floor(cx-rx));x<=Math.min(this.W-1,cx+rx);x++){
       const u=(x-cx)/rx,v=(y-cy)/ry;if(u*u+v*v>1)continue;
       const tone=Math.floor(((-u*.7-v*.7)*.5+.5)*3.6+.4+(BAYER[(y&3)*4+(x&3)]-.5)*.6);
       this.set(x,y,p[Math.max(0,Math.min(3,tone))]);
@@ -82,7 +83,7 @@ export class Screen{
   /** Darkens whatever is already there. */
   shadow(cx:number,cy:number,rx:number,ry:number){
     cx+=this.ox;
-    for(let y=Math.max(0,Math.floor(cy-ry));y<=Math.min(H-1,cy+ry);y++)for(let x=Math.max(0,Math.floor(cx-rx));x<=Math.min(this.W-1,cx+rx);x++){
+    for(let y=Math.max(0,Math.floor(cy-ry));y<=Math.min(this.H-1,cy+ry);y++)for(let x=Math.max(0,Math.floor(cx-rx));x<=Math.min(this.W-1,cx+rx);x++){
       if(((x-cx)/rx)**2+((y-cy)/ry)**2>1)continue;
       const i=y*this.W+x,v=this.buf[i];
       this.buf[i]=(0xff000000|((v>>>16&255)*.58)<<16|((v>>>8&255)*.58)<<8|(v&255)*.55)>>>0;
@@ -209,13 +210,12 @@ export function batter(s:Screen,x:number,y:number,p:Pose,k=depth(y)*1.12){
     for(let i=0;i<3;i++)s.limb(hx-5*k,hy+(1+i*1.6)*k,.3,hx+1*k,hy+(1.3+i*1.6)*k,.3,[WHITE[1],WHITE[1],WHITE[2],WHITE[3]]);
   });
 }
-/** Shirt numbers, three pixels by five. */
-const DIGITS:Record<string,string>={1:'010110010010111',4:'101101111001001',7:'111001010010010',8:'111101111101111',9:'111101111001111'};
 /** Anyone in whites. back: seen from behind. up: 0 arms down to 1 both arms up. */
-type Man={run?:number;up?:number;armR?:Point;/** Both hands together, as for a catch. */hands?:Point;crouch?:number;back?:boolean;cap?:Tones;skin?:Tones;gloves?:boolean;bat?:boolean;/** Shirt number, seen from behind. */number?:string;k?:number};
-export function fielder(s:Screen,x:number,y:number,{run=0,up=0,armR,hands,crouch=0,back=false,cap=HELM,skin=PINK,gloves=false,bat=false,number,k=depth(y)}:Man={}){
+type Man={run?:number;up?:number;armR?:Point;/** Both hands together, as for a catch. */hands?:Point;crouch?:number;back?:boolean;cap?:Tones;skin?:Tones;gloves?:boolean;bat?:boolean;/** A cable-knit cricket jumper, with or without sleeves. */jumper?:'long'|'sleeveless';k?:number};
+export function fielder(s:Screen,x:number,y:number,{run=0,up=0,armR,hands,crouch=0,back=false,cap=HELM,skin=PINK,gloves=false,bat=false,jumper,k=depth(y)}:Man={}){
   const q=(a:number,b:number):[number,number]=>[x+a*k,y-b*k],L=(a:number,b:number,ra:number,c:number,d:number,rb:number,p:Tones)=>s.limb(...q(a,b),ra*k,...q(c,d),rb*k,p);
-  const sw=Math.sin(run),hy=27-crouch*9,ny=46-crouch*15,padded=bat||gloves,trim=bat?TRIM:CAP;
+  const sw=Math.sin(run),hy=27-crouch*9,ny=46-crouch*15,padded=bat||gloves,trim=bat?TRIM:CAP,second=bat?GOLD:RED,body=jumper?WOOL:WHITE,sleeve=jumper==='long'?WOOL:WHITE;
+  const stripe=(t:Tones):Tones=>[t[1],t[1],t[2],t[2]];
   s.shadow(x+4*k,y+1,15*k,3.4*k);
   s.outlined(()=>{
     const leg=(side:number,sg:number)=>{
@@ -232,21 +232,28 @@ export function fielder(s:Screen,x:number,y:number,{run=0,up=0,armR,hands,crouch
     const hand=(side:number):Point=>hands?[hands[0]+side*2.6,hands[1]]:(side>0&&armR)||(up?[side*lerp(12,13,up),lerp(24,72,up)]:crouch?[side*5,18]:[side*(10.5),25+(run?side*sw*8:0)]);
     const arm=(side:number)=>{
       const [ax,ay]=hand(side),sx=side*7.4,ex=lerp(sx,ax,.5)+side*2.2,ey=lerp(ny-4,ay,.5)-(ay>ny?0:1);
-      L(sx,ny-4,3.4,ex,ey,2.7,WHITE);L(ex,ey,2.2,ax,ay,1.7,skin);
-      if(k>.8)L(ex-1.6,ey-.4,.6,ex+1.6,ey-.4,.6,[trim[1],trim[1],trim[2],trim[2]]);
+      L(sx,ny-4,3.4,ex,ey,2.7,sleeve);
+      if(jumper==='long'){const wx=lerp(ex,ax,.78),wy=lerp(ey,ay,.78);L(ex,ey,2.6,wx,wy,2.2,WOOL);L(wx,wy,1.9,ax,ay,1.7,skin);L(wx-1.5,wy,.5,wx+1.5,wy,.5,stripe(trim));}
+      else L(ex,ey,2.2,ax,ay,1.7,skin);
       s.oval(...q(ax,ay),(gloves?3.8:bat?2.7:2.1)*k,(gloves?4.2:bat?2.9:2.3)*k,gloves?GLOVE:bat?WHITE:skin);
       if(bat&&side<0){L(ax,ay,1.1,ax-.5,ay-7,1.1,BLACK);L(ax-.5,ay-8,2.2,ax-1.5,1.5,2.9,BAT);L(ax-.6,ay-10,.5,ax-1.4,3,.5,WOOD);}
     };
     if(!back&&!crouch){arm(-1);arm(1);}
     // Broad shoulders down to a narrow waist, then a belt.
-    L(-4.6,ny-4,5,-1.6,hy+5,4.3,WHITE);L(4.6,ny-4,5,1.6,hy+5,4.3,WHITE);L(0,ny-4,5.4,0,hy+5,4.6,WHITE);
+    L(-4.6,ny-4,5,-1.6,hy+5,4.3,body);L(4.6,ny-4,5,1.6,hy+5,4.3,body);L(0,ny-4,5.4,0,hy+5,4.6,body);
+    if(jumper){
+      // Cables run down it, and the club colours go round the waist.
+      for(const cx of k>.85?[-4.2,0,4.2]:[-3,3])for(let h=hy+6,n=0;h<ny-3;h+=1/k,n++)s.px(...q(cx+[-.9,0,.9,0][n&3]/k*.9,h),WOOL[n&1?1:0]);
+      L(-4.8,hy+3.6,.6,4.8,hy+3.6,.6,stripe(trim));L(-4.6,hy+2.2,.6,4.6,hy+2.2,.6,stripe(second));
+    }
     L(-5,hy+.6,.8,5,hy+.6,.8,[CREAM[0],CREAM[1],CREAM[1],CREAM[1]]);
     if(back){
       L(-4,ny-1,.6,4,ny-1,.6,[WHITE[1],WHITE[1],WHITE[2],WHITE[2]]);
-      if(number&&k>.8){
-        const [nx,nt]=q(0,ny-5),width=number.length*4-1;
-        [...number].forEach((digit,n)=>[...(DIGITS[digit]??'')].forEach((on,i)=>{if(on==='1')s.px(Math.round(nx-width/2)+n*4+i%3,Math.round(nt)+Math.floor(i/3),trim[1]);}));
-      }
+      if(jumper){L(-3.6,ny-.4,.6,3.6,ny-.4,.6,stripe(trim));L(-3.2,ny-1.8,.5,3.2,ny-1.8,.5,stripe(second));}
+    }else if(jumper){
+      // The V-neck, with the shirt showing inside it.
+      L(0,ny-.5,2.6,0,ny-3,1.2,WHITE);
+      for(const side of [-1,1]){L(side*3.9,ny+.4,.6,0,ny-7.4,.6,stripe(trim));L(side*4.9,ny-1,.5,0,ny-9.2,.5,stripe(second));}
     }else{
       // An open collar, a placket and the club badge.
       for(let i=0;i<3;i++){s.px(...q(-2.4+i*.9,ny+.4-i*2),trim[1]);s.px(...q(2.4-i*.9,ny+.4-i*2),trim[1]);}
@@ -370,16 +377,17 @@ export function drawScene(s:Screen,{play,partner,clock,field,style}:{play?:Play;
     if(held)s.oval(p.x+2*p.k,p.y-(lerp(20,66,appeal)+3)*p.k,1.8,1.8,RED);
   });
   ring.forEach((p,i)=>{
+    const jumper=i===0?'sleeveless' as const:undefined; // somebody always feels the cold
     const mine=(side<0)===(i===0),chasing=chase>0&&mine,x=p.x+(chasing?side*chase*(kind==='run-out'?9:20):0);
     if(kind==='caught'&&mine&&hit>0){
       const held=hit>moment,at:Point=held?[0,lerp(61,72,appeal)]:reach(ease((hit-.5)/.4),[0,61]);
-      fielder(s,x,p.y,{hands:hit>.5?at:undefined,cap:CAP,skin:p.skin,k:p.k});
+      fielder(s,x,p.y,{hands:hit>.5?at:undefined,jumper,cap:CAP,skin:p.skin,k:p.k});
       if(held)s.oval(x,p.y-(at[1]+3)*p.k,2,2,RED);
       return;
     }
     // A run-out: pick up on the move and throw.
     const throwing=kind==='run-out'&&mine&&hit>.68&&hit<1;
-    fielder(s,x,p.y,{crouch:chasing||joy?0:ready,run:chasing&&chase<1?clock*17:0,up:joy*.9,armR:throwing?[9+Math.sin((hit-.68)*12)*8,40+Math.cos((hit-.68)*12)*22]:undefined,cap:CAP,skin:p.skin,k:p.k});
+    fielder(s,x,p.y,{crouch:chasing||joy?0:ready,run:chasing&&chase<1?clock*17:0,up:joy*.9,armR:throwing?[9+Math.sin((hit-.68)*12)*8,40+Math.cos((hit-.68)*12)*22]:undefined,jumper,cap:CAP,skin:p.skin,k:p.k});
   });
   const collects=kind==='miss'||kind==='leave'||kind==='caught-behind',kx=collects&&hit>-.2?-17:-15,holds=(kind==='miss'||kind==='caught-behind')&&hit>.18;
   fielder(s,kx,84,{crouch:appeal?0:.85,up:holds?0:appeal*.8,hands:holds?[0,lerp(20,68,appeal)]:undefined,gloves:true,cap:CAP,k:.62});
@@ -403,19 +411,19 @@ export function drawScene(s:Screen,{play,partner,clock,field,style}:{play?:Play;
   const walking=partner!==undefined&&chat>0&&chat<1?clock*11:0;
   if(ran>0||chat>0){
     const y=ran>0?lerp(98,216,crossed):lerp(98,136,chat),x=ran>0?lerp(6,-52,crossed):lerp(9,-9,chat);
-    order.push([y,()=>fielder(s,x,y,{run:stride||walking,bat:true,number:'7',back:returning||(walking>0&&partner!>P.leave),k:depth(y)*1.05})]);
+    order.push([y,()=>fielder(s,x,y,{run:stride||walking,bat:true,back:returning||(walking>0&&partner!>P.leave),k:depth(y)*1.05})]);
     const y2=ran>0?lerp(216,98,crossed):lerp(217,150,chat),x2=ran>0?lerp(79,34,crossed):lerp(79,18,chat);
-    order.push([y2,()=>fielder(s,x2,y2,{run:stride||walking,bat:true,number:'14',back:!returning&&!(walking>0&&partner!>P.leave),k:depth(y2)*1.05})]);
+    order.push([y2,()=>fielder(s,x2,y2,{run:stride||walking,bat:true,jumper:'long',back:!returning&&!(walking>0&&partner!>P.leave),k:depth(y2)*1.05})]);
   }else{
-    order.push([97,()=>batter(s,9,97,p)],[217,()=>fielder(s,79,217,{back:true,bat:true,number:'14',k:depth(217)*1.05})]);
+    order.push([97,()=>batter(s,9,97,p)],[217,()=>fielder(s,79,217,{back:true,bat:true,jumper:'long',k:depth(217)*1.05})]);
   }
   // Bowler: in from the left of the umpire, then away to the off side.
   if(play){
     const run=clamp(t/release),after=t-release;
     const y=after<0?lerp(how.from,206,run):206-ease(after/.7)*26,x=after<0?lerp(-72,-22,run):-22-ease(after/.8)*16+(runs?ease(hit/.6)*38:0); // behind the stumps for the throw
     const swing=after>-.22&&after<.2?after/.2*1.9:null;
-    order.push([Math.min(y,390),()=>fielder(s,x,y,{back:true,number:'9',run:after<.5?t*how.stride:0,up:appeal,armR:swing===null?undefined:[9+Math.sin(swing)*12,42+Math.cos(swing)*27],hands:kind==='caught-bowled'&&hit>.2?[9,lerp(lerp(24,56,ease((hit-.2)/.25)),74,appeal)]:undefined,cap:how.hair,skin:how.skin,k:depth(y)*1.04})]);
-  }else order.push([236,()=>fielder(s,-72,236,{back:true,number:'9',cap:how.hair,skin:how.skin,k:depth(236)})]);
+    order.push([Math.min(y,390),()=>fielder(s,x,y,{back:true,jumper:style==='spin'?'sleeveless':undefined,run:after<.5?t*how.stride:0,up:appeal,armR:swing===null?undefined:[9+Math.sin(swing)*12,42+Math.cos(swing)*27],hands:kind==='caught-bowled'&&hit>.2?[9,lerp(lerp(24,56,ease((hit-.2)/.25)),74,appeal)]:undefined,cap:how.hair,skin:how.skin,k:depth(y)*1.04})]);
+  }else order.push([236,()=>fielder(s,-72,236,{back:true,jumper:style==='spin'?'sleeveless':undefined,cap:how.hair,skin:how.skin,k:depth(236)})]);
   order.push([222,()=>wicket(s,0,222,depth(222),kind==='run-out'&&hit>moment?hit-moment:0)]);
   let over:Ball|null=null;
   if(play&&t>=release){

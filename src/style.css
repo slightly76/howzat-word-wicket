@@ -204,25 +204,14 @@ body{height:100vh;height:100dvh;overflow:hidden}
 @media(max-width:330px){.word-heading-group{gap:2px 3px}#word-over-heading{font-size:9px;letter-spacing:0}#bowler-name{font-size:11px}#guesses{font-size:9px}}
 /* A skippable broadcast-style cutaway replaces the board itself. */
 .bowler-intro{position:absolute;inset:0;z-index:3;display:flex;align-items:stretch;width:100%;height:100%;border:1px solid var(--bowler-colour);padding:0;background:#172b23;color:#f7f0d8;text-align:left;cursor:pointer;overflow:hidden;animation:bowler-enter 220ms ease-out,bowler-leave 220ms calc(var(--bowler-intro-duration) - 220ms) ease-in forwards;font:inherit}
-.bowler-portrait{width:36%;height:100%;object-fit:cover;background:#3b624a;flex:none;align-self:center}
+.bowler-portrait{width:36%;height:100%;object-fit:cover;image-rendering:pixelated;background:#3b624a;flex:none;align-self:center}
 .bowler-intro-copy{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:3px;padding:6px 8px;border-left:2px solid var(--bowler-colour);min-width:0}
 .bowler-intro-copy small{font-size:9px;letter-spacing:1.4px;color:#d2d9b9}
 .bowler-intro-copy strong{font-family:Teko,"Rubik Variable",sans-serif;font-style:normal;font-size:clamp(20px,6.5vw,30px);line-height:.95;color:var(--bowler-colour);font-weight:700}
 .bowler-intro-copy>span:not(.bowler-intro-symbol){font-size:clamp(10px,2.9vw,13px);font-weight:600;line-height:1.15}
 .bowler-intro-symbol svg{width:40px;height:32px;display:block}
-.bowler-intro-ball,.bowler-hand-left,.bowler-hand-right{transform-box:fill-box;transform-origin:center}
-.bowler-intro[data-style="fast"] .bowler-intro-ball{animation:polish-ball .35s steps(3,end) infinite alternate}
-.bowler-intro[data-style="fast"] .bowler-hand-left{animation:polish-hand .35s steps(3,end) infinite alternate}
-.bowler-intro[data-style="swing"] .bowler-intro-ball{animation:seam-check 1s steps(5,end) infinite alternate}
-.bowler-intro[data-style="swing"] .bowler-hand-right{animation:seam-hand 1s steps(5,end) infinite alternate}
-.bowler-intro[data-style="spin"] .bowler-intro-ball{animation:spin-toss .85s steps(8,end) infinite}
 @keyframes bowler-enter{from{opacity:0}to{opacity:1}}
 @keyframes bowler-leave{from{opacity:1}to{opacity:0}}
-@keyframes polish-ball{to{transform:translateX(-7px) rotate(25deg)}}
-@keyframes polish-hand{to{transform:translateX(5px)}}
-@keyframes seam-check{to{transform:translateY(-9px) rotate(65deg)}}
-@keyframes seam-hand{to{transform:translateY(-6px)}}
-@keyframes spin-toss{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-29px) rotate(180deg)}}
 @media(prefers-reduced-motion:reduce){.bowler-intro,.bowler-intro *{animation:none!important}}
 
 
@@ -357,7 +346,7 @@ body{height:100vh;height:100dvh;overflow:hidden}
 .commentary[data-tone="fast"]{--tone:#88d7ff}
 .commentary[data-tone="swing"]{--tone:#f5a043}
 .commentary[data-tone="spin"]{--tone:#b7a0e8}
-#commentator-portrait{display:block;flex:none;height:100%;width:auto;aspect-ratio:62/46;image-rendering:pixelated;background:#263f35}
+#commentator-portrait{display:block;flex:none;height:100%;width:auto;aspect-ratio:76/56;image-rendering:pixelated;background:#263f35}
 .commentary-copy{
   flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:2px;
   padding:2px 6px 0 9px;border-left:3px solid var(--tone);

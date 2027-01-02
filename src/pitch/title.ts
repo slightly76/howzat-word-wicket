@@ -30,7 +30,7 @@ export function drawTitle(s:Screen){
     put(x,y,strip?P[fleck<.1?0:fleck>.88?2:1]:G[(along^across?2:1)+(fleck<.05?1:0)-(fleck>.96?1:0)]);
   }
   for(let y=251;y<253;y++)for(let x=-112;x<88;x++)put(x,y,hex('#f6f3e2')>>>0);
-  fielder(s,-146,208,{crouch:.7,cap:CAP,skin:BROWN,k:.98});
+  fielder(s,-146,208,{crouch:.7,jumper:'sleeveless',cap:CAP,skin:BROWN,k:.98});
   fielder(s,136,206,{crouch:.5,cap:CAP,k:.92});
   fielder(s,-78,222,{crouch:.45,cap:CAP,gloves:true,k:1.15});
   wicket(s,-42,238,1.3);
