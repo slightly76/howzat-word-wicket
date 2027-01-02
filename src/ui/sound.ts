@@ -47,6 +47,13 @@ function crack(out:Float32Array,at:number,bands:readonly (readonly [number,numbe
     for(let i=0;i<heard.length;i++)out[start+i]+=heard[i]/top*level;
   }
 }
+/** The tick of a hard seam on the face, on top of everything else. Pressed
+ * afterwards, so that its spike does not turn the rest of the hit down. */
+function click(out:Float32Array,random:()=>number){
+  const top=out.reduce((most,value)=>Math.max(most,Math.abs(value)),0);
+  crack(out,0,[[3400,1,1.4,.75*top],[5600,1,.8,.45*top]],random);
+  press(out,2.6);
+}
 /** Let a little ringing wood back in, as a share of the whole sound. */
 function woody(out:Float32Array,knocks:readonly (readonly [number,readonly (readonly [number,number,number])[]])[],share:number){
   const wood=new Float32Array(out.length),peak=(wave:Float32Array)=>wave.reduce((most,value)=>Math.max(most,Math.abs(value)),0)||1;
@@ -98,20 +105,22 @@ const AH=[760,1180,2600],OH=[480,880,2400],OO=[340,820,2200];
 export function renderSound(cue:SoundCue,random:()=>number=Math.random):Float32Array{
   let out:Float32Array;
   switch(cue){
-    // Leather on willow is one dry crack, over in about 25ms. A fifth of it is
+    // Leather on willow is one dry crack, over in about 25ms. A third of it is
     // ringing wood: much more than that sounds like a stump, or a xylophone.
     case 'bat':
       out=samples(.3);
       crack(out,0,[[420,1.1,7,1.3],[1150,1.2,5,1.9],[2500,.9,2.5,1.5]],random);
       press(out,2.8);
-      woody(out,[[0,[[205,34,.75],[545,46,1.25],[1010,30,1],[1730,9,.5]]]],.2);
+      woody(out,[[0,[[205,34,.75],[545,46,1.25],[1010,30,1],[1730,9,.5]]]],.32);
+      click(out,random);
       echo(out,.09,.05);
       break;
     case 'power':
       out=samples(.4);
       crack(out,0,[[190,1,13,1.3],[400,1.1,9,1.6],[1050,1.2,6,2],[2400,.9,3,1.5]],random);
       press(out,3);
-      woody(out,[[0,[[118,70,1],[212,48,.9],[468,58,1.3],[905,36,1.05],[1560,11,.5]]]],.2);
+      woody(out,[[0,[[118,70,1],[212,48,.9],[468,58,1.3],[905,36,1.05],[1560,11,.5]]]],.32);
+      click(out,random);
       echo(out,.1,.08);echo(out,.21,.04);
       break;
     case 'block':out=samples(.18);knock(out,0,[[290,32,1],[640,16,.5]],.3,random);break;
@@ -126,7 +135,7 @@ export function renderSound(cue:SoundCue,random:()=>number=Math.random):Float32A
       crack(out,0,[[120,.8,32,1.7],[300,.8,16,1.4]],random);
       for(const [at,tone,level] of three)crack(out,at,[[330*tone,.9,15,level],[820*tone,1,10,1.2*level],[1900*tone,.8,4,level]],random);
       press(out,2.2);
-      woody(out,three.map(([at,tone,level])=>[at,[[410*tone,30,level],[1130*tone,16,.8*level],[2210*tone,7,.4*level]]]),.2);
+      woody(out,three.map(([at,tone,level])=>[at,[[410*tone,30,level],[1130*tone,16,.8*level],[2210*tone,7,.4*level]]]),.32);
       break;
     }
     case 'glass':{
