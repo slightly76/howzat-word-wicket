@@ -1,18 +1,13 @@
 /// <reference types="vite/client" />
-import Phaser from 'phaser';
-import { StadiumScene } from './scenes/StadiumScene';
+import { UmpireView } from './pitch/UmpireView';
 import { bowl, nextOver, nextWord, currentWordDeliveries, startMatch, nextBowler, HOWZAT, recoveryForBall, buyPartnerHint, partnerHintUnavailable, PARTNER_HINT_COST, type Delivery, type Innings, type Over } from './game/over';
-import { BALLS_PER_OVER, isWordLength, bowlingLengthLabel, pickBowlingLength, pickAnswer, letterMarks, type Mark } from './game/words';
+import { BALLS_PER_OVER, bowlingLengthLabel, pickBowlingLength, pickAnswer, letterMarks, type Mark } from './game/words';
 import { setPlateValue, setAppealPlates, isDismissalWarning, popBall, flyRuns, clearRunFlight, setScoreboardAnimationSpeed } from './ui/scoreboard';
-import { ballScorecard, overRuns, renderBallScorecard } from './ui/ballScorecard';
+import { ballScorecard, overRuns } from './ui/ballScorecard';
 import { guessHistoryRows } from './ui/guessHistory';
-import { carriedClueColumns } from './ui/carriedClues';
-import { dismissalPreviewRoll } from './ui/shotVisual';
-import { deliveryPreviewStyle } from './ui/deliveryMotion';
-import { strokePreview } from './ui/shotDirection';
-import { fieldForOver, fieldPreview, hasSlip, FIELD_HELP } from './ui/fieldSettings';
-import { createShotOverlay, shotPresentation, partnerPresentation } from './ui/shotOverlay';
-import { BOWLER_RULES, type BowlingStyle } from './game/bowling';
+import { fieldForOver, fieldPreview, FIELD_HELP } from './ui/fieldSettings';
+import { createShotOverlay, shotEmphasis } from './ui/shotOverlay';
+import { BOWLER_RULES, BOWLING_STYLES, type BowlingStyle } from './game/bowling';
 import { bowlerIcon, bowlerPortrait, BOWLER_INTRO_MS } from './ui/bowlerPresentation';
 import { MATCH_FORMATS, OPEN_FORMATS, type MatchMode } from './game/match';
 import { currentStreak, dailyBall, dailyDate, dailyNumber, dailyPlan, loadDaily, loadDailyLog, recordDaily, saveDaily, saveDailyLog, shareText, startDaily, type DailyGame, type DailyResult } from './game/daily';
@@ -22,44 +17,39 @@ import { Commentator, typeLine } from './ui/commentator';
 import { createLinePicker, deliveryReport, overReport, partnerReport, rejectedReport, waitingReport, welcomeReport, type Commentary, type Report } from './ui/commentary';
 import { logoMarkup } from './ui/logo';
 import { instructionsMarkup, skipInstructions, saveSkipInstructions } from './ui/instructions';
-import { loadSettings, saveSettings, matchRules, enabledBowlers, rulesKey, rulesLabel, allMatchRules, animationMultiplier, animationsAllowed, CLASSIC_RULES, FULL_RULES, ANIMATION_SPEEDS, type GameSettings, type AnimationSpeed, type MatchRules } from './game/settings';
+import { loadSettings, saveSettings, matchRules, enabledBowlers, rulesKey, rulesLabel, allMatchRules, animationMultiplier, animationsAllowed, CLASSIC_RULES, FULL_RULES, ANIMATION_SPEEDS, WORD_LAYOUTS, wordLayout, type WordLayout, type GameSettings, type AnimationSpeed, type MatchRules } from './game/settings';
 import { Sounds, resultCue } from './ui/sound';
 import './style.css';
+import './pitch/layout.css';
 
 const app = document.querySelector<HTMLElement>('#app')!;
 app.innerHTML = `
 <h1 class="visually-hidden">Howzat! Word Wicket</h1>
+<div class="scorehead"><div class="word-heading-group"><button id="bowler-badge" type="button" aria-expanded="false" aria-controls="bowler-help"></button><span id="bowler-name"></span><h2 id="word-over-heading">WORD OVER</h2></div><div id="guesses"><span id="word-number"></span><span id="match-status" hidden role="status"></span><span id="recovery-count"></span><span id="next-bowler"></span></div></div>
 <div id="stage">
-  <div id="stadium" aria-hidden="true">
-    <div id="stadium-canvas"></div>
-    <div id="shot-caption"></div>
-  </div>
+  <canvas id="pitch" aria-hidden="true"></canvas>
+  <section class="ground-board" aria-label="Cricket scoreboard">
+    <div class="board-runs"><strong id="score">000</strong><span>Runs</span></div>
+    <div class="board-overs"><span>Overs<span id="overs-limit"></span></span><strong id="over-number">0.0</strong></div>
+    <div class="board-over"><span>This over</span><strong id="over-runs">0</strong></div>
+    <div class="appeal" id="appeal" aria-label="HOWZAT: no letters revealed"></div>
+  </section>
+  <canvas id="field-map" width="60" height="54" aria-hidden="true"></canvas>
+  <canvas id="air" aria-hidden="true"></canvas>
+  <div id="shot-caption" aria-hidden="true"></div>
+  <div id="partner-bubble" aria-hidden="true" hidden></div>
   <button id="bowler-intro" class="bowler-intro" type="button" hidden aria-label="Skip bowler introduction"></button>
 </div>
-<section class="scoreboard" aria-label="Cricket scoreboard">
-  <div class="score-stats">
-    <div><span>RUNS</span><strong id="score">000</strong></div>
-    <div><span>OVERS<span id="overs-limit"></span></span><strong id="over-number">0.0</strong></div>
-    <div><span>THIS OVER</span><strong id="over-runs">0</strong></div>
-  </div>
-  <div class="appeal" id="appeal" aria-label="HOWZAT: no letters revealed"></div>
-  <div id="ball-scorecard" role="list" aria-label="Ball-by-ball scorecard"></div>
-</section>
-<section class="scorecard" aria-label="Current over">
-  <div class="scorehead"><div class="word-heading-group"><button id="bowler-badge" type="button" aria-expanded="false" aria-controls="bowler-help"></button><span id="bowler-name"></span><h2 id="word-over-heading">WORD OVER</h2></div><div id="guesses"><span id="word-number"></span><span id="match-status" hidden role="status"></span><span id="recovery-count"></span><span id="next-bowler"></span></div></div>
+<section id="words" aria-label="Current over">
+  <div id="resumed-row" hidden><button id="prior-toggle" type="button" aria-controls="prior-panel" aria-expanded="false">Earlier guesses</button></div>
+  <div id="deliveries" role="list" aria-label="Over guess history"></div>
+  <section id="prior-panel" role="region" aria-label="Earlier guesses for this word" hidden>
+    <div class="prior-head"><strong>Earlier guesses · same word</strong><button id="prior-close" type="button" aria-label="Close earlier guesses">Close</button></div>
+    <div id="prior-list" tabindex="0"></div>
+  </section>
   <div id="bowler-help" role="region" aria-label="Bowling and fielding information" hidden><strong id="bowling-help-title"></strong><p id="bowling-help-rule"></p><strong id="field-help-title"></strong><p id="field-help-rule"></p><small>Your first guess at each new word never adds HOWZAT letters. Field settings change the animation, not the scoring rules.</small></div>
-  <div id="resumed-row" hidden><strong>RESUMED WORD</strong><button id="prior-toggle" type="button" aria-controls="prior-panel" aria-expanded="false">Earlier guesses</button></div>
-  <div class="ball-labels" id="letter-labels" role="group" aria-label="Word positions and partner clue"></div>
-  <div id="carry-clues" class="ball-labels" role="group" aria-label="Discoveries from previous overs by guessed position" hidden></div>
-  <div id="history-area">
-    <div id="deliveries" role="list" aria-label="Over guess history" tabindex="0"></div>
-    <section id="prior-panel" role="region" aria-label="Earlier guesses for this word" hidden>
-      <div class="prior-head"><strong>Earlier guesses · same word</strong><button id="prior-close" type="button" aria-label="Close earlier guesses">Close</button></div>
-      <div id="prior-list" tabindex="0"></div>
-    </section>
-  </div>
-  <div class="commentary"><canvas id="commentator-portrait" width="62" height="46" aria-hidden="true"></canvas><div class="commentary-copy"><div role="status" aria-live="polite" aria-atomic="true"><p id="message"></p><p id="commentary-spoken" class="visually-hidden"></p></div><p id="commentary-line" aria-hidden="true"></p></div></div>
 </section>
+<div class="commentary"><canvas id="commentator-portrait" width="62" height="46" aria-hidden="true"></canvas><div class="commentary-copy"><div role="status" aria-live="polite" aria-atomic="true"><p id="message"></p><p id="commentary-spoken" class="visually-hidden"></p></div><p id="commentary-line" aria-hidden="true"></p></div></div>
 <div id="control-dock"><div id="controls-area">
 <div id="keyboard" aria-label="On-screen keyboard"></div>
 <button id="continue" type="button" hidden></button>
@@ -132,40 +122,23 @@ ${instructionsMarkup("Each over is short (4 letters), good length (5 letters), o
   <fieldset class="settings-section"><legend>ANIMATION SPEED</legend>
     <div class="settings-speed">${ANIMATION_SPEEDS.map(speed=>`<label><input type="radio" name="animation-speed" value="${speed}"><span>${speed[0].toUpperCase()+speed.slice(1)}</span></label>`).join('')}</div>
   </fieldset>
+  <fieldset class="settings-section"><legend>WORDS DURING A SHOT</legend>
+    <div class="settings-speed settings-words">${WORD_LAYOUTS.filter(layout=>layout!=='auto').map(layout=>`<label data-layout="${layout}"><input type="radio" name="word-layout" value="${layout}"><span>${({beside:'Beside',dim:'Dim',hide:'Hide',stay:'Stay'})[layout]}</span></label>`).join('')}</div>
+  </fieldset>
   <fieldset class="settings-section"><legend>SOUND</legend>
     <label class="settings-row"><span class="settings-copy"><strong>Bat and crowd sounds</strong><small>Plays a sample when switched on</small></span><input type="checkbox" role="switch" id="settings-sound" class="settings-switch" /></label>
   </fieldset>
-  <p class="summary-note" id="settings-note" role="status">Gameplay changes take effect next innings. Animation and sound changes apply when saved.</p>
+  <p class="summary-note" id="settings-note" role="status">Gameplay changes take effect next innings. Other changes apply when saved.</p>
   <div class="summary-actions"><button id="settings-save" type="button">Save &amp; close</button><button id="settings-cancel" type="button">Cancel</button></div>
   <div class="dialog-links"><a href="./dictionary-notices.txt" target="_blank" rel="noopener">Dictionary credits</a></div>
 </dialog>`;
 
-const stadium = new StadiumScene(()=>{
-  restStadium();
-  // Development-only animation previews: never bowl a ball or change the score.
-  if(!import.meta.env.DEV)return;
-  const params=new URLSearchParams(window.location.search);
-  const preview=params.get('preview');
-  const requestedLength=Number(params.get('length'));
-  const length=isWordLength(requestedLength)?requestedLength:5;
-  const deliveryStyle=deliveryPreviewStyle(preview);
-  const style=deliveryStyle??deliveryPreviewStyle('delivery-'+params.get('bowler'))??'medium';
-  const formation=fieldPreview(preview);
-  const requestedField=formation??fieldPreview('field-'+params.get('field'))??'balanced';
-  const field=preview==='caught-slip'&&!hasSlip(requestedField)?'balanced':requestedField;
-  const roll=dismissalPreviewRoll(preview);
-  if(formation||deliveryStyle||preview==='carpark-six'||preview==='four'||preview==='six'||preview==='fielded'||preview==='single'||preview==='double'||roll!==undefined){
-    const out=roll!==undefined;
-    const delivery=deliveryStyle||formation||preview==='single'?{outcome:'runs',runs:1} as const:preview==='double'?{outcome:'runs',runs:2} as const:out?{outcome:'appeal',runs:0} as const:preview==='fielded'?{outcome:'runs',runs:3} as const:preview==='four'?{outcome:'four',runs:4} as const:{outcome:'six',runs:6} as const;
-    const visual=stadium.playShot(delivery,out,()=>roll??(preview==='carpark-six'?0:0.5),style,field,length,strokePreview(params.get('stroke')));
-    if(visual)shotOverlay.show(shotPresentation(delivery,out,visual,style),undefined,true);
-  }
-},(caption,final)=>{
+const canvas=(id:string)=>document.getElementById(id) as HTMLCanvasElement;
+const stadium=new UmpireView(canvas('pitch'),canvas('air'),canvas('field-map'),(caption,final)=>{
   // The decision belongs to the current visual, not the innings state.
-  if(el('stadium').classList.contains('shot-visible')){
-    el('shot-caption').textContent=caption;
-    if(final){releaseBoard();shotOverlay.result();}
-  }
+  if(app.dataset.shot===undefined)return;
+  el('shot-caption').textContent=caption;
+  if(final){releaseBoard();shotOverlay.result();}
 },cue=>sounds.play(cue));
 const sounds=new Sounds();
 const recordStorage=(()=>{try{return window.localStorage;}catch{return undefined;}})();
@@ -185,9 +158,14 @@ function applyAnimationSettings(){
   setScoreboardAnimationSpeed(settings.animation);
 }
 applyAnimationSettings();
-function scaledShot<T extends {duration:number}>(shot:T):T{
-  return {...shot,duration:Math.round(shot.duration*animationMultiplier(settings.animation))};
+/** The four choices only differ on a wide screen, where there is room beside. */
+const wideScreen=window.matchMedia?.('(orientation:landscape) and (max-height:900px),(min-width:900px)');
+function applyWordLayout(){
+  app.dataset.words=wordLayout(settings.words,!!wideScreen?.matches);
+  app.dataset.wide=String(!!wideScreen?.matches);
 }
+applyWordLayout();
+wideScreen?.addEventListener?.('change',()=>{applyWordLayout();renderSettings();});
 let input = '';
 let last: Delivery | undefined;
 const pickLine=createLinePicker();
@@ -210,21 +188,19 @@ let newPersonalBest=false;
 let recordEligible=!import.meta.env.DEV||!new URLSearchParams(location.search).has('preview');
 const el = (id:string) => document.getElementById(id)!;
 const shotOverlay = createShotOverlay(shot=>{
-  const overlay=el('stadium');
-  overlay.dataset.emphasis=shot.emphasis;
+  app.dataset.shot=shot.emphasis;
   el('shot-caption').textContent=shot.caption;
-  overlay.classList.add('shot-visible');
 },()=>{
-  const overlay=el('stadium');
-  overlay.classList.remove('shot-visible');
-  delete overlay.dataset.view;
+  delete app.dataset.shot;
   el('shot-caption').textContent='';
+  el('partner-bubble').hidden=true;
   releaseBoard();
+  revealClues();
   restStadium();
 });
 /** Between balls the players wait on the pitch, in the current field. */
 function restStadium(){
-  stadium.rest(fieldSetting,innings.over.bowlingStyle,innings.over.wordLength);
+  stadium.rest(fieldSetting,innings.over.bowlingStyle,settings.animation);
 }
 function togglePriorPanel(open:boolean,restoreFocus=false){
   const panel=el('prior-panel');
@@ -276,6 +252,34 @@ function renderBowler(){
   el('field-help-rule').textContent=field.description;
 }
 const keyDescriptions: Record<Mark,string> = {exact:'correct position found',present:'in word, position not found',absent:'not in word'};
+/** While a shot plays, its clues stay face down: a green row would give the
+ * result away. They light up, letter by letter, once the players are done. */
+let cluesHeld=false;
+function revealClues(){
+  if(!cluesHeld)return;
+  cluesHeld=false;
+  const row=el('deliveries').children[innings.over.deliveries.length-1];
+  row?.classList.remove('delivery-held');
+  row?.classList.add('delivery-revealed');
+  renderKeyClues();
+  renderHeading();
+  renderInput();
+  renderControls();
+}
+function renderKeyClues(){
+  if(cluesHeld)return;
+  const {over}=innings;
+  const marks=new Map(letterMarks(currentWordDeliveries(over)));
+  if(over.partnerHint)marks.set(over.partnerHint.letter,'exact');
+  for(const button of el('keyboard').querySelectorAll<HTMLButtonElement>('button[data-letter]')){
+    const letter=button.dataset.letter!;
+    const mark=marks.get(letter);
+    button.classList.toggle('key-ruled-out',mark==='absent');
+    button.classList.toggle('key-exact',mark==='exact');
+    button.classList.toggle('key-present',mark==='present');
+    button.setAttribute('aria-label',mark?`${letter}, ${keyDescriptions[mark]}`:letter);
+  }
+}
 const symbols: Record<Mark,string> = {exact:'✓',present:'↔',absent:'•'};
 /** The row for the next ball is where the guess is typed. There is none
  * between overs or once the innings has finished. */
@@ -296,9 +300,11 @@ function renderInput(){
   if(!row)return;
   const {over}=innings;
   row.querySelectorAll<HTMLElement>('.letter').forEach((cell,i)=>{
-    const letter=input[i];
-    cell.textContent=letter??'·';
+    const letter=input[i],known=!letter&&!cluesHeld&&over.exactPositions[i];
+    cell.textContent=letter??(known?over.answer[i]:'');
     cell.classList.toggle('empty',!letter);
+    cell.classList.toggle('known',known);
+    cell.classList.toggle('partner-known',known&&over.partnerHint?.position===i);
     cell.classList.toggle('typed',!!letter);
     cell.classList.toggle('next-letter',i===input.length);
   });
@@ -306,9 +312,8 @@ function renderInput(){
   // The player may have scrolled back to earlier balls before typing.
   if(input)keepRowInView(over.deliveries.length);
 }
-/** The scoreboard, the R column and the commentator wait for the umpire: they
- * must not give away a result that the shot animation has yet to show. The
- * letter clues always appear at once. */
+/** The scoreboard, the balls and the commentator wait for the umpire: they must
+ * not give away a result that the shot animation has yet to show. */
 let boardHeld=false;
 function releaseBoard(){
   if(!boardHeld)return;
@@ -317,15 +322,16 @@ function releaseBoard(){
   renderResults();
   speak(feedback,true);
 }
-/** The R column: what each ball in the over was worth. */
+/** The ball beside each guess: what it was worth, or still to come. */
 function renderResults(){
   const {deliveries}=innings.over, balls=ballScorecard(deliveries,innings.status);
   el('deliveries').querySelectorAll<HTMLElement>('.row-result').forEach((cell,i)=>{
-    const d=deliveries[i], waiting=boardHeld&&i===deliveries.length-1;
-    const shown=!!d&&!waiting;
-    cell.classList.toggle('row-appeal',shown&&d.outcome==='appeal');
-    cell.textContent=shown?balls[i].symbol:'–';
-    cell.setAttribute('aria-label',shown?balls[i].description:waiting?'Waiting for the umpire':'No result yet');
+    const waiting=boardHeld&&i===deliveries.length-1;
+    const ball=waiting?{kind:'next',symbol:'',description:'Waiting for the umpire'} as const
+      :boardHeld&&balls[i].kind==='next'?{...balls[i],kind:'pending'} as const:balls[i];
+    cell.className=`row-result ball ball-${ball.kind}`;
+    cell.textContent=['next','pending','unbowled','dot'].includes(ball.kind)?'':ball.symbol;
+    cell.setAttribute('aria-label',ball.description);
   });
 }
 function renderBoard(){
@@ -340,7 +346,6 @@ function renderBoard(){
   el('match-status').textContent=matchStatus;
   el('match-status').hidden=!matchStatus;
   el('word-number').hidden=!!matchStatus;
-  renderBallScorecard(el('ball-scorecard'),ballScorecard(over.deliveries,innings.status),guessHistoryRows(over,innings.status).map(row=>row.startsWord));
 }
 /** Show a comment, typing out its spoken line whenever that is new. */
 function speak(commentary:Commentary,replay=false){
@@ -352,6 +357,16 @@ function speak(commentary:Commentary,replay=false){
   }
   app.querySelector<HTMLElement>('.commentary')!.dataset.tone=commentary.tone;
   commentator.show(commentary.line,commentary.mood,replay,settings.animation);
+}
+function renderHeading(){
+  // A new word in the heading would show that the last guess solved it.
+  if(cluesHeld)return;
+  const {over}=innings,recovery=recoveryForBall(over.deliveries.length+1);
+  el('recovery-count').textContent=innings.status==='playing'?(recovery>0?'Recover up to '+recovery:'No recovery'):'';
+  const attempts=currentWordDeliveries(over).length;
+  el('word-number').textContent=innings.status==='playing'
+    ?`Word ${over.wordNumber} · Guess ${attempts+1}`
+    :`Word ${over.wordNumber} · ${attempts} guess${attempts===1?'':'es'}`;
 }
 function render(commentary = feedback, replay=false) {
   renderBoard();
@@ -366,58 +381,15 @@ function render(commentary = feedback, replay=false) {
   upcomingLabel.textContent=upcoming?`Next: ${BOWLER_RULES[upcoming.style].name}${upcoming.change?' ↻':''}`:'';
   upcomingLabel.style.color=upcoming?BOWLER_RULES[upcoming.style].colour:'';
   upcomingLabel.title=upcoming?.change?'Change of attack next over':'Next bowler';
-  const recovery=recoveryForBall(over.deliveries.length+1);
-  el('recovery-count').textContent=innings.status==='playing'?(recovery>0?'Recover up to '+recovery:'No recovery'):'';
-  const attempts=currentWordDeliveries(over).length;
-  el('word-number').textContent=innings.status==='playing'
-    ?`Word ${over.wordNumber} · Guess ${attempts+1}`
-    :`Word ${over.wordNumber} · ${attempts} guess${attempts===1?'':'es'}`;
+  renderHeading();
   if(renderedOver!==over){
     renderedOver=over;
     const earlier=over.priorDeliveries;
     const resumed=earlier.length>0;
-    const hint=over.partnerHint;
-    const positionLabels=Array.from({length:over.wordLength},(_,i)=>{
-      const label=document.createElement('span');
-      if(hint?.position===i){
-        label.className='partner-position';
-        label.textContent=`${i+1} · ${hint.letter}`;
-        label.setAttribute('aria-label',`Partner clue: ${hint.letter}, position ${i+1}`);
-      }else label.textContent=String(i+1);
-      return label;
-    });
-    const resultLabel=document.createElement('span');resultLabel.textContent='R';
-    el('letter-labels').replaceChildren(document.createElement('span'),...positionLabels,resultLabel);
     el('resumed-row').hidden=!resumed;
-    el('prior-toggle').textContent=`Earlier guesses (${earlier.length}) ›`;
-    const strip=el('carry-clues');
-    strip.hidden=!resumed;
-    strip.replaceChildren();
+    el('prior-toggle').textContent=`Earlier (${earlier.length}) ›`;
+    el('prior-toggle').setAttribute('aria-label',`Earlier guesses at this word: ${earlier.length}`);
     if(!resumed)togglePriorPanel(false);
-    if(resumed){
-      strip.append(document.createElement('span'));
-      for(const [index,{clues,overflow}] of carriedClueColumns(earlier,over.wordLength).entries()){
-        const column=document.createElement('div');
-        column.className='carry-column';
-        column.setAttribute('role','group');
-        column.setAttribute('aria-label',`Position ${index+1}`);
-        clues.forEach(({letter,mark},i)=>{
-          const chip=document.createElement('span');
-          chip.className='carry-chip '+mark;
-          chip.textContent=letter;
-          chip.setAttribute('aria-label',`${letter}, ${mark==='exact'?'correct position':'misplaced in this position'}`);
-          if(i===clues.length-1&&overflow){
-            const more=document.createElement('small');
-            more.textContent=`+${overflow}`;
-            more.title=`${overflow} more in Earlier guesses`;
-            chip.append(more);
-          }
-          column.append(chip);
-        });
-        strip.append(column);
-      }
-      strip.append(document.createElement('span'));
-    }
     const panel=el('prior-list');
     panel.replaceChildren();
     earlier.forEach((d,i)=>{
@@ -430,30 +402,21 @@ function render(commentary = feedback, replay=false) {
       panel.append(row);
     });
     const historyRows=guessHistoryRows(over,innings.status);
-    const wordDeliveries=currentWordDeliveries(over);
-    const marks=new Map(letterMarks(wordDeliveries));
-    if(hint)marks.set(hint.letter,'exact');
-    for(const button of el('keyboard').querySelectorAll<HTMLButtonElement>('button[data-letter]')){
-      const letter=button.dataset.letter!;
-      const mark=marks.get(letter);
-      button.classList.toggle('key-ruled-out',mark==='absent');
-      button.classList.toggle('key-exact',mark==='exact');
-      button.classList.toggle('key-present',mark==='present');
-      button.setAttribute('aria-label',mark?`${letter}, ${keyDescriptions[mark]}`:letter);
-    }
+    renderKeyClues();
     el('deliveries').replaceChildren();
     historyRows.forEach(({delivery:d,ball,kind,startsWord,wordNumber})=>{
       const row=document.createElement('div');
-      row.className='delivery delivery-'+kind+(startsWord?' delivery-word-start':'');
+      row.className='delivery delivery-'+kind+(startsWord?' delivery-word-start':'')+(cluesHeld&&ball===over.deliveries.length?' delivery-held':'');
       row.setAttribute('role','listitem');
       row.setAttribute('aria-label',wordNumber===undefined?`Ball ${ball}, ${kind==='pending'?'yet to be bowled':'not bowled'}`:`Ball ${ball}, word ${wordNumber}${kind==='solved'?', solved':kind==='completed'?', completed word':kind==='empty'?', next guess':''}`);
       const label=document.createElement('span');label.className='ballnum';label.textContent=String(ball);row.append(label);
       for(let j=0;j<over.wordLength;j++){
         const cell=document.createElement('span');cell.className='letter'+(d?' '+d.marks[j]:' empty');
-        cell.textContent=d?d.word[j]:kind==='empty'?'·':'';
+        cell.textContent=d?d.word[j]:'';
         if(d){
           const fresh=d.newExactPositions[j];
           const freshPresent=d.newPresentPositions[j];
+          cell.style.setProperty('--letter',String(j));
           if(fresh)cell.classList.add('new-exact');
           if(freshPresent)cell.classList.add('new-present');
           cell.setAttribute('aria-label',d.word[j]+': '+(fresh?'new correct position':freshPresent?'new misplaced letter':d.marks[j]==='exact'?'previously correct position':d.marks[j]==='present'?'known misplaced letter':'not present'));
@@ -461,7 +424,7 @@ function render(commentary = feedback, replay=false) {
         }
         row.append(cell);
       }
-      const result=document.createElement('span');result.className='row-result';row.append(result);
+      const result=document.createElement('span');result.className='row-result';result.setAttribute('role','img');row.append(result);
       el('deliveries').append(row);
     });
     renderResults();
@@ -469,15 +432,19 @@ function render(commentary = feedback, replay=false) {
   }
   renderInput();
   speak(commentary,replay);
-  const playing=innings.status==='playing';
-  el('controls-area').dataset.playing=String(playing);
   const hintReason=partnerHintUnavailable(innings);
   const hintButton=el('partner-button') as HTMLButtonElement;
   hintButton.classList.toggle('partner-unavailable',Boolean(hintReason));
   hintButton.setAttribute('aria-label',hintReason?`Ask Partner. ${hintReason}`:'Ask Partner. Reveal a letter for two HOWZAT letters.');
+  renderControls();
+}
+/** Offering the result while the ball is in the air would say who won it. */
+function renderControls(){
+  const playing=innings.status==='playing';
+  el('controls-area').dataset.playing=String(playing||cluesHeld);
   el('keyboard').inert=!playing;
   const button=el('continue') as HTMLButtonElement;
-  button.hidden=playing;
+  button.hidden=playing||cluesHeld;
   button.textContent=innings.status==='out'||innings.status==='complete'?'View result': 'Next over';
 }
 function clearGuessError(){
@@ -495,7 +462,13 @@ function rejectGuess(error:string){
   row.classList.add('entry-rejected');
   row.setAttribute('aria-invalid','true');
 }
+/** A tap on the pitch, or any key after the last ball, ends the shot early. */
+function skipShot(){
+  if(app.dataset.shot===undefined||anyDialogOpen())return;
+  sounds.hush();shotOverlay.finish();
+}
 function key(value:string){
+  if(innings.status!=='playing')skipShot();
   if(innings.status!=='playing'||anyDialogOpen())return;
   togglePriorPanel(false);hideBowlerIntro();toggleBowlerHelp(false);
   if(value==='Enter'){
@@ -528,7 +501,7 @@ function key(value:string){
     }
     storeInnings();
     sounds.hush();
-    boardHeld=stadium.canPlay(settings.animation);
+    boardHeld=cluesHeld=stadium.canPlay(settings.animation);
     render(boardHeld&&last?announce(waitingReport(last.word,innings.over.bowlingStyle)):feedback,true);
     // The most recent submitted ball stays in the history even after a solve.
     const resultCell=el('deliveries').querySelector<HTMLElement>(`.delivery:nth-child(${innings.over.deliveries.length}) .row-result`);
@@ -538,18 +511,19 @@ function key(value:string){
       const animateRuns=()=>{
         if(innings!==finishedInnings)return;
         if(summary){if(!anyDialogOpen())showSummary();return;}
-        popBall(el('ball-scorecard').children[finishedInnings.over.deliveries.length-1]?.firstElementChild);
+        popBall(resultCell);
         if(resultCell)flyRuns(resultCell,el('score'),delivery.runs,delivery.outcome==='four'||delivery.outcome==='six');
       };
       const style=innings.over.bowlingStyle;
-      const visual=stadium.playShot(delivery,innings.status==='out',Math.random,style,fieldSetting,innings.over.wordLength,undefined,settings.animation);
-      if(visual){
+      const out=innings.status==='out';
+      const duration=stadium.playShot(delivery,out,style,fieldSetting,settings.animation);
+      if(duration){
         clearRunFlight();
-        shotOverlay.show(scaledShot(shotPresentation(delivery,innings.status==='out',visual,style)),animateRuns,true);
+        shotOverlay.show({caption:'',duration,hold:150,emphasis:shotEmphasis(delivery,out)},animateRuns,true);
       }else{
         const cue=resultCue(delivery,innings.status==='out');
         if(cue)sounds.play(cue);
-        releaseBoard();animateRuns();
+        releaseBoard();revealClues();animateRuns();
       }
     }
     return;
@@ -615,13 +589,13 @@ function takePartnerHint(){
   };
   // The engine applies the purchase immediately; the visible clue is
   // revealed during the cutaway (or instantly if motion is disabled).
-  // The speech bubble is in the sky, which short screens crop.
-  el('stadium').dataset.view='sky';
-  const animated=stadium.playPartnerHint(result.hint,innings.over.bowlingStyle,fieldSetting,innings.over.wordLength,()=>{
-    if(el('stadium').classList.contains('shot-visible'))reveal();
+  const bubble=el('partner-bubble');
+  bubble.textContent=`${result.hint.letter} in position ${result.hint.position+1}`;
+  const duration=stadium.playPartnerHint(innings.over.bowlingStyle,fieldSetting,()=>{
+    if(app.dataset.shot!==undefined){bubble.hidden=false;reveal();}
   },settings.animation);
-  if(animated)shotOverlay.show(scaledShot(partnerPresentation()),reveal);
-  else{delete el('stadium').dataset.view;reveal();}
+  if(duration)shotOverlay.show({caption:'',duration,emphasis:'ordinary'},reveal);
+  else reveal();
 }
 function showSummary(){
   const summary=inningsSummary(innings);
@@ -834,6 +808,7 @@ function renderSettings(){
   (el('settings-fields') as HTMLInputElement).checked=draftSettings.changingFields;
   el('settings-field-detail').textContent=draftSettings.changingFields?'Balanced, attacking and defensive':'Balanced field only';
   for(const radio of settingsPicker().querySelectorAll<HTMLInputElement>('input[name="animation-speed"]'))radio.checked=radio.value===draftSettings.animation;
+  for(const radio of settingsPicker().querySelectorAll<HTMLInputElement>('input[name="word-layout"]'))radio.checked=radio.value===wordLayout(draftSettings.words,!!wideScreen?.matches);
   (el('settings-sound') as HTMLInputElement).checked=draftSettings.sound;
   el('settings-classic').setAttribute('aria-pressed',String(rulesKey(draftSettings)==='0000'));
   el('settings-full').setAttribute('aria-pressed',String(rulesKey(draftSettings)==='1111'));
@@ -841,7 +816,7 @@ function renderSettings(){
 function openSettings(){
   if(settingsPicker().open)return;
   draftSettings={...settings};renderSettings();
-  el('settings-note').textContent=settingsPersisted?'Gameplay changes take effect next innings. Animation and sound changes apply when saved.':'Settings are only saved for this session (browser storage unavailable). Gameplay changes apply next innings.';
+  el('settings-note').textContent=settingsPersisted?'Gameplay changes take effect next innings. Other changes apply when saved.':'Settings are only saved for this session (browser storage unavailable). Gameplay changes apply next innings.';
   settingsPicker().showModal();
 }
 for(const style of ['fast','swing','spin'] as const)(el('settings-'+style) as HTMLInputElement).onchange=e=>{
@@ -853,6 +828,9 @@ for(const style of ['fast','swing','spin'] as const)(el('settings-'+style) as HT
 for(const radio of settingsPicker().querySelectorAll<HTMLInputElement>('input[name="animation-speed"]'))radio.onchange=()=>{
   if(radio.checked)draftSettings.animation=radio.value as AnimationSpeed;
 };
+for(const radio of settingsPicker().querySelectorAll<HTMLInputElement>('input[name="word-layout"]'))radio.onchange=()=>{
+  if(radio.checked)draftSettings.words=radio.value as WordLayout;
+};
 (el('settings-sound') as HTMLInputElement).onchange=e=>{
   draftSettings.sound=(e.target as HTMLInputElement).checked;
   if(draftSettings.sound)sounds.sample('power');
@@ -863,7 +841,7 @@ el('settings-full').onclick=()=>{draftSettings={...draftSettings,...FULL_RULES,a
 el('settings-save').onclick=()=>{
   const speedChanged=settings.animation!==draftSettings.animation;
   settings={...draftSettings};settingsPersisted=saveSettings(settings,recordStorage);
-  applyAnimationSettings();
+  applyAnimationSettings();applyWordLayout();
   sounds.enabled=settings.sound;
   if(!sounds.enabled)sounds.hush();
   settingsPicker().close();
@@ -904,7 +882,8 @@ formatPicker().addEventListener('cancel',e=>{if(mustChooseFormat)e.preventDefaul
 for(const button of formatPicker().querySelectorAll<HTMLButtonElement>('button[data-mode]')){
   button.onclick=()=>beginMatch(button.dataset.mode as MatchMode);
 }
-el('bowler-intro').onclick=hideBowlerIntro;
+el('bowler-intro').onclick=e=>{e.stopPropagation();hideBowlerIntro();};
+el('stage').addEventListener('click',skipShot);
 el('bowler-badge').onclick=()=>{hideBowlerIntro();toggleBowlerHelp(el('bowler-help').hidden);};
 el('prior-toggle').onclick=()=>{toggleBowlerHelp(false);togglePriorPanel(el('prior-panel').hidden,true);};
 el('prior-close').onclick=()=>togglePriorPanel(false,true);
@@ -941,6 +920,13 @@ if(preview==='fast'||preview==='swing'||preview==='spin'||preview==='medium'){
   // Existing development-only shot previews must remain unobstructed.
   mustChooseFormat=false;
 }
-new Phaser.Game({ type:Phaser.CANVAS, parent:'stadium-canvas', width:320, height:104, pixelArt:true,
-  scale:{ mode:Phaser.Scale.FIT, autoCenter:Phaser.Scale.CENTER_BOTH }, scene:stadium,
-  banner:false, audio:{noAudio:true} });
+// Development-only animation previews: never bowl a ball or change the score.
+if(preview&&!BOWLING_STYLES.some(style=>style===preview)){
+  const params=new URLSearchParams(location.search);
+  const style=BOWLING_STYLES.find(name=>name===params.get('bowler')||preview===`delivery-${name}`)??'medium';
+  const field=fieldPreview(preview)??fieldPreview(`field-${params.get('field')}`)??'balanced';
+  const delivery=({six:{outcome:'six',runs:6},four:{outcome:'four',runs:4},fielded:{outcome:'runs',runs:3},double:{outcome:'runs',runs:2},
+    dot:{outcome:'dot',runs:0},appeal:{outcome:'appeal',runs:0},bowled:{outcome:'appeal',runs:0}} as const)[preview as 'six']??{outcome:'runs',runs:1} as const;
+  const out=preview==='bowled',duration=stadium.playShot(delivery,out,style,field);
+  if(duration)shotOverlay.show({caption:'',duration,hold:150,emphasis:shotEmphasis(delivery,out)},undefined,true);
+}

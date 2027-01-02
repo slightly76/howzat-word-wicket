@@ -46,7 +46,6 @@ export function instructionsMarkup(fullRules:string):string{
           <li><span class="exact" aria-hidden="true">A<small>✓</small></span>Right letter, right place</li>
           <li><span class="present" aria-hidden="true">B<small>↔</small></span>Right letter, wrong place</li>
           <li><span class="absent" aria-hidden="true">C<small>•</small></span>Letter not in the word</li>
-          <li><span class="exact new-exact" aria-hidden="true">D<small>✓</small></span>Gold outline: new with this guess</li>
         </ul>
         <p>New correct positions earn runs. Quick solves can score fours and sixes.</p>
       </section>

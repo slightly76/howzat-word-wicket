@@ -1,5 +1,5 @@
 import { describe,it,expect,vi } from 'vitest';
-import { allMatchRules, animationMultiplier, animationsAllowed, CLASSIC_RULES, DEFAULT_SETTINGS, enabledBowlers, FULL_RULES, loadSettings, matchRules, rulesKey, rulesLabel, saveSettings, SETTINGS_KEY, type GameSettings } from '../src/game/settings';
+import { allMatchRules, animationMultiplier, animationsAllowed, CLASSIC_RULES, DEFAULT_SETTINGS, enabledBowlers, FULL_RULES, loadSettings, matchRules, rulesKey, rulesLabel, saveSettings, SETTINGS_KEY, type GameSettings, wordLayout } from '../src/game/settings';
 import { startAttack, advanceAttack, attackEnd, bowlerForOver } from '../src/game/match';
 import { startMatch, nextOver, nextWord, bowl, nextBowler } from '../src/game/over';
 import { fieldForOver } from '../src/ui/fieldSettings';
@@ -27,7 +27,7 @@ describe('game preferences',()=>{
   });
   it('round trips independently selected preferences and handles disabled storage',()=>{
     const store=memoryStorage();
-    const preferences:GameSettings={...DEFAULT_SETTINGS,fast:false,spin:false,animation:'slow',sound:false};
+    const preferences:GameSettings={...DEFAULT_SETTINGS,fast:false,spin:false,animation:'slow',sound:false,words:'hide'};
     expect(saveSettings(preferences,store)).toBe(true);
     expect(loadSettings(store)).toEqual(preferences);
     expect(saveSettings(preferences)).toBe(false);
@@ -100,5 +100,12 @@ describe('game preferences',()=>{
     expect(loadRecords(store,recordStorageKey(FULL_RULES)).ten?.runs).toBe(12);
     expect(loadRecords(store,recordStorageKey(CLASSIC_RULES)).ten?.runs).toBe(8);
     expect(recordStorageKey(matchRules({...DEFAULT_SETTINGS,animation:'fast'} as GameSettings))).toBe(RECORDS_KEY);
+  });
+  it('only puts the words beside the pitch where there is room',()=>{
+    expect(wordLayout('auto',true)).toBe('beside');
+    expect(wordLayout('auto',false)).toBe('dim');
+    expect(wordLayout('beside',false)).toBe('dim');
+    expect(wordLayout('hide',true)).toBe('hide');
+    expect(wordLayout('stay',false)).toBe('stay');
   });
 });
