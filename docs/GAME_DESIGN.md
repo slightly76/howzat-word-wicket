@@ -81,11 +81,16 @@ Each new over gives the bowler, current formation and new or returning word leng
 A shout for leg before or a catch behind looks the same whether or not the batter is out, until the umpire gives the answer. The scoreboard uses plain painted numbers: no split line across them, which reads as a flip clock.
 
 ## Artwork
-Everything on the ground is drawn by code in `src/pitch/painter.ts`, 270 pixels tall, with four shades of each material and a dark outline round every figure. There are no image files. The batting side wears blue helmets and trim, the bowling side green caps and trim, and nobody wears a number. The batter at the bowler's end wears a cable-knit jumper in the club colours; one fielder and the spinner wear sleeveless ones. The outfield is mown in squares that recede with the pitch, which is worn where bowlers land and batters stand. The stand is full of individual spectators, who get up for a boundary or a wicket once the result is certain. The words on the boundary boards are only shapes: no real companies.
+Everything on the ground is drawn by code in `src/pitch/painter.ts`, 270 pixels tall, with four shades of each material and a dark outline round every figure. The only image files are the two home-screen icons in `public/`, made with the same drawing code. The batting side wears blue helmets and trim, the bowling side green caps and trim, and nobody wears a number. The batter at the bowler's end wears a cable-knit jumper in the club colours; one fielder and the spinner wear sleeveless ones. The outfield is mown in squares that recede with the pitch, which is worn where bowlers land and batters stand. The stand is full of individual spectators, who get up for a boundary or a wicket once the result is certain. The words on the boundary boards are only shapes: no real companies.
 
 The bowlers' introductions and the commentator (`src/pitch/portraits.ts`) are close-ups in the same style. Each bowler has the same face and hair as in the match.
 
 The opening screen (`src/pitch/title.ts`) uses the same players behind the logo. It fills the left of a wide screen and the top of a narrow one.
+
+## Offline and home screen
+`src/offline/worker.ts` writes the service worker at the end of each build, listing that build's files. With a signal, the newest page is always fetched first, so updates show at once; with none, or after three seconds of a poor one, the saved copy opens. A new release only replaces the saved copy once every open game is closed. Development builds and the Capacitor apps do not use it.
+
+The opening screen offers **Add to home screen** only where it can work: Chrome, Edge and Samsung Internet install directly, and iPhones and iPads show how to use the Share menu. iOS keeps a home-screen game's records apart from Safari's, and the hint says so. If a file in `public/` changes, give it a new name so that saved copies pick it up.
 
 ## Sound
 `src/ui/sound.ts` makes every sound from arithmetic when the game starts, so there are no audio files to download or license. Each one is tied to a moment in the shot animation, so a skipped shot is silent:

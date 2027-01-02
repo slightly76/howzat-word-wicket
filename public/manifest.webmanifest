@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "Howzat: Word Wicket",
+  "short_name": "Howzat",
+  "description": "A cricket word puzzle. Guess words, score runs and stay at the crease.",
+  "lang": "en-GB",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1a0a",
+  "theme_color": "#0b1a0a",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

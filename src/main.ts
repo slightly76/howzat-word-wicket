@@ -2,6 +2,7 @@
 import { PLAYS, PLAY_KINDS } from './pitch/plays';
 import { BOWLER_SIZE, COMMENTATOR_SIZE, mountBowler } from './pitch/portraits';
 import { mountTitle } from './pitch/title';
+import { offerHomeScreen, saveForOffline } from './offline/install';
 import { UmpireView } from './pitch/UmpireView';
 import { bowl, nextOver, nextWord, currentWordDeliveries, startMatch, nextBowler, HOWZAT, recoveryForBall, buyPartnerHint, partnerHintUnavailable, PARTNER_HINT_COST, type Delivery, type Innings, type Over } from './game/over';
 import { BALLS_PER_OVER, bowlingLengthLabel, pickBowlingLength, pickAnswer, letterMarks, type Mark } from './game/words';
@@ -82,6 +83,8 @@ ${instructionsMarkup("Each over is short (4 letters), good length (5 letters), o
     <button data-mode="twenty" type="button"><strong>TWENTY20</strong><span>120 balls · Longer innings</span></button>
     <button data-mode="test" type="button"><strong>TEST MATCH</strong><span>Bat until you're out</span></button>
   </div>
+  <div class="match-install"><button id="install-button" type="button" aria-expanded="false" aria-controls="install-hint" hidden>＋ Add to home screen</button>
+  <p id="install-hint" role="status" hidden>In Safari, tap the Share button, then <strong>Add to Home Screen</strong>. The home-screen game keeps its own records and saved innings, separate from the ones here.</p></div>
   <div class="match-links"><button id="format-instructions" type="button">How to play</button><button id="format-records" type="button">Records</button><button id="format-settings" type="button">Settings</button><button id="format-cancel" type="button">Back</button></div>
   </div>
 </dialog>
@@ -196,6 +199,8 @@ let recordsSaved=(()=>{try{if(!recordStorage)return false;recordStorage.getItem(
 let newPersonalBest=false;
 let recordEligible=!import.meta.env.DEV||!new URLSearchParams(location.search).has('preview');
 const el = (id:string) => document.getElementById(id)!;
+saveForOffline();
+offerHomeScreen({button:el('install-button') as HTMLButtonElement,hint:el('install-hint')});
 const shotOverlay = createShotOverlay(shot=>{
   app.dataset.shot=shot.emphasis;
   el('shot-caption').textContent=shot.caption;
