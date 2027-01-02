@@ -42,10 +42,10 @@ describe('bowling lengths', () => {
       let match = {...first,appeals:1};
       for(let i=0;i<3;i++) match = bowl(match,miss).innings;
       expect(match.appeals).toBe(3);
-      expect(bowl(match,answer)).toMatchObject({delivery:{runs:4,appealDelta:-2,outcome:'four'}});
+      expect(bowl(match,answer)).toMatchObject({delivery:{runs:answer.length===4?6:4,appealDelta:-2,outcome:answer.length===4?'six':'four'}});
       for(let i=0;i<2;i++) match = bowl(match,miss).innings;
       expect(match.over.deliveries).toHaveLength(5);
-      expect(bowl(match,answer)).toMatchObject({delivery:{runs:4,appealDelta:0,outcome:'runs'}});
+      expect(bowl(match,answer)).toMatchObject({delivery:{runs:4,appealDelta:0,outcome:answer.length===4?'four':'runs'}});
       expect(bowl(match,miss).innings).toMatchObject({status:'out',appeals:6});
     });
   it('switches length between overs without resetting the innings', () => {
@@ -81,5 +81,21 @@ describe('bowling lengths', () => {
     const played = new Set(themed);
     expect(themed).not.toContain(pickAnswer(5,played,()=>0));
     expect(played.size).toBe(themed.length+1);
+  });
+  it('allows one more guess for a boundary on four-letter words only',()=>{
+    const results=(answer:string,miss:string)=>Array.from({length:6},(_,misses)=>{
+      let match=startInnings(answer);
+      for(let i=0;i<misses;i++)match={...bowl(match,miss).innings,appeals:0};
+      return bowl(match,answer).delivery?.outcome;
+    });
+    expect(results('CATS','BOWL')).toEqual(['six','six','six','six','four','four']);
+    expect(results('CRANE','BOLTS')).toEqual(['six','six','six','four','four','runs']);
+    expect(results('WICKET','BANANA')).toEqual(['six','six','six','four','four','runs']);
+  });
+  it('never asks for a couple of words that are only allowed as guesses',()=>{
+    for(const word of ['SPUNK','KNOB']){
+      expect(solutions).not.toContain(word);
+      expect(acceptedGuesses.has(word)).toBe(true);
+    }
   });
 });

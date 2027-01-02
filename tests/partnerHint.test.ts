@@ -30,7 +30,7 @@ describe('Ask Partner',()=>{
     expect(buyPartnerHint(match,random).error).toContain('three guesses');
     expect(random).not.toHaveBeenCalled();
   });
-  it('charges exactly two appeal letters and reveals a new correct position, without a ball, score or stats change',()=>{
+  it('charges exactly one appeal letter and reveals a new correct position, without a ball, score or stats change',()=>{
     const before=eligible();
     const {innings:after,hint}=buyPartnerHint(before,()=>0);
     expect(hint).toBeDefined();
@@ -42,7 +42,8 @@ describe('Ask Partner',()=>{
     expect(after.over.partnerHint).toEqual(hint);
     expect(after.over.knownCounts[letter]).toBe(1);
     expect(after.score).toBe(before.score);
-    expect(after.appeals).toBe(before.appeals+PARTNER_HINT_COST);
+    expect(PARTNER_HINT_COST).toBe(1);
+    expect(after.appeals).toBe(before.appeals+1);
     expect(after.stats).toBe(before.stats);
     expect(after.over.deliveries).toBe(before.over.deliveries);
     expect(after.completedOvers).toBe(before.completedOvers);
@@ -67,15 +68,15 @@ describe('Ask Partner',()=>{
     const fresh=nextWord(solve.innings,'LETTER');
     expect(fresh.over.partnerHint).toBeUndefined();
   });
-  it.each([4,5,6])('refuses the purchase at %i appeal letters without consuming RNG or changing state',appeals=>{
+  it.each([5,6])('refuses the purchase at %i appeal letters without consuming RNG or changing state',appeals=>{
     const match={...eligible(),appeals};
     const random=vi.fn(()=>0);
     const r=buyPartnerHint(match,random);
     expect(r.error).toContain('end your innings');expect(r.innings).toBe(match);
     expect(random).not.toHaveBeenCalled();
   });
-  it('allows a purchase with three appeal letters and refuses if the innings is not active',()=>{
-    const before={...eligible(),appeals:3};
+  it('allows a purchase with four appeal letters and refuses if the innings is not active',()=>{
+    const before={...eligible(),appeals:4};
     expect(buyPartnerHint(before,()=>0).innings.appeals).toBe(5);
     for(const status of ['out','complete','between-overs','between-words'] as const)
       expect(buyPartnerHint({...before,status}).error).toContain('active word');

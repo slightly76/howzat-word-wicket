@@ -42,7 +42,7 @@ describe('unfinished words persist by bowling length',()=>{
     expect(fresh.over.exactPositions).toEqual([false,false,false,false]);
   });
   it.each([
-    [1,6,'six'],[2,6,'six'],[3,4,'four'],[4,4,'four'],[5,4,'runs'],
+    [1,6,'six'],[2,6,'six'],[3,6,'six'],[4,4,'four'],[5,4,'four'],
   ] as const)('retains %i prior attempts when awarding %i runs on the first ball of a resumed over', (prior,runs,outcome)=>{
     const earlier=['BOWL','GAME','BALL','PLAY','TEST'];
     const completed=6-prior;
