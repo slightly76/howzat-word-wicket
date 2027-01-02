@@ -20,9 +20,14 @@ describe('game preferences',()=>{
     expect(loadSettings(store)).toEqual({...DEFAULT_SETTINGS,fast:false,changingFields:false});
     expect(loadSettings({getItem(){throw Error();},setItem(){throw Error();}})).toEqual(DEFAULT_SETTINGS);
   });
+  it('has sound on for players whose saved settings predate it',()=>{
+    const store=memoryStorage();
+    store.setItem(SETTINGS_KEY,JSON.stringify({fast:false,swing:true,spin:true,changingFields:true,animation:'slow'}));
+    expect(loadSettings(store)).toEqual({...DEFAULT_SETTINGS,fast:false,animation:'slow',sound:true});
+  });
   it('round trips independently selected preferences and handles disabled storage',()=>{
     const store=memoryStorage();
-    const preferences:GameSettings={...DEFAULT_SETTINGS,fast:false,spin:false,animation:'slow'};
+    const preferences:GameSettings={...DEFAULT_SETTINGS,fast:false,spin:false,animation:'slow',sound:false};
     expect(saveSettings(preferences,store)).toBe(true);
     expect(loadSettings(store)).toEqual(preferences);
     expect(saveSettings(preferences)).toBe(false);

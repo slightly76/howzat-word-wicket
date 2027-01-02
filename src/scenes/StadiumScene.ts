@@ -18,6 +18,7 @@ import { shotVisual, dotBallAction, umpireSignalForVisual, boundarySignalCaption
 import { UmpireInset } from './UmpireInset';
 import { CarParkCutaway } from './CarParkCutaway';
 import { SpectatorCrowd } from './SpectatorCrowd';
+import type { SoundCue } from '../ui/sound';
 import { crowdCue, crowdPlacard, OUT_FIELD_ROPE_EDGE, CROWD_REACTION_MS, type CrowdCue } from '../ui/crowdReaction';
 
 type Player = { body: Phaser.GameObjects.Container; core: Phaser.GameObjects.Graphics; legs: Phaser.GameObjects.Graphics; arms: Phaser.GameObjects.Graphics; padded?:boolean };
@@ -28,6 +29,9 @@ type Motion = Phaser.Types.Tweens.TweenBuilderConfig & {duration:number};
 
 /** Original pixel-art pitch and outfield. All scenes are visual feedback only;
  * neither the animation nor the cutaway can change the innings. */
+/** What the bat sounds like when the ball reaches it. Leaves and misses are silent. */
+const CONTACT_SOUND:Partial<Record<BattingAction,SoundCue>>={strike:'bat',power:'power',defend:'block',edge:'edge',pad:'pad'};
+
 export class StadiumScene extends Phaser.Scene {
   private pitch!: Phaser.GameObjects.Container;
   private outfield!: Phaser.GameObjects.Container;
@@ -82,7 +86,7 @@ export class StadiumScene extends Phaser.Scene {
     this.activeLength=length;
     this.reset(field,style);
   }
-  constructor(private readonly onReady?:()=>void, private readonly onDecision?:(caption:string,final?:boolean)=>void) { super('stadium'); }
+  constructor(private readonly onReady?:()=>void, private readonly onDecision?:(caption:string,final?:boolean)=>void, private readonly onSound?:(cue:SoundCue)=>void) { super('stadium'); }
 
   private graphics(parent: Phaser.GameObjects.Container) {
     const g=this.add.graphics();
@@ -391,6 +395,8 @@ export class StadiumScene extends Phaser.Scene {
   private reactCrowd(visual:ShotVisual,event:CrowdCue){
     if(this.crowdReacted||crowdCue(visual)!==event)return;
     this.crowdReacted=true;
+    // Wickets are heard with the umpire's verdict instead.
+    if(event==='boundary')this.onSound?.('cheer');
     const crowd=this.outfield.visible?this.outfieldCrowd:this.pitchCrowd;
     const placard=crowdPlacard(visual);
     const pose={progress:0};
@@ -412,10 +418,14 @@ export class StadiumScene extends Phaser.Scene {
       if(signal==='out'&&isDismissalVisual(visual)){
         this.verdictGiven=true;
         this.reactCrowd(visual,'verdict');
+        this.onSound?.('out');
         this.onDecision?.(dismissalCaption(visual),true);
       }else if(signal==='not-out'){
+        this.onSound?.('sigh');
         this.onDecision?.('NOT OUT',true);
       }else if(this.pendingBoundaryCaption){
+        // There is no stand to cheer until the car park shot is over.
+        if(!this.crowdReacted)this.onSound?.('cheer');
         this.onDecision?.(this.pendingBoundaryCaption,true);
         this.pendingBoundaryCaption=undefined;
       }
@@ -479,7 +489,7 @@ export class StadiumScene extends Phaser.Scene {
     };
     update();
     this.motion({targets:time,progress:1,duration:end*RUNNING_TIME_SCALE,ease:'Linear',
-      onUpdate:update,onComplete:()=>{time.progress=1;update();this.onDecision?.(runs===1?'1 RUN':'2 RUNS',true);}});
+      onUpdate:update,onComplete:()=>{time.progress=1;update();this.onSound?.('clap');this.onDecision?.(runs===1?'1 RUN':'2 RUNS',true);}});
   }
   /** Purely visual: the hint has already been paid for by the game engine. */
   playPartnerHint(hint:PartnerHint,style:BowlingStyle,field:FieldSetting,length:WordLength,onReveal:()=>void,speed:AnimationSpeed='normal'):boolean{
@@ -518,6 +528,7 @@ export class StadiumScene extends Phaser.Scene {
     return true;
   }
   private appealToUmpire(visual:DismissalVisual|'appeal'){
+    this.onSound?.('appeal');
     this.onDecision?.('HOWZAT?');
     const pause={progress:0};
     this.motion({targets:pause,progress:1,duration:300,onComplete:()=>this.showUmpire(visual)});
@@ -554,6 +565,7 @@ export class StadiumScene extends Phaser.Scene {
     const ball=this.ball;
     if(isBowledVisual(visual)){
       this.motion({targets:ball,x:248,y:78,duration:100,onComplete:()=>{
+        this.onSound?.('stumps');
         this.breakWicket(visual==='wicket-uprooted');
         this.reactCrowd(visual,'stumps');
         this.motion({targets:ball,x:264,y:89,duration:230,ease:'Quad.easeOut'});
@@ -629,7 +641,7 @@ export class StadiumScene extends Phaser.Scene {
 
   private animateKeeper(kind:KeeperAction,style:BowlingStyle,moveBall:boolean){
     const length=this.activeLength,profile=DELIVERY_PROFILES[style],contact=profile.approachMs+profile.flightMs;
-    const timeline={progress:0},end=KEEPER_POST_MS[kind];let caught=false;
+    const timeline={progress:0},end=KEEPER_POST_MS[kind];let caught=false,gathered=false;
     const update=()=>{
       const post=timeline.progress*end;
       const state=keeperState(length,style,contact+post,kind);
@@ -639,6 +651,7 @@ export class StadiumScene extends Phaser.Scene {
         this.ball.setPosition(Math.round(pos.x),Math.round(pos.y)).setVisible(true);
         this.ballShadow.setPosition(Math.round(pos.x),kind==='defend'?87:84).setVisible(!state.held&&timeline.progress<1);
       }
+      if(moveBall&&kind!=='defend'&&state.held&&!gathered){gathered=true;this.onSound?.('glove');}
       // Only an actual edge is a dismissal. Ordinary leaves and blocks
       // are dot balls even when the keeper takes possession.
       if(kind==='edge'&&state.held&&!caught){caught=true;this.decideOut('caught-behind');}
@@ -681,13 +694,14 @@ export class StadiumScene extends Phaser.Scene {
     };
     update();
     this.motion({targets:timeline,progress:1,duration:end*FIELDING_TIME_SCALE,ease:'Linear',
-      onUpdate:update,onComplete:()=>{timeline.progress=1;update();if(kind==='ground')this.onDecision?.('3 RUNS',true);}});
+      onUpdate:update,onComplete:()=>{timeline.progress=1;update();if(kind==='ground'){this.onSound?.('clap');this.onDecision?.('3 RUNS',true);}}});
   }
   private carParkSix(){
     this.carPark.show();
     const {ball,impactX,impactY}=this.carPark;
     this.motion({targets:ball,x:impactX,y:impactY,duration:500,ease:'Quad.easeIn',onComplete:()=>{
       this.carPark.impact();
+      this.onSound?.('glass');
       const shatter={progress:0};
       this.motion({targets:shatter,progress:1,duration:300,
         onUpdate:()=>this.carPark.drawFragments(shatter.progress),
@@ -768,6 +782,8 @@ export class StadiumScene extends Phaser.Scene {
       };
       this.motion({targets:flight,progress:1,duration:profile.flightMs,ease:'Linear',onUpdate:updateFlight,onComplete:()=>{
         flight.progress=1;updateFlight();this.ballShadow.setVisible(false);
+        const contact=CONTACT_SOUND[this.battingAction];
+        if(contact)this.onSound?.(contact);
         if(dot==='leave'){
           this.animateKeeper('leave',style,true);
           return;
@@ -778,7 +794,7 @@ export class StadiumScene extends Phaser.Scene {
         if(isDismissalVisual(visual)){this.dismiss(visual,style);return;}
         if(visual==='appeal'){
           this.motion({targets:ball,x:248,y:Math.max(65,target.y-4),duration:100,onComplete:()=>{
-            ball.setVisible(false);this.appealToUmpire(visual);
+            ball.setVisible(false);this.onSound?.('glove');this.appealToUmpire(visual);
           }});
           return;
         }

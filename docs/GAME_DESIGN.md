@@ -66,9 +66,17 @@ The fixed-height caption below the guesses pairs the original pixel-art commenta
 
 His tone is dry and understated, like village cricket on the radio. `src/ui/commentary.ts` holds several lines for each situation, and the same line is never used twice running for a situation. Spoken lines carry no facts, and never name the shot, fielder or dismissal, because the animation varies. They avoid assuming the batter's gender.
 
-A coloured edge marks the situation: gold for a solved boundary, green for runs, rust for an appeal, clue cost or rejected guess, red for a dismissal, and the bowler's own colour for a new over. His expression reflects the delivery result, and his mouth moves briefly when a new line is spoken (visual only; no audio). Reduced-motion preferences, or animation turned off, disable the typing and the mouth animation and show his verdict at once.
+A coloured edge marks the situation: gold for a solved boundary, green for runs, rust for an appeal, clue cost or rejected guess, red for a dismissal, and the bowler's own colour for a new over. His expression reflects the delivery result, and his mouth moves briefly when a new line is spoken (he has no voice). Reduced-motion preferences, or animation turned off, disable the typing and the mouth animation and show his verdict at once.
 
 Each new over gives the bowler, current formation and new or returning word length. The bowler cutaway still explains the bowling rules. The caption stays until the next ball replaces it.
+
+## Sound
+`src/ui/sound.ts` makes every sound from arithmetic when the game starts, so there are no audio files to download or license. Each one is tied to a moment in the shot animation, so a skipped shot is silent:
+- contact: a crack, a deeper crack for a six, a soft block, a thin edge or a thud on the pad. Leaves and misses make no bat sound;
+- the ball reaching the keeper's gloves, the stumps breaking, and the windscreen in the car park;
+- the crowd: a cheer as a boundary lands, light applause once runs are complete, a rising murmur for an appeal, then a sigh for not out or a groan and some applause for a wicket.
+
+Sound is on by default, with a switch in Settings that plays a sample. Browsers only allow it after the first tap or key press. With animation off or reduced motion, one crowd sound gives the result. A new ball fades out the last one.
 
 ## Quick-start instructions
 Before the first match selection on each launch, show a compact pavilion-styled How to Play dialog: bowling lengths, the six-ball over, solving early and continuing, resumed words, clue colours, scoring and HOWZAT. The exact wording is "Unfinished words return in later overs bowled at the same length." The optional full rules expand within the same dialog. A saved "Don't show this again" preference skips the welcome on future launches; How to play remains available during the game and can re-enable it. The guide does not modify the innings or consume an over. Development animation previews bypass the startup guide.
