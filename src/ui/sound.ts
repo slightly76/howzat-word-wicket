@@ -5,7 +5,7 @@ export type SoundCue=typeof SOUND_CUES[number];
 export const SOUND_RATE=22050;
 
 /** Loudest sample for each cue: knocks stand out, the crowd stays behind them. */
-const PEAK:Record<SoundCue,number>={bat:.6,power:.8,block:.35,edge:.3,pad:.35,glove:.35,stumps:.55,glass:.8,clap:.25,cheer:.5,appeal:.3,sigh:.28,out:.35};
+const PEAK:Record<SoundCue,number>={bat:.74,power:.8,block:.35,edge:.3,pad:.35,glove:.35,stumps:.8,glass:.8,clap:.25,cheer:.5,appeal:.3,sigh:.28,out:.35};
 
 const samples=(seconds:number)=>new Float32Array(Math.round(seconds*SOUND_RATE));
 
@@ -33,6 +33,16 @@ function knock(out:Float32Array,at:number,rings:readonly (readonly [number,numbe
     for(const [frequency,decay,level] of rings)value+=level*Math.sin(2*Math.PI*frequency*t)*Math.exp(-t*1000/decay);
     out[i]+=value;
   }
+}
+/** Pushed until it just distorts: fuller and rougher, with no higher a peak. */
+function press(out:Float32Array,drive:number){
+  const top=out.reduce((most,value)=>Math.max(most,Math.abs(value)),0);
+  if(top)for(let i=0;i<out.length;i++)out[i]=Math.tanh(out[i]/top*drive);
+}
+/** One bounce back off the stand. */
+function echo(out:Float32Array,after:number,level:number){
+  const gap=Math.round(after*SOUND_RATE);
+  for(let i=out.length-1;i>=gap;i--)out[i]+=out[i-gap]*level;
 }
 /** A scatter of hands. `strength` sets how busy it is as time passes. */
 function applause(out:Float32Array,hands:number,strength:(progress:number)=>number,random:()=>number,gain=1){
@@ -68,19 +78,31 @@ const AH=[760,1180,2600],OH=[480,880,2400],OO=[340,820,2200];
 export function renderSound(cue:SoundCue,random:()=>number=Math.random):Float32Array{
   let out:Float32Array;
   switch(cue){
-    case 'bat':out=samples(.22);knock(out,0,[[410,38,1],[960,20,.8],[1680,11,.6],[2750,6,.4]],1.1,random);break;
-    case 'power':out=samples(.32);knock(out,0,[[170,60,.8],[380,45,1],[890,24,.9],[1560,13,.7],[2600,7,.5]],1.4,random);break;
+    // CLOCK: a sharp click, then the hollow "o" of thick willow, low and short.
+    case 'bat':
+      out=samples(.42);
+      knock(out,0,[[205,34,.75],[545,46,1.25],[1010,30,1],[1730,9,.5],[3300,2.5,.5]],1.5,random);
+      echo(out,.074,.13);press(out,1.9);
+      break;
+    case 'power':
+      out=samples(.55);
+      knock(out,0,[[118,70,1],[212,48,.9],[468,58,1.3],[905,36,1.05],[1560,11,.5],[3100,3,.5]],1.9,random);
+      echo(out,.082,.17);echo(out,.19,.08);press(out,2.5);
+      break;
     case 'block':out=samples(.18);knock(out,0,[[290,32,1],[640,16,.5]],.3,random);break;
     case 'edge':out=samples(.1);knock(out,0,[[2300,9,.8],[3600,5,.5]],.8,random);break;
     case 'pad':out=samples(.2);knock(out,0,[[135,45,1],[240,22,.5]],.25,random);break;
     case 'glove':out=samples(.16);knock(out,0,[[190,26,1],[420,10,.6]],.7,random);break;
-    case 'stumps':
-      out=samples(.5);
-      for(const at of [0,.028,.065,.12,.2,.29]){
-        const pitch=820+random()*900,fade=1-at*2;
-        knock(out,at,[[pitch,26,fade],[pitch*2.3,10,fade*.5]],.6*fade,random);
-      }
+    case 'stumps':{
+      // The ball thuds in, all three stumps clatter, then bits come to ground.
+      out=samples(1.25);
+      const stump=(at:number,pitch:number,level:number)=>knock(out,at,[[410*pitch,44,level],[960*pitch,24,.85*level],[1680*pitch,13,.6*level],[2750*pitch,7,.4*level]],1.1*level,random);
+      knock(out,0,[[92,60,1.1],[170,42,.8]],1,random);
+      stump(0,1,1.15);stump(.026,1.2,.95);stump(.058,.86,.9);stump(.105,1.1,.62);stump(.15,1.34,.48);
+      for(const [at,level] of [[.27,.42],[.33,.24],[.46,.34],[.53,.2],[.68,.2],[.82,.1]] as const)stump(at+random()*.02,.9+random()*.75,level);
+      press(out,2.4);
       break;
+    }
     case 'glass':{
       // A windscreen going in: the thump of the ball, a wall of crunching
       // noise, then pieces landing. Ringing notes alone sound like a tinkle.
@@ -99,9 +121,7 @@ export function renderSound(cue:SoundCue,random:()=>number=Math.random):Float32A
       for(let n=0;n<16;n++){const at=.14+random()**1.5*.75;burst(at,.6*(1-at*.75),.01+random()*.028);}
       mix(out,band(crunch,900,.6),1.5);mix(out,band(crunch,2300,.7),1.7);mix(out,band(crunch,4800,.8),1.2);
       for(let n=0;n<46;n++){const at=.05+random()**1.4*.95;knock(out,at,[[1500+random()*3600,5+random()*16,(.1+random()*.16)*(1.1-at)]],.14*(1.1-at),random);}
-      // Push it until it just distorts: louder and rougher without a higher peak.
-      const top=out.reduce((most,value)=>Math.max(most,Math.abs(value)),0);
-      for(let i=0;i<out.length;i++)out[i]=Math.tanh(out[i]/top*3.4);
+      press(out,3.4);
       break;
     }
     case 'clap':out=samples(1.3);applause(out,70,t=>1-t,random);break;
