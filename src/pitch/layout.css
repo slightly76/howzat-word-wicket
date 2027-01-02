@@ -166,3 +166,6 @@ button:focus-visible{outline:3px solid #ffd93b;outline-offset:1px}
   #format-picker .match-hero{flex:1;height:100%;--logo:min(12vw,20dvh,190px);padding:5vh 4vw 0;border:0;border-right:3px solid var(--chalk)}
   #format-picker .match-menu{flex:0 0 min(44%,400px);padding:5vh min(3vw,28px) 14px;overflow-y:auto}
 }
+@media(max-aspect-ratio:3/2){#app[data-wide=true][data-words=beside]{grid-template-columns:minmax(0,1.18fr) minmax(0,1fr)}}
+.keyrow.actions button{white-space:nowrap}
+@media(max-height:360px){#app[data-wide=true] .keyrow.actions button{font-size:16px;padding-inline:2px}}

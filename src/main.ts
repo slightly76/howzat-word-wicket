@@ -165,7 +165,9 @@ function applyAnimationSettings(){
 }
 applyAnimationSettings();
 /** The four choices only differ on a wide screen, where there is room beside. */
-const wideScreen=window.matchMedia?.('(orientation:landscape) and (max-height:900px),(min-width:900px)');
+// Side by side only suits a window clearly wider than it is tall: any squarer
+// and the players at the edges of the pitch are cut off.
+const wideScreen=window.matchMedia?.('(min-aspect-ratio:13/10) and (min-width:560px)');
 function applyWordLayout(){
   app.dataset.words=wordLayout(settings.words,!!wideScreen?.matches);
   app.dataset.wide=String(!!wideScreen?.matches);
