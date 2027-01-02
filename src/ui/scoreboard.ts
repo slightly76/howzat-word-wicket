@@ -45,16 +45,17 @@ function flip(plate: HTMLElement, previous: string) {
 }
 
 /** Re-render a number only on change. Initial values are static. */
-export function setPlateValue(field: HTMLElement, value: string) {
+export function setPlateValue(field: HTMLElement, value: string, label = value) {
   const previous = field.dataset.value;
   if (previous === value) return;
   field.dataset.value = value;
   field.setAttribute('role', 'group');
-  field.setAttribute('aria-label', value);
+  field.setAttribute('aria-label', label);
   const changed = changedDigits(previous ?? '', value);
   const digits = Array.from(value, (digit, i) => {
     const plate = document.createElement('span');
-    plate.className = 'score-digit';
+    // The point in 3.2 overs is painted on the board, not hung on a plate.
+    plate.className = digit === '.' ? 'score-point' : digit === '–' ? 'score-digit score-none' : 'score-digit';
     plate.textContent = digit;
     plate.setAttribute('aria-hidden', 'true');
     if (previous !== undefined && changed[i]) {

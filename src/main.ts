@@ -38,9 +38,9 @@ app.innerHTML = `
 </div>
 <section class="scoreboard" aria-label="Cricket scoreboard">
   <div class="score-stats">
-    <div><span>Runs</span><strong id="score">0</strong></div>
-    <div><span>Overs</span><strong id="over-number">0.0</strong><span id="overs-limit"></span></div>
-    <div><span>Last</span><strong id="last-runs">–</strong></div>
+    <div><span>RUNS</span><strong id="score">000</strong></div>
+    <div><span>OVERS</span><strong id="over-number">0.0</strong><span id="overs-limit"></span></div>
+    <div><span>LAST</span><strong id="last-runs">–</strong></div>
   </div>
   <div class="appeal" id="appeal" aria-label="HOWZAT: no letters revealed"></div>
   <div class="this-over"><div id="ball-scorecard" role="list" aria-label="Ball-by-ball scorecard"></div><strong id="over-runs">0 runs</strong></div>
@@ -332,7 +332,7 @@ function renderBoard(){
   if(boardHeld)return;
   const {over}=innings;
   const penalty=over.bowlingStyle==='fast'?2:1;
-  setPlateValue(el('score'),String(innings.score));
+  setPlateValue(el('score'),String(innings.score).padStart(3,'0'),String(innings.score));
   setPlateValue(el('over-number'),oversFaced(innings.stats.balls));
   setPlateValue(el('last-runs'),last ? String(last.runs) : '–');
   setAppealPlates(el('appeal'),HOWZAT,innings.appeals,penalty);
