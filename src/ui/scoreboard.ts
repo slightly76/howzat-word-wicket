@@ -55,7 +55,7 @@ export function setPlateValue(field: HTMLElement, value: string, label = value) 
   const digits = Array.from(value, (digit, i) => {
     const plate = document.createElement('span');
     // The point in 3.2 overs is painted on the board, not hung on a plate.
-    plate.className = digit === '.' ? 'score-point' : digit === '–' ? 'score-digit score-none' : 'score-digit';
+    plate.className = digit === '.' ? 'score-point' : 'score-digit';
     plate.textContent = digit;
     plate.setAttribute('aria-hidden', 'true');
     if (previous !== undefined && changed[i]) {

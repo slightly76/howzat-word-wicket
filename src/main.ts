@@ -39,7 +39,7 @@ app.innerHTML = `
 <section class="scoreboard" aria-label="Cricket scoreboard">
   <div class="score-stats">
     <div><span>RUNS</span><strong id="score">000</strong></div>
-    <div><span>OVERS</span><strong id="over-number">0.0</strong><span id="overs-limit"></span></div>
+    <div><span>OVERS<span id="overs-limit"></span></span><strong id="over-number">0.0</strong></div>
     <div><span>LAST</span><strong id="last-runs">–</strong></div>
   </div>
   <div class="appeal" id="appeal" aria-label="HOWZAT: no letters revealed"></div>
@@ -362,7 +362,7 @@ function render(commentary = feedback, replay=false) {
   app.style.setProperty('--word-length', String(over.wordLength));
   el('word-over-heading').textContent=`${bowlingLengthLabel(over.wordLength).toUpperCase()} · ${over.wordLength} LETTERS`;
   const format=MATCH_FORMATS[innings.mode];
-  el('overs-limit').textContent=format.maxOvers===null?'':`/ ${format.maxOvers}`;
+  el('overs-limit').textContent=format.maxOvers===null?'':` / ${format.maxOvers}`;
   el('mode-button').textContent=format.name;
   const upcoming=nextBowler(innings), upcomingLabel=el('next-bowler');
   upcomingLabel.textContent=upcoming?`Next: ${BOWLER_RULES[upcoming.style].name}${upcoming.change?' ↻':''}`:'';
