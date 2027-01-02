@@ -133,7 +133,7 @@ ${instructionsMarkup("Each over is short (4 letters), good length (5 letters), o
     <div class="settings-speed">${ANIMATION_SPEEDS.map(speed=>`<label><input type="radio" name="animation-speed" value="${speed}"><span>${speed[0].toUpperCase()+speed.slice(1)}</span></label>`).join('')}</div>
   </fieldset>
   <fieldset class="settings-section"><legend>SOUND</legend>
-    <label class="settings-row"><span class="settings-copy"><strong>Bat and crowd sounds</strong><small>Tap to hear a sample</small></span><input type="checkbox" role="switch" id="settings-sound" class="settings-switch" /></label>
+    <label class="settings-row"><span class="settings-copy"><strong>Bat and crowd sounds</strong><small>Plays a sample when switched on</small></span><input type="checkbox" role="switch" id="settings-sound" class="settings-switch" /></label>
   </fieldset>
   <p class="summary-note" id="settings-note" role="status">Gameplay changes take effect next innings. Animation and sound changes apply when saved.</p>
   <div class="summary-actions"><button id="settings-save" type="button">Save &amp; close</button><button id="settings-cancel" type="button">Cancel</button></div>
