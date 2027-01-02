@@ -47,6 +47,13 @@ function crack(out:Float32Array,at:number,bands:readonly (readonly [number,numbe
     for(let i=0;i<heard.length;i++)out[start+i]+=heard[i]/top*level;
   }
 }
+/** Let a little ringing wood back in, as a share of the whole sound. */
+function woody(out:Float32Array,knocks:readonly (readonly [number,readonly (readonly [number,number,number])[]])[],share:number){
+  const wood=new Float32Array(out.length),peak=(wave:Float32Array)=>wave.reduce((most,value)=>Math.max(most,Math.abs(value)),0)||1;
+  for(const [at,rings] of knocks)knock(wood,at,rings,0,()=>.5);
+  const dry=(1-share)/peak(out),wet=share/peak(wood);
+  for(let i=0;i<out.length;i++)out[i]=out[i]*dry+wood[i]*wet;
+}
 /** Pushed until it just distorts: fuller and rougher, with no higher a peak. */
 function press(out:Float32Array,drive:number){
   const top=out.reduce((most,value)=>Math.max(most,Math.abs(value)),0);
@@ -91,31 +98,35 @@ const AH=[760,1180,2600],OH=[480,880,2400],OO=[340,820,2200];
 export function renderSound(cue:SoundCue,random:()=>number=Math.random):Float32Array{
   let out:Float32Array;
   switch(cue){
-    // Leather on willow is one dry crack, over in about 25ms. Anything that
-    // rings on longer than that sounds like a stump, or a xylophone.
+    // Leather on willow is one dry crack, over in about 25ms. A fifth of it is
+    // ringing wood: much more than that sounds like a stump, or a xylophone.
     case 'bat':
       out=samples(.3);
       crack(out,0,[[420,1.1,7,1.3],[1150,1.2,5,1.9],[2500,.9,2.5,1.5]],random);
-      press(out,2.8);echo(out,.09,.05);
+      press(out,2.8);
+      woody(out,[[0,[[205,34,.75],[545,46,1.25],[1010,30,1],[1730,9,.5]]]],.2);
+      echo(out,.09,.05);
       break;
     case 'power':
       out=samples(.4);
       crack(out,0,[[190,1,13,1.3],[400,1.1,9,1.6],[1050,1.2,6,2],[2400,.9,3,1.5]],random);
-      press(out,3);echo(out,.1,.08);echo(out,.21,.04);
+      press(out,3);
+      woody(out,[[0,[[118,70,1],[212,48,.9],[468,58,1.3],[905,36,1.05],[1560,11,.5]]]],.2);
+      echo(out,.1,.08);echo(out,.21,.04);
       break;
     case 'block':out=samples(.18);knock(out,0,[[290,32,1],[640,16,.5]],.3,random);break;
     case 'edge':out=samples(.1);knock(out,0,[[2300,9,.8],[3600,5,.5]],.8,random);break;
     case 'pad':out=samples(.2);knock(out,0,[[135,45,1],[240,22,.5]],.25,random);break;
     case 'glove':out=samples(.16);knock(out,0,[[190,26,1],[420,10,.6]],.7,random);break;
     case 'stumps':{
-      // The ball crashes in, the stumps knock together, then bits come to
-      // ground. All noise and no notes, or three stumps make a tune.
-      out=samples(1.1);
-      const wood=(at:number,level:number,tone=.8+random()*.5)=>crack(out,at,[[330*tone,.9,13,level],[820*tone,1,9,1.2*level],[1900*tone,.8,4,level]],random);
+      // The ball crashes in and three stumps knock: nothing else. The bails are
+      // too light to hear. Mostly noise, or three stumps make a tune.
+      out=samples(.5);
+      const three=[[0,1,1.5],[.034,1.19,1.25],[.083,.87,1]] as const;
       crack(out,0,[[120,.8,32,1.7],[300,.8,16,1.4]],random);
-      wood(0,1.5);wood(.017,1.1);wood(.041,1.2);wood(.06,.7);wood(.098,.75);wood(.131,.4);wood(.172,.45);
-      for(const [at,level] of [[.27,.3],[.3,.16],[.42,.22],[.46,.12],[.6,.13],[.73,.07]] as const)wood(at+random()*.03,level);
+      for(const [at,tone,level] of three)crack(out,at,[[330*tone,.9,15,level],[820*tone,1,10,1.2*level],[1900*tone,.8,4,level]],random);
       press(out,2.2);
+      woody(out,three.map(([at,tone,level])=>[at,[[410*tone,30,level],[1130*tone,16,.8*level],[2210*tone,7,.4*level]]]),.2);
       break;
     }
     case 'glass':{
