@@ -9,9 +9,12 @@ import { BOARD_HIT, CAR_PARK, choosePlay, PLAYS, playSounds, type PlayKind, type
 type Running={kind:PlayKind;side:1|-1;started:number;pace:number;timing:PlayTiming;cues:[number,SoundCue][];asked:boolean;struck:boolean;decided:boolean};
 /** Dots on the field map: everyone but the batters and umpires. */
 const MAP_FIELD:Record<FieldSetting,readonly (readonly [number,number])[]>={
-  balanced:[[30,9],[24,11],[10,20],[50,24],[16,36],[46,40],[30,48],[7,31],[54,14]],
-  attacking:[[30,11],[25,12],[21,14],[17,22],[43,21],[20,33],[41,34],[10,40],[48,44]],
-  defensive:[[30,10],[7,13],[53,12],[4,29],[56,30],[12,45],[48,45],[30,50],[20,27]],
+  // Keeper and bowler, then slip, point, cover, mid-off, mid-on, midwicket, square leg, fine leg, third man.
+  balanced:[[30,13],[27,36],[25,12],[9,18],[11,31],[21,43],[39,43],[49,32],[51,19],[44,6],[14,8]],
+  // Three slips, gully, silly point, short leg, cover, mid-off and midwicket.
+  attacking:[[30,13],[27,36],[26,12],[22,12],[18,13],[13,16],[25,22],[35,21],[12,31],[21,42],[48,32]],
+  // Everyone back on the rope but cover.
+  defensive:[[30,13],[27,36],[12,8],[4,20],[7,38],[20,49],[40,49],[53,38],[56,20],[46,7],[16,29]],
 };
 
 /** The pitch from the umpire's end. Presentation only: it reports when the
@@ -124,7 +127,7 @@ export class UmpireView {
     if(!run||t<run.timing.contact)return;
     const u=Math.min(1,t-run.timing.contact),{kind,side}=run,runs=kind==='runs1'||kind==='run-out'?1:kind==='runs2'?2:kind==='runs3'?3:0;
     const ends:Partial<Record<PlayKind,readonly [number,number]>>={six:[36,54],'six-car':[36,54],'six-pull':[59,26],'six-board':[32,0],four:[30-side*23,44],'four-cut':[6,10],'four-pull':[57,34],
-      caught:[30+side*17,25],block:[28,25],pad:[30,22],lbw:[30,22],'caught-slip':[24,11],'caught-bowled':[27,32]};
+      caught:[30+side*17,25],block:[28,25],pad:[30,22],lbw:[30,22],'caught-slip':[25,12],'caught-bowled':[27,32]};
     const [x,y]=runs?[30+side*(12+runs*3),24+runs*2]:ends[kind]??[30,10];
     g.strokeStyle='#ffd93b';g.beginPath();g.moveTo(30,20);g.lineTo(30+(x-30)*u,20+(y-20)*u);g.stroke();
     g.fillStyle='#ff4b3a';g.fillRect(29+(x-30)*u,19+(y-20)*u,3,3);

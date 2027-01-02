@@ -92,6 +92,8 @@ export class Screen{
   private paintGround(){
     const {W,back:b,ox}=this;let seed=5;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
     const G=pal('#1d5a1b','#276d20','#327f27','#419330'),P=pal('#8f7a3c','#a8924c','#bda75d','#cfbb73'),DIRT=pal('#7c6230','#937540'),CHALK=hex('#f6f3e2')>>>0;
+    /* To scale: stumps at 90 and 226, twenty-two yards apart, with each popping
+     * crease, and the end of the pitch, four feet either side of them. */
     /** Half the width of the pitch at each height: everything recedes with it. */
     const half=(y:number)=>33+(y-72)*.185;
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){
@@ -100,18 +102,18 @@ export class Screen{
       const fleck=rnd();
       b[y*W+x]=G[Math.max(0,Math.min(3,(along^across?2:1)+(fleck<.06?1:0)-(fleck>.95?1:0)))];
       const inside=(w-Math.abs(x-ox))/w;
-      if(y<70||inside<(rnd()-.55)*.07)continue;
+      if(y<81||y>246||inside<(rnd()-.55)*.07)continue;
       // Rolled, a little striped by the mower, worn where bowlers and batters stand.
       const strip=Math.floor((x-ox)/w*4+20)&1,grain=rnd(),worn=(centre:number,off:number,rx:number,ry:number)=>((x-ox-off)/rx)**2+((y-centre)/ry)**2;
       let tone=2+(strip?0:-.35)+(grain<.1?-1:grain>.93?1:0)-(inside<.07?.9:0);
-      const scuff=Math.min(worn(101,2,20,4),worn(206,-24,15,7),worn(206,30,13,6),worn(229,-20,17,8)),length=worn(124,-6,15,10);
+      const scuff=Math.min(worn(101,11,17,4),worn(207,-22,15,7),worn(207,27,12,5),worn(231,-20,16,7)),length=worn(124,-6,15,10);
       if(scuff<1&&rnd()>scuff*.8){b[y*W+x]=DIRT[rnd()<.5?0:1];continue;}
       if(length<1&&rnd()>length+.25)tone-=.9;
       b[y*W+x]=P[Math.max(0,Math.min(3,Math.round(tone)))];
     }
     const line=(x0:number,y0:number,x1:number,y1:number,w=1)=>{const n=Math.ceil(Math.hypot(x1-x0,y1-y0));for(let i=0;i<=n;i++)for(let k=0;k<w;k++){const x=Math.round(ox+x0+(x1-x0)*i/n),y=Math.round(y0+(y1-y0)*i/n)+k;if(x>=0&&x<W&&y<H&&rnd()<.96)b[y*W+x]=CHALK;}};
-    line(-46,99,46,99);line(-40,90,40,90);line(-34,80,-39,99);line(34,80,39,99);
-    line(-70,212,70,212,2);line(-60,226,60,226,2);line(-54,212,-60,244,2);line(54,212,60,244,2);
+line(-46,99,46,99);line(-32,90,32,90);line(-29,81,-33,99);line(29,81,33,99);
+    line(-74,212,74,212,2);line(-54,226,54,226,2);line(-51,212,-58,246,2);line(51,212,58,246,2);
     this.crowd=paintStand(b,W,ox,0,rnd);
   }
   begin(){this.near=null;this.buf.set(this.back);}
@@ -338,13 +340,22 @@ export type Play={kind:PlayKind;t:number;side:1|-1;timing:PlayTiming};
 /** Seconds: the batters meet, the clue is given, and both walk back. */
 export const PARTNER_TIMING={meet:.9,reveal:1.25,leave:2.2,end:3.1} as const;
 
-type Place={x:number;y:number;k:number;skin?:Tones};
-/** Who stands where. The first two in the ring may chase; slips never do. */
-const FIELDS:Record<FieldSetting,{ring:readonly [Place,Place];slips:readonly Place[]}>={
-  balanced:{ring:[{x:-70,y:112,k:.72},{x:78,y:134,k:.76,skin:BROWN}],slips:[{x:-42,y:86,k:.6,skin:BROWN}]},
-  attacking:{ring:[{x:-62,y:124,k:.77},{x:66,y:100,k:.68,skin:BROWN}],slips:[{x:-38,y:85,k:.6,skin:BROWN},{x:-56,y:88,k:.61}]},
-  defensive:{ring:[{x:-80,y:84,k:.56},{x:78,y:80,k:.55,skin:BROWN}],slips:[]},
+type Place={x:number;y:number;skin?:Tones};
+/** Who stands where, off side to the left for a right-hander. Slips stand
+ * beside the keeper. The ring is as wide as the picture allows, clear of the
+ * pitch: the first saves runs on the off side and the second on the leg side.
+ * `extra` only shows on a screen wide enough to reach that far. */
+const FIELDS:Record<FieldSetting,{ring:readonly [Place,Place];slips:readonly Place[];close:readonly Place[];extra:readonly Place[]}>={
+  balanced:{ring:[{x:-165,y:112},{x:160,y:118,skin:BROWN}],slips:[{x:-36,y:77,skin:BROWN}],close:[],extra:[{x:-185,y:188,skin:BROWN},{x:190,y:182}]},
+  attacking:{ring:[{x:-150,y:118},{x:150,y:114,skin:BROWN}],slips:[{x:-34,y:77,skin:BROWN},{x:-57,y:78},{x:-80,y:80,skin:BROWN}],close:[{x:-60,y:107},{x:60,y:103,skin:BROWN}],extra:[{x:-175,y:196},{x:180,y:190}]},
+  defensive:{ring:[{x:-190,y:84},{x:72,y:72,skin:BROWN}],slips:[],close:[],extra:[{x:225,y:96},{x:-215,y:150,skin:BROWN},{x:205,y:160}]},
 };
+/** Standing size on the ground, a touch smaller than the batters' pads and bats allow. */
+const standing=(y:number)=>depth(y)*.98;
+
+/** Where the striker stands: his bat in line with middle, his feet outside leg. */
+const GUARD=16;
+const pitchEdge=(y:number)=>33+(y-72)*.185;
 
 /** Draw one moment. With no play, everyone waits for the next ball. */
 export function drawScene(s:Screen,{play,partner,clock,field,style}:{play?:Play;partner?:number;clock:number;field:FieldSetting;style:BowlingStyle}){
@@ -366,7 +377,8 @@ export function drawScene(s:Screen,{play,partner,clock,field,style}:{play?:Play;
   const crossed=ran<=0?0:ease(ran<=1?ran:ran<=2?2-ran:ran-2);
   const stride=ran>0&&ran<runs?clock*17:0,returning=ran>1&&ran<2;
   const ready=play&&hit<0?.55:.35,chase=runs?clamp(hit/.7):0;
-  const {ring,slips}=FIELDS[field];
+  const edge=s.ox-17,placed=(q:Place)=>({...q,x:Math.sign(q.x)*Math.min(Math.abs(q.x),edge),k:standing(q.y)});
+  const {slips:cordon,close,extra}=FIELDS[field],ring=FIELDS[field].ring.map(placed),slips=cordon.map(placed);
   // The crowd is up for a boundary or a wicket, once it is certain.
   const roar=spec?.sign==='six'||spec?.sign==='four'?ease((hit-.75)/.5):out?ease((spec!.asks?sig:hit-moment)/.4)*.55:0;
   cheer(s,roar,clock);
@@ -378,7 +390,7 @@ export function drawScene(s:Screen,{play,partner,clock,field,style}:{play?:Play;
   });
   ring.forEach((p,i)=>{
     const jumper=i===0?'sleeveless' as const:undefined; // somebody always feels the cold
-    const mine=(side<0)===(i===0),chasing=chase>0&&mine,x=p.x+(chasing?side*chase*(kind==='run-out'?9:20):0);
+    const mine=(side<0)===(i===0),chasing=chase>0&&mine,x=p.x+(chasing?-side*chase*(kind==='run-out'?6:12):0);
     if(kind==='caught'&&mine&&hit>0){
       const held=hit>moment,at:Point=held?[0,lerp(61,72,appeal)]:reach(ease((hit-.5)/.4),[0,61]);
       fielder(s,x,p.y,{hands:hit>.5?at:undefined,jumper,cap:CAP,skin:p.skin,k:p.k});
@@ -389,10 +401,14 @@ export function drawScene(s:Screen,{play,partner,clock,field,style}:{play?:Play;
     const throwing=kind==='run-out'&&mine&&hit>.68&&hit<1;
     fielder(s,x,p.y,{crouch:chasing||joy?0:ready,run:chasing&&chase<1?clock*17:0,up:joy*.9,armR:throwing?[9+Math.sin((hit-.68)*12)*8,40+Math.cos((hit-.68)*12)*22]:undefined,jumper,cap:CAP,skin:p.skin,k:p.k});
   });
-  const collects=kind==='miss'||kind==='leave'||kind==='caught-behind',kx=collects&&hit>-.2?-17:-15,holds=(kind==='miss'||kind==='caught-behind')&&hit>.18;
-  fielder(s,kx,84,{crouch:appeal?0:.85,up:holds?0:appeal*.8,hands:holds?[0,lerp(20,68,appeal)]:undefined,gloves:true,cap:CAP,k:.62});
-  if(holds)s.oval(kx,84-(lerp(20,68,appeal)+4)*.62,1.8,1.8,RED);
-  const order:[number,()=>void][]=[[91,()=>wicket(s,-7,91,.74,bowled&&hit>.04?hit-.04:0,kind==='bowled-rare')]];
+  for(const q of close.map(placed))fielder(s,q.x,q.y,{crouch:play?.95*(1-appeal):.6,up:appeal*.8,cap:CAP,skin:q.skin,k:q.k});
+  for(const q of extra)if(Math.abs(q.x)<edge)fielder(s,q.x,q.y,{crouch:joy?0:ready,up:joy*.9,cap:CAP,skin:q.skin,k:standing(q.y)});
+  // Up to the stumps for the slower bowlers, and a few paces back for pace.
+  const back=style==='fast'||style==='swing',ky=back?75:83,kk=standing(ky);
+  const collects=kind==='miss'||kind==='leave'||kind==='caught-behind',kx=collects&&hit>-.2?-8:-5,holds=(kind==='miss'||kind==='caught-behind')&&hit>.18;
+  fielder(s,kx,ky,{crouch:appeal?0:back?.7:.95,up:holds?0:appeal*.8,hands:holds?[0,lerp(20,68,appeal)]:undefined,gloves:true,cap:CAP,k:kk});
+  if(holds)s.oval(kx,ky-(lerp(20,68,appeal)+4)*kk,1.8,1.8,RED);
+  const order:[number,()=>void][]=[[90,()=>wicket(s,0,90,.74,bowled&&hit>.04?hit-.04:0,kind==='bowled-rare')]];
   const idle=Math.sin(clock*2.1)*.25;
   let p=POSE.stance;
   if(play){
@@ -410,21 +426,23 @@ export function drawScene(s:Screen,{play,partner,clock,field,style}:{play?:Play;
   const P=PARTNER_TIMING,chat=partner===undefined?0:partner<P.leave?ease(partner/P.meet):1-ease((partner-P.leave)/(P.end-P.leave));
   const walking=partner!==undefined&&chat>0&&chat<1?clock*11:0;
   if(ran>0||chat>0){
-    const y=ran>0?lerp(98,216,crossed):lerp(98,136,chat),x=ran>0?lerp(6,-52,crossed):lerp(9,-9,chat);
+    // The striker runs down the off side and his partner the leg side, off the pitch.
+    const y=ran>0?lerp(98,214,crossed):lerp(98,136,chat),x=ran>0?lerp(GUARD,-pitchEdge(y)-6,ease(crossed/.3)):lerp(GUARD,-9,chat);
     order.push([y,()=>fielder(s,x,y,{run:stride||walking,bat:true,back:returning||(walking>0&&partner!>P.leave),k:depth(y)*1.05})]);
-    const y2=ran>0?lerp(216,98,crossed):lerp(217,150,chat),x2=ran>0?lerp(79,34,crossed):lerp(79,18,chat);
+    const y2=ran>0?lerp(214,98,crossed):lerp(214,150,chat),x2=ran>0?pitchEdge(y2)+lerp(20,7,crossed):lerp(79,18,chat);
     order.push([y2,()=>fielder(s,x2,y2,{run:stride||walking,bat:true,jumper:'long',back:!returning&&!(walking>0&&partner!>P.leave),k:depth(y2)*1.05})]);
   }else{
-    order.push([97,()=>batter(s,9,97,p)],[217,()=>fielder(s,79,217,{back:true,bat:true,jumper:'long',k:depth(217)*1.05})]);
+    order.push([97,()=>batter(s,GUARD,97,p)],[214,()=>fielder(s,79,214,{back:true,bat:true,jumper:'long',k:depth(214)*1.05})]);
   }
   // Bowler: in from the left of the umpire, then away to the off side.
   if(play){
     const run=clamp(t/release),after=t-release;
-    const y=after<0?lerp(how.from,206,run):206-ease(after/.7)*26,x=after<0?lerp(-72,-22,run):-22-ease(after/.8)*16+(runs?ease(hit/.6)*38:0); // behind the stumps for the throw
+    const home=runs?ease(hit/.6):0; // back to the stumps for the throw
+    const y=after<0?lerp(how.from,209,run):lerp(209-ease(after/.7)*(kind==='caught-bowled'?25:27),219,home),x=after<0?lerp(-72,-22,run):lerp(-22-ease(after/.8)*(kind==='caught-bowled'?16:40),-24,home);
     const swing=after>-.22&&after<.2?after/.2*1.9:null;
     order.push([Math.min(y,390),()=>fielder(s,x,y,{back:true,jumper:style==='spin'?'sleeveless':undefined,run:after<.5?t*how.stride:0,up:appeal,armR:swing===null?undefined:[9+Math.sin(swing)*12,42+Math.cos(swing)*27],hands:kind==='caught-bowled'&&hit>.2?[9,lerp(lerp(24,56,ease((hit-.2)/.25)),74,appeal)]:undefined,cap:how.hair,skin:how.skin,k:depth(y)*1.04})]);
   }else order.push([236,()=>fielder(s,-72,236,{back:true,jumper:style==='spin'?'sleeveless':undefined,cap:how.hair,skin:how.skin,k:depth(236)})]);
-  order.push([222,()=>wicket(s,0,222,depth(222),kind==='run-out'&&hit>moment?hit-moment:0)]);
+  order.push([226,()=>wicket(s,0,226,depth(226),kind==='run-out'&&hit>moment?hit-moment:0)]);
   let over:Ball|null=null;
   if(play&&t>=release){
     let b:Ball|null=null;
@@ -432,42 +450,42 @@ export function drawScene(s:Screen,{play,partner,clock,field,style}:{play?:Play;
       const u=(t-release)/(contact-release),v=1-(1-u)**1.5,air=clamp(u/.62);
       // Swing bends in the air; spin loops, then turns off the pitch.
       const bend=Math.sin(u*Math.PI)*how.swerve-how.turn*(u<.62?air:1-(u-.62)/.38);
-      const to=padded?-1:kind==='leave'?-15:-7;
+      const to=padded?5:kind==='leave'?-9:0;
       b=[lerp(-12,to,u)+bend,lerp(200,98,v),u<.62?lerp(56,0,air**1.7)+Math.sin(air*Math.PI)*how.loop:Math.sin((u-.62)/.38*1.57)*(bowled?12:padded?9:17),lerp(2.7,1.9,v)];
     }else if(kind==='six'||kind==='six-car'){
       const u=hit/1.2,y=98+u**2*150;
-      if(u<=1.25)b=[lerp(-8,26,u**1.6),y,(y-(82-u*48-u**4*90))/depth(y),1.9+u**3*30];
+      if(u<=1.25)b=[lerp(0,30,u**1.6),y,(y-(82-u*48-u**4*90))/depth(y),1.9+u**3*30];
       if(b&&hit>.6){over=b;b=null;}
     }else if(kind==='six-pull'){
-      const u=hit/1.1;if(u<=1.2)over=[-8+u*175,98+u*44,14+Math.sin(Math.min(1,u*.72)*Math.PI)*165,1.9+u*2.6];
+      const u=hit/1.1;if(u<=1.2)over=[u*175,98+u*44,14+Math.sin(Math.min(1,u*.72)*Math.PI)*165,1.9+u*2.6];
     }else if(kind==='six-board'){
       // Over the keeper, off the scoreboard and down on to the grass.
       const u=hit/BOARD_HIT,v=clamp((hit-BOARD_HIT)/.45),y=u<1?lerp(89,27,u)-Math.sin(u*Math.PI)*9:27+v*v*30;
-      over=[-8+Math.min(1,u)*20+v*8,y,0,u<1?2.5:2.1];
+      over=[Math.min(1,u)*14+v*8,y,0,u<1?2.5:2.1];
     }else if(kind==='four-cut'){
-      const u=hit/1;if(u<=1.1)b=[-8-u*105,98-u*72,Math.abs(Math.sin(u*9))*3*(1-u*.6),2-u*.6];
+      const u=hit/1;if(u<=1.1)b=[-u*112,98-u*72,Math.abs(Math.sin(u*9))*3*(1-u*.6),2-u*.6];
     }else if(kind==='four-pull'){
-      const u=hit/.85;if(u<=1.4)b=[-8+u*118,98+u*65,Math.abs(Math.sin(u*9))*4*(1-u*.5),1.9+u*.8];
+      const u=hit/.85;if(u<=1.4)b=[u*118,98+u*65,Math.abs(Math.sin(u*9))*4*(1-u*.5),1.9+u*.8];
     }else if(kind==='four'){
-      const u=hit/.95;if(u<=1.1)b=[-8-side*u*30-side*u*u*60,98+u**1.35*190,Math.abs(Math.sin(u*9))*5*(1-u*.6),1.9+u*3];
+      const u=hit/.95;if(u<=1.1)b=[-side*u*34-side*u*u*60,98+u**1.35*190,Math.abs(Math.sin(u*9))*5*(1-u*.6),1.9+u*3];
     }else if(kind==='caught'){
-      const to=ring[side<0?0:1],u=hit/moment;if(u<1)b=[lerp(-8,to.x,u),lerp(98,to.y,u),lerp(14,63,u)+Math.sin(u*Math.PI)*62,2.1];
+      const to=ring[side<0?0:1],u=hit/moment;if(u<1)b=[lerp(0,to.x,u),lerp(98,to.y,u),lerp(14,63,u)+Math.sin(u*Math.PI)*62,2.1];
     }else if(kind==='caught-slip'){
-      const to=slips[0]??ring[0],u=hit/moment;if(u<1)b=[lerp(-8,to.x+2,u),lerp(98,to.y+1,u),lerp(15,22,u),1.8];
+      const to=slips[0]??ring[0],u=hit/moment;if(u<1)b=[lerp(0,to.x+2,u),lerp(98,to.y+1,u),lerp(15,22,u),1.8];
     }else if(kind==='caught-bowled'){
-      const u=hit/moment,x=-38+9*depth(180);b=u<1?[lerp(-8,x,u),lerp(98,181,u),lerp(8,58,u)+Math.sin(u*Math.PI)*12,lerp(1.9,2.8,u)]:[x,181,lerp(60,79,appeal),2.8];
+      const u=hit/moment,x=-38+9*depth(184);b=u<1?[lerp(0,x,u),lerp(98,185,u),lerp(8,58,u)+Math.sin(u*Math.PI)*12,lerp(1.9,2.8,u)]:[x,185,lerp(60,79,appeal),2.8];
     }else if(kind==='run-out'){
-      const from=ring[side<0?0:1],fx=from.x+side*9;
-      if(hit<.55){const u=hit/.55;b=[lerp(-8,fx,u),lerp(98,from.y,u),Math.abs(Math.sin(u*7))*5*(1-u),2.1];}
-      else if(hit>.8&&hit<moment){const u=(hit-.8)/(moment-.8);b=[lerp(fx,side*2,u),lerp(from.y,221,u),lerp(44,16,u)+Math.sin(u*Math.PI)*16,lerp(2,2.9,u)];}
-      else if(hit>=moment){const u=ease((hit-moment)/.5);b=[-side*u*26,221+u*6,(1-u)*12,2.9];}
+      const from=ring[side<0?0:1],fx=from.x-side*9;
+      if(hit<.55){const u=hit/.55;b=[lerp(0,fx,u),lerp(98,from.y,u),Math.abs(Math.sin(u*7))*5*(1-u),2.1];}
+      else if(hit>.8&&hit<moment){const u=(hit-.8)/(moment-.8);b=[lerp(fx,side*2,u),lerp(from.y,225,u),lerp(44,16,u)+Math.sin(u*Math.PI)*16,lerp(2,2.9,u)];}
+      else if(hit>=moment){const u=ease((hit-moment)/.5);b=[-side*u*26,225+u*5,(1-u)*12,2.9];}
     }else if(runs){
-      const u=clamp(hit/.75),to=ring[side<0?0:1];b=[lerp(-8,to.x+side*14,u),lerp(98,to.y,u),Math.abs(Math.sin(u*7))*6*(1-u),2.1];
-    }else if(kind==='block'){const u=ease(hit/.6);b=[-9-u*9,100+u*20,0,2.1];}
-    else if(padded){const u=clamp(hit/.45);b=[-1-u*9,99+u*12,9*(1-u*u),2];}
-    else if(bowled)b=hit<.08?[-7,94,10,1.9]:[-7-Math.min(18,hit*34),88-Math.min(12,hit*20),Math.max(0,8-hit*20),1.8];
-    else if(hit<.1)b=[lerp(-7,-11,hit/.1),lerp(98,86,hit/.1),17,1.8];
-    if(b){const at=b;order.push([kind==='caught-bowled'&&hit>moment?184:at[1],()=>ball(s,at)]);}
+      const u=clamp(hit/.75),to=ring[side<0?0:1];b=[lerp(0,to.x-side*9,u),lerp(98,to.y,u),Math.abs(Math.sin(u*7))*6*(1-u),2.1];
+    }else if(kind==='block'){const u=ease(hit/.6);b=[-2-u*9,100+u*20,0,2.1];}
+    else if(padded){const u=clamp(hit/.45);b=[5-u*9,99+u*12,9*(1-u*u),2];}
+    else if(bowled)b=hit<.08?[0,94,10,1.9]:[-Math.min(18,hit*34),88-Math.min(12,hit*20),Math.max(0,8-hit*20),1.8];
+    else if(hit<.17)b=[lerp(kind==='leave'?-9:0,kx,hit/.17),lerp(98,ky+2,hit/.17),17,1.8];
+    if(b){const at=b;order.push([kind==='caught-bowled'&&hit>moment?188:at[1],()=>ball(s,at)]);}
   }
   for(const [,draw] of order.sort((a,b)=>a[0]-b[0]))draw();
   s.near=null;

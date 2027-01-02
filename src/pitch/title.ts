@@ -23,21 +23,26 @@ export function drawTitle(s:Screen){
   };
   pavilion(-178,82);
   paintStand(buf,W,ox,126,rnd);
-  const half=(y:number)=>12+(y-150)*1.02;
+  // Seen from the bowler's end, to scale: the pitch runs towards us and ends
+  // four feet behind the stumps, with the keeper standing up behind them.
+  const half=(y:number)=>(y-140)*.78,size=(y:number)=>(y-140)*.0151;
   for(let y=154;y<H;y++)for(let x=-ox;x<W-ox;x++){
-    const w=half(y),along=Math.floor(x/w*.8+60.5)&1,across=Math.floor(Math.log((y-136)/18)*3.1)&1,fleck=rnd();
-    const strip=y>168&&Math.abs(x+18)<w*.62+(rnd()-.5)*2;
-    put(x,y,strip?P[fleck<.1?0:fleck>.88?2:1]:G[(along^across?2:1)+(fleck<.05?1:0)-(fleck>.96?1:0)]);
+    const w=12+(y-150)*1.02,along=Math.floor(x/w*.8+60.5)&1,across=Math.floor(Math.log((y-136)/18)*3.1)&1,fleck=rnd();
+    const strip=y>=209&&Math.abs(x)<half(y)+(rnd()-.5)*2,worn=((x-26)/46)**2+((y-243)/5)**2<rnd();
+    put(x,y,strip?worn?P[0]:P[fleck<.1?0:fleck>.88?2:1]:G[(along^across?2:1)+(fleck<.05?1:0)-(fleck>.96?1:0)]);
   }
-  for(let y=251;y<253;y++)for(let x=-112;x<88;x++)put(x,y,hex('#f6f3e2')>>>0);
-  fielder(s,-146,208,{crouch:.7,jumper:'sleeveless',cap:CAP,skin:BROWN,k:.98});
-  fielder(s,136,206,{crouch:.5,cap:CAP,k:.92});
-  fielder(s,-78,222,{crouch:.45,cap:CAP,gloves:true,k:1.15});
-  wicket(s,-42,238,1.3);
-  batter(s,8,262,POSE.loft,1.52);
-  // The ball is on its way out of the ground.
-  for(let i=1;i<9;i++)for(let j=0;j<Math.max(1,4-i/2.4);j++)if((i+j)%2)put(104-i*5,184+i*5+j,0xffffffff);
-  s.outlined(()=>s.oval(107,181,6.5,6.5,RED));s.limb(105,176,.5,109,186,.5,WHITE);
+  const CHALK=hex('#f6f3e2')>>>0,crease=(y:number,reach:number,thick:number)=>{for(let j=0;j<thick;j++)for(let x=-reach;x<=reach;x++)put(x,y+j,CHALK);};
+  crease(222,Math.round(half(222)*.87),1);crease(239,Math.round(half(239)*1.2),2);
+  for(let y=209;y<241;y++)for(const side of [-1,1])put(side*half(y)*.87,y,CHALK);
+  const man=(x:number,y:number,how:Parameters<typeof fielder>[3])=>fielder(s,x,y,{cap:CAP,k:size(y),...how});
+  man(-112,201,{crouch:.75,jumper:'sleeveless',skin:BROWN});man(-62,200,{crouch:.75});
+  man(138,212,{crouch:.5,skin:BROWN});
+  man(-7,207,{crouch:.9,gloves:true});
+  wicket(s,0,222,1.24);
+  batter(s,31,240,POSE.loft,1.5);
+  // The ball is on its way over midwicket.
+  for(let i=2;i<9;i++)for(let j=0;j<Math.max(1,4-i/2.4);j++)if((i+j)%2)put(104-i*4,166+i*3+j,0xffffffff);
+  s.outlined(()=>s.oval(106,164,6.6,6.6,RED));s.limb(104,159,.5,108,169,.5,WHITE);
   s.end();
 }
 export const LOGO_WICKET={width:32,height:58} as const;
