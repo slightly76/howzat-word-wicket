@@ -26,22 +26,24 @@ body{background:var(--night);overflow:hidden}
 #partner-bubble::after{content:"";position:absolute;left:50%;top:100%;width:12px;height:9px;margin-left:-6px;background:var(--chalk);box-shadow:-3px 0 var(--ink),3px 0 var(--ink),0 3px var(--ink)}
 
 /* The scoreboard standing on the far boundary. --b is its height. */
-.ground-board{--b:min(14.6cqh,27cqw);position:absolute;left:50%;top:1cqh;translate:-50%;height:var(--b);width:min(calc(100cqw - 10px),calc(var(--b)*6.1));
-  display:grid;grid-template:"runs overs over" 1fr "runs howzat howzat" .62fr/1.12fr 1.05fr .85fr;gap:calc(var(--b)*.06) calc(var(--b)*.1);padding:calc(var(--b)*.08);
-  background:#17331f;border:max(2px,calc(var(--b)*.045)) solid #f1ead2;outline:2px solid #0a160c;box-shadow:0 calc(var(--b)*.07) 0 2px #0a160c}
-.ground-board::before,.ground-board::after{content:"";position:absolute;top:100%;width:calc(var(--b)*.07);height:calc(var(--b)*.2);background:#f1ead2;box-shadow:0 0 0 2px #0a160c;z-index:-1}
+/* Painted numbers on plain boards in a wooden frame. No line across the
+   numbers: that turns them into a flip clock. */
+.ground-board{--b:max(50px,min(16cqh,30cqw));position:absolute;left:50%;top:1cqh;translate:-50%;height:var(--b);width:min(calc(100cqw - 10px),calc(var(--b)*6.1));
+  display:grid;grid-template:"runs overs over" minmax(0,1fr) "howzat howzat howzat" calc(var(--b)*.27)/1.25fr 1.15fr .9fr;gap:calc(var(--b)*.05) calc(var(--b)*.07);padding:calc(var(--b)*.04) calc(var(--b)*.07) calc(var(--b)*.06);
+  background:linear-gradient(165deg,#2c372c,#1b261e);border:max(3px,calc(var(--b)*.05)) solid #7d6443;outline:1px solid #2c2113;box-shadow:inset 0 0 0 1px #b39868,0 calc(var(--b)*.05) 0 1px #2c2113}
+.ground-board::before,.ground-board::after{content:"";position:absolute;top:100%;width:calc(var(--b)*.08);height:calc(var(--b)*.2);background:#7d6443;box-shadow:0 0 0 1px #2c2113;z-index:-1}
 .ground-board::before{left:9%}.ground-board::after{right:9%}
-.ground-board>div{display:flex;align-items:center;justify-content:center;gap:calc(var(--b)*.07);font:600 max(10px,calc(var(--b)*.15))/1 "Rubik Variable",system-ui,sans-serif;line-height:1;color:#f1ead2;white-space:nowrap}
-.ground-board strong{display:flex;gap:2px;--p:calc(var(--b)*.4)}
-.board-runs{grid-area:runs;flex-direction:column;gap:calc(var(--b)*.05)!important}.board-runs strong{--p:calc(var(--b)*.53)}
-.board-overs{grid-area:overs}.board-over{grid-area:over}
-.ground-board .score-digit,.ground-board .appeal>span{display:grid;place-items:center;border:0;border-radius:0;padding:0;line-height:1;background:linear-gradient(#0c0f0b 49%,#30362a 49% 52%,#151913 52%);box-shadow:0 0 0 1px #57604a}
-.ground-board .score-digit{width:calc(var(--p)*.68);min-width:0;height:var(--p);padding-top:calc(var(--p)*.1);font:700 calc(var(--p)*1.08)/.8 var(--display);color:#fff8df}
-.score-point{width:calc(var(--p)*.2);display:grid;place-items:center;height:var(--p);font:700 calc(var(--p)*1.08)/.8 var(--display);color:#fff8df}
-.ground-board .appeal{grid-area:howzat;display:grid;gap:3px;margin:0;align-items:center}
-.ground-board .appeal>span{height:calc(var(--b)*.27);padding-top:calc(var(--b)*.025);font:700 calc(var(--b)*.29)/.8 var(--display)}
-.ground-board .appeal .waiting{color:#7d8a74}
-.ground-board .appeal .revealed{background:linear-gradient(#a81f16 49%,#5f0d08 49% 52%,#c42a1f 52%);color:#fff}
+.ground-board>div:not(.appeal){display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(var(--b)*.02);min-width:0;text-align:center;font:500 max(9px,calc(var(--b)*.12))/1.1 "Rubik Variable",system-ui,sans-serif;letter-spacing:.04em;color:#f1e7cd;white-space:nowrap}
+.board-runs{grid-area:runs}.board-overs{grid-area:overs}.board-over{grid-area:over}
+.ground-board strong,.ground-board .appeal>span{background:#11160f;border:1px solid #57503d;border-radius:2px;box-shadow:inset 0 2px 3px #0008;color:#fff5d7;font:700 calc(var(--b)*.31)/1 "Rubik Variable",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ground-board strong{display:flex;min-height:0;align-items:center;justify-content:center;letter-spacing:.03em}
+.ground-board .score-digit{min-width:.64em;padding:0;border:0;background:none;box-shadow:none;text-align:center}
+.score-point{min-width:.3em;text-align:center}
+.ground-board .plate-previous{background:#11160f}
+.ground-board .appeal{grid-area:howzat;display:grid;gap:calc(var(--b)*.04);margin:0;min-height:0}
+.ground-board .appeal>span{display:grid;place-items:center;padding:0;min-height:0;font-size:calc(var(--b)*.2)}
+.ground-board .appeal .waiting{color:#85866f}
+.ground-board .appeal .revealed{background:#a5382c;border-color:#e08a68;color:#fff5d7}
 .ground-board .appeal-danger>.revealed{box-shadow:0 0 0 2px #ffd93b}
 
 /* The words. --h is a row's height and --t a tile's width, both measured
@@ -130,6 +132,7 @@ button:focus-visible{outline:3px solid #ffd93b;outline-offset:1px}
 #app[data-wide=true] .settings-words label[data-layout=beside]{display:block}
 
 @media(max-width:340px){#commentary-line{font-size:20px}#message{font-size:12px}#bowler-name{font-size:18px}#word-over-heading,#guesses{font-size:10.5px}.keyrow.actions button,.keyrow.actions #partner-button{font-size:18px}}
+@media(max-height:620px){.ground-board strong{font-size:calc(var(--b)*.27);letter-spacing:.06em}.ground-board{grid-template-rows:minmax(0,1fr) calc(var(--b)*.23)}.ground-board>div:not(.appeal){line-height:1}}
 @media(max-height:620px){.scorehead{height:42px}#guesses{font-size:11px;line-height:1.1}#bowler-badge{height:34px}#utility{margin-top:0}#utility button{min-height:22px}}
 
 /* A wide screen: the ground on the left, everything else on the right. */

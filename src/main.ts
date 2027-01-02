@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { PLAYS, PLAY_KINDS } from './pitch/plays';
 import { UmpireView } from './pitch/UmpireView';
 import { bowl, nextOver, nextWord, currentWordDeliveries, startMatch, nextBowler, HOWZAT, recoveryForBall, buyPartnerHint, partnerHintUnavailable, PARTNER_HINT_COST, type Delivery, type Innings, type Over } from './game/over';
 import { BALLS_PER_OVER, bowlingLengthLabel, pickBowlingLength, pickAnswer, letterMarks, type Mark } from './game/words';
@@ -29,7 +30,7 @@ app.innerHTML = `
 <div id="stage">
   <canvas id="pitch" aria-hidden="true"></canvas>
   <section class="ground-board" aria-label="Cricket scoreboard">
-    <div class="board-runs"><strong id="score">000</strong><span>Runs</span></div>
+    <div class="board-runs"><span>Runs</span><strong id="score">000</strong></div>
     <div class="board-overs"><span>Overs<span id="overs-limit"></span></span><strong id="over-number">0.0</strong></div>
     <div class="board-over"><span>This over</span><strong id="over-runs">0</strong></div>
     <div class="appeal" id="appeal" aria-label="HOWZAT: no letters revealed"></div>
@@ -139,7 +140,10 @@ const stadium=new UmpireView(canvas('pitch'),canvas('air'),canvas('field-map'),(
   if(app.dataset.shot===undefined)return;
   el('shot-caption').textContent=caption;
   if(final){releaseBoard();shotOverlay.result();}
-},cue=>sounds.play(cue));
+},cue=>sounds.play(cue),()=>{
+  // A ramped six clatters into the scoreboard.
+  document.querySelector('.ground-board')?.animate?.([0,-5,4,-3,2,0].map(x=>({transform:`translateX(${x}px) rotate(${x*.12}deg)`})),{duration:380});
+});
 const sounds=new Sounds();
 const recordStorage=(()=>{try{return window.localStorage;}catch{return undefined;}})();
 let settings=loadSettings(recordStorage);
@@ -927,6 +931,8 @@ if(preview&&!BOWLING_STYLES.some(style=>style===preview)){
   const field=fieldPreview(preview)??fieldPreview(`field-${params.get('field')}`)??'balanced';
   const delivery=({six:{outcome:'six',runs:6},four:{outcome:'four',runs:4},fielded:{outcome:'runs',runs:3},double:{outcome:'runs',runs:2},
     dot:{outcome:'dot',runs:0},appeal:{outcome:'appeal',runs:0},bowled:{outcome:'appeal',runs:0}} as const)[preview as 'six']??{outcome:'runs',runs:1} as const;
-  const out=preview==='bowled',duration=stadium.playShot(delivery,out,style,field);
+  // Any play by name, such as ?preview=caught-slip or ?preview=six-car.
+  const kind=PLAY_KINDS.find(name=>name===preview),sign=kind&&PLAYS[kind].sign,out=sign==='out'||preview==='bowled';
+  const duration=stadium.playShot(delivery,out,style,field,'normal',Math.random,kind);
   if(duration)shotOverlay.show({caption:'',duration,hold:150,emphasis:shotEmphasis(delivery,out)},undefined,true);
 }
