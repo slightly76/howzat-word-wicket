@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 import { PLAYS, PLAY_KINDS } from './pitch/plays';
+import { BOWLER_SIZE, COMMENTATOR_SIZE, mountBowler } from './pitch/portraits';
 import { mountTitle } from './pitch/title';
 import { UmpireView } from './pitch/UmpireView';
 import { bowl, nextOver, nextWord, currentWordDeliveries, startMatch, nextBowler, HOWZAT, recoveryForBall, buyPartnerHint, partnerHintUnavailable, PARTNER_HINT_COST, type Delivery, type Innings, type Over } from './game/over';
@@ -10,7 +11,7 @@ import { guessHistoryRows } from './ui/guessHistory';
 import { fieldForOver, fieldPreview, FIELD_HELP } from './ui/fieldSettings';
 import { createShotOverlay, shotEmphasis } from './ui/shotOverlay';
 import { BOWLER_RULES, BOWLING_STYLES, type BowlingStyle } from './game/bowling';
-import { bowlerIcon, bowlerPortrait, BOWLER_INTRO_MS } from './ui/bowlerPresentation';
+import { bowlerIcon, BOWLER_INTRO_MS } from './ui/bowlerPresentation';
 import { MATCH_FORMATS, OPEN_FORMATS, type MatchMode } from './game/match';
 import { currentStreak, dailyBall, dailyDate, dailyNumber, dailyPlan, loadDaily, loadDailyLog, recordDaily, saveDaily, saveDailyLog, shareText, startDaily, type DailyGame, type DailyResult } from './game/daily';
 import { inningsSummary, strikeRate, oversFaced, updatePersonalBest, type InningsSummary, loadRecords, saveRecords, recordStorageKey, RECORDS_KEY, type RecordBook } from './game/statistics';
@@ -51,7 +52,7 @@ app.innerHTML = `
   </section>
   <div id="bowler-help" role="region" aria-label="Bowling and fielding information" hidden><strong id="bowling-help-title"></strong><p id="bowling-help-rule"></p><strong id="field-help-title"></strong><p id="field-help-rule"></p><small>Your first guess at each new word never adds HOWZAT letters. Field settings change the animation, not the scoring rules.</small></div>
 </section>
-<div class="commentary"><canvas id="commentator-portrait" width="62" height="46" aria-hidden="true"></canvas><div class="commentary-copy"><div role="status" aria-live="polite" aria-atomic="true"><p id="message"></p><p id="commentary-spoken" class="visually-hidden"></p></div><p id="commentary-line" aria-hidden="true"></p></div></div>
+<div class="commentary"><canvas id="commentator-portrait" width="${COMMENTATOR_SIZE.width}" height="${COMMENTATOR_SIZE.height}" aria-hidden="true"></canvas><div class="commentary-copy"><div role="status" aria-live="polite" aria-atomic="true"><p id="message"></p><p id="commentary-spoken" class="visually-hidden"></p></div><p id="commentary-line" aria-hidden="true"></p></div></div>
 <div id="control-dock"><div id="controls-area">
 <div id="keyboard" aria-label="On-screen keyboard"></div>
 <button id="continue" type="button" hidden></button>
@@ -232,8 +233,9 @@ function announceBowler(style:BowlingStyle, heading='NOW BOWLING'){
   intro.dataset.style=style;
   intro.style.setProperty('--bowler-intro-duration',`${duration}ms`);
   intro.style.setProperty('--bowler-colour',data.colour);
-  intro.innerHTML=`${bowlerPortrait(style)}<span class="bowler-intro-copy"><small>${heading}</small><strong>${data.name.toUpperCase()} BOWLER</strong><span>${data.shortRule}</span><span class="bowler-intro-symbol">${bowlerIcon(style)}</span></span>`;
+  intro.innerHTML=`<canvas class="bowler-portrait" width="${BOWLER_SIZE.width}" height="${BOWLER_SIZE.height}" aria-hidden="true"></canvas><span class="bowler-intro-copy"><small>${heading}</small><strong>${data.name.toUpperCase()} BOWLER</strong><span>${data.shortRule}</span><span class="bowler-intro-symbol">${bowlerIcon(style)}</span></span>`;
   intro.hidden=false;
+  mountBowler(intro.querySelector('canvas')!,style);
   introTimer=setTimeout(hideBowlerIntro,duration);
 }
 function toggleBowlerHelp(open:boolean){
