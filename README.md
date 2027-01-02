@@ -29,7 +29,7 @@ npx cap add ios
 npm run mobile:sync
 ```
 
-iOS builds require macOS and Xcode; Android can be built on Windows. Only add each platform once. The word lists are bundled locally, so an installed app will not require a dictionary API. Offline browser loading will need a separate service-worker strategy.
+iOS builds require macOS and Xcode; Android can be built on Windows. Only add each platform once. The word lists are bundled locally, so an installed app will not require a dictionary API. In a browser the game also opens with no signal after the first visit, and can be added to the home screen.
 
 ## Development
 
