@@ -85,7 +85,7 @@ Everything on the ground is drawn by code in `src/pitch/painter.ts`, 270 pixels 
 
 The bowlers' introductions and the commentator (`src/pitch/portraits.ts`) are close-ups in the same style. Each bowler has the same face and hair as in the match.
 
-The opening screen (`src/pitch/title.ts`) uses the same players behind the logo. It fills the left of a wide screen and the top of a narrow one.
+The opening screen (`src/pitch/title.ts`) uses the same players behind the logo. It fills the left of a wide screen and the top of a narrow one. The logo is lettered like the calls in a match, and its exclamation mark is three stumps losing two bails with the ball at their foot.
 
 ## Offline and home screen
 `src/offline/worker.ts` writes the service worker at the end of each build, listing that build's files. With a signal, the newest page is always fetched first, so updates show at once; with none, or after three seconds of a poor one, the saved copy opens. A new release only replaces the saved copy once every open game is closed. Development builds and the Capacitor apps do not use it.
@@ -101,4 +101,4 @@ The opening screen offers **Add to home screen** only where it can work: Chrome,
 Sound is on by default, with a switch in Settings that plays a sample. Browsers only allow it after the first tap or key press. With animation off or reduced motion, one crowd sound gives the result. A new ball fades out the last one.
 
 ## Quick-start instructions
-Before the first match selection on each launch, show a compact pavilion-styled How to Play dialog: bowling lengths, the six-ball over, solving early and continuing, resumed words, clue colours, scoring and HOWZAT. The exact wording is "Unfinished words return in later overs bowled at the same length." The optional full rules expand within the same dialog. A saved "Don't show this again" preference skips the welcome on future launches; How to play remains available during the game and can re-enable it. The guide does not modify the innings or consume an over. Development animation previews bypass the startup guide.
+Before the first match selection on each launch, show a compact pavilion-styled How to Play dialog: bowling lengths, the six-ball over, solving early and continuing, resumed words, clue colours, scoring and HOWZAT. The exact wording is "Unfinished words return in later overs bowled at the same length." The optional full rules expand within the same dialog, in short sections (`src/ui/fullRules.ts`) whose numbers come from the rules code. A saved "Don't show this again" preference skips the welcome on future launches; How to play remains available during the game and can re-enable it. The guide does not modify the innings or consume an over. Development animation previews bypass the startup guide.

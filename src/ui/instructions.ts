@@ -56,7 +56,7 @@ export function instructionsMarkup(fullRules:string):string{
         </div>
         <p>Guesses with no new discoveries add HOWZAT letters, but your first at each new word is free. Solving words early can remove them. Spell HOWZAT and you're out!</p>
       </section>
-      <details class="instructions-details"><summary>Full rules &amp; bowler effects</summary><p>${fullRules}</p></details>
+      <details class="instructions-details"><summary>Full rules</summary>${fullRules}</details>
     </div>
     <footer class="instructions-footer">
       <button id="instructions-continue" type="button">LET'S BAT!</button>

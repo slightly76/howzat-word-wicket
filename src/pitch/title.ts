@@ -1,4 +1,4 @@
-import { batter, CAP, BROWN, fielder, paintStand, POSE, RED, Screen, VIEW_HEIGHT, wicket, WHITE } from './painter';
+import { batter, CAP, BROWN, fielder, paintStand, POSE, RED, Screen, VIEW_HEIGHT, wicket, WHITE, WOOD } from './painter';
 import { hex, pal } from './palette';
 
 /** The picture behind the logo: a six, seen from just behind the bowler. The
@@ -40,7 +40,20 @@ export function drawTitle(s:Screen){
   s.outlined(()=>s.oval(107,181,6.5,6.5,RED));s.limb(105,176,.5,109,186,.5,WHITE);
   s.end();
 }
-export function mountTitle(canvas:HTMLCanvasElement){
+export const LOGO_WICKET={width:32,height:58} as const;
+/** The exclamation mark: the ball hits the foot of the stumps, which fan out. */
+function drawLogoWicket(s:Screen){
+  s.begin();
+  const ink=hex('#10180c')>>>0,piece=(draw:()=>void)=>s.outlined(draw,ink);
+  piece(()=>s.limb(-4,43,2.1,-9,18,2.3,WOOD));piece(()=>s.limb(4,43,2.1,9,18,2.3,WOOD));piece(()=>s.limb(0,43,2.1,0,16,2.3,WOOD));
+  piece(()=>s.limb(-12,9,1.6,-4,5,1.6,WOOD));piece(()=>s.limb(3,3,1.6,11,8,1.6,WOOD));
+  piece(()=>s.oval(0,48,7.6,7.6,RED));
+  for(let i=-6;i<=6;i++)if(i&1)for(const d of [-1,1])s.px(i*.4+d+(1-(i/7)**2)*1.6,48+i,WHITE[3]);
+  s.end();
+}
+export function mountTitle(canvas:HTMLCanvasElement,mark:HTMLCanvasElement){
+  const wicketMark=new Screen(mark,LOGO_WICKET.height);
+  if(wicketMark.ready)drawLogoWicket(wicketMark);
   const s=new Screen(canvas);
   if(!s.ready)return;
   const fit=()=>{

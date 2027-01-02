@@ -20,6 +20,7 @@ import { saveInnings, loadInnings } from './game/savedInnings';
 import { Commentator, typeLine } from './ui/commentator';
 import { createLinePicker, deliveryReport, overReport, partnerReport, rejectedReport, waitingReport, welcomeReport, type Commentary, type Report } from './ui/commentary';
 import { logoMarkup } from './ui/logo';
+import { fullRulesMarkup } from './ui/fullRules';
 import { instructionsMarkup, skipInstructions, saveSkipInstructions } from './ui/instructions';
 import { loadSettings, saveSettings, matchRules, enabledBowlers, rulesKey, rulesLabel, allMatchRules, animationMultiplier, animationsAllowed, CLASSIC_RULES, FULL_RULES, ANIMATION_SPEEDS, WORD_LAYOUTS, wordLayout, type WordLayout, type GameSettings, type AnimationSpeed, type MatchRules } from './game/settings';
 import { Sounds, resultCue } from './ui/sound';
@@ -64,7 +65,7 @@ app.innerHTML = `
 <button id="records-button" type="button" aria-haspopup="dialog">Records</button>
 <button id="settings-button" type="button" aria-haspopup="dialog">Settings</button>
 </div></div>
-${instructionsMarkup("Each over is short (4 letters), good length (5 letters), or full (6 letters). Every over lasts six balls unless dismissed: one valid guess per ball. Solve early and a new word of the same length appears immediately; the ball count, score and HOWZAT letters carry over. Previous guesses remain on the scorecard until the next over; active letter clues reset for each new word. Discover a new letter to avoid an appeal; a new correct position scores one run, up to four. Solve a word in 1\u20133 valid guesses for six runs or 4\u20135 guesses for four. Four-letter words allow one more: 1\u20134 for six and 5\u20136 for four. These guesses count across overs. After that, solving scores only newly correct positions (up to four), with no appeal. HOWZAT recovery is separate: solving on actual over balls 1\u20136 removes up to 6, 4, 3, 2, 1 or 0 letters respectively. On the sixth ball the over ends. An unsolved word and all its clues return in later overs bowled at the same length; use Earlier guesses to revisit its prior guesses. Previously scored positions cannot earn runs again. An incorrect valid guess with no new discoveries adds one HOWZAT letter, except your first guess at each new word, which is always safe. Complete HOWZAT and you're out. The ball-by-ball scorecard shows runs, \u2022 for a dot ball, ! for an appeal, !! for two letters added and W for dismissal. Invalid words do not count. After three valid guesses at the same word, Ask Partner reveals one unknown position for one HOWZAT letter. Once per word, including resumed words; it uses no ball and scores no runs, and cannot dismiss you. Today's Match is two overs with the same words for everyone, once a day. Or choose 10 Overs, Twenty20 or Test Match. Limited matches finish after 10 or 20 completed overs if you are not dismissed first; Test Match continues until you are out. Bowlers alternate in pairs, with each bowling 2\u20133 overs in 10 Overs, 3\u20134 in Twenty20, or 5\u20136 in Test Match before a change of attack. Their styles are independent of word length. Fast doubles position runs (max four) and missed discoveries cost two HOWZAT letters. Swing doubles runs for previously misplaced occurrences moved into a new right spot (max four). Spin adds an appeal on every second consecutive safe dot ball. A score, appeal or solve resets spin pressure. Bowler rules last the whole over, even when a word changes, and never change quick-solve boundaries or recovery. Tap the bowler icon for details of both the bowling style and field setting. Open Settings to choose Classic or customise bowling styles, field changes and animation speed. Rule changes apply to your next innings.")}
+${instructionsMarkup(fullRulesMarkup())}
 <dialog class="game-dialog" id="partner-picker" aria-labelledby="partner-title">
   <h2 id="partner-title">ASK PARTNER</h2>
   <p>Meet your batting partner halfway for a clue. Reveal one letter in its correct position for one HOWZAT letter. No ball, no runs.</p>
@@ -149,7 +150,7 @@ const stadium=new UmpireView(canvas('pitch'),canvas('air'),canvas('field-map'),(
   // A ramped six clatters into the scoreboard.
   document.querySelector('.ground-board')?.animate?.([0,-5,4,-3,2,0].map(x=>({transform:`translateX(${x}px) rotate(${x*.12}deg)`})),{duration:380});
 });
-mountTitle(canvas('title-art'));
+mountTitle(canvas('title-art'),canvas('logo-wicket'));
 const sounds=new Sounds();
 const recordStorage=(()=>{try{return window.localStorage;}catch{return undefined;}})();
 let settings=loadSettings(recordStorage);
