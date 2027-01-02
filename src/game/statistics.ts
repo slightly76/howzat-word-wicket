@@ -2,6 +2,7 @@ import type { Delivery, Innings } from './over';
 import type { MatchMode } from './match';
 import { MATCH_FORMATS } from './match';
 import { BALLS_PER_OVER } from './words';
+import { rulesKey, type MatchRules } from './settings';
 
 export type InningsStats={
   balls:number;
@@ -50,6 +51,11 @@ export function updatePersonalBest(book:RecordBook,summary:InningsSummary):{book
 }
 
 export const RECORDS_KEY='howzat.personal-bests.v1';
+// Preserve existing full-cricket records and isolate each custom ruleset.
+export function recordStorageKey(rules:MatchRules):string{
+  const key=rulesKey(rules);
+  return key==='1111'?RECORDS_KEY:RECORDS_KEY+'.'+key;
+}
 type RecordStorage=Pick<Storage,'getItem'|'setItem'>;
 function isCount(value:unknown):value is number{
   return typeof value==='number'&&Number.isSafeInteger(value)&&value>=0;
@@ -66,9 +72,9 @@ function validSummary(value:unknown,mode:MatchMode):value is InningsSummary{
     &&(limit===null||s.balls<=limit*BALLS_PER_OVER)
     &&(s.result==='out'||(limit!==null&&s.balls===limit*BALLS_PER_OVER));
 }
-export function loadRecords(storage?:RecordStorage):RecordBook{
+export function loadRecords(storage?:RecordStorage,key=RECORDS_KEY):RecordBook{
   try{
-    const raw=storage?.getItem(RECORDS_KEY);
+    const raw=storage?.getItem(key);
     if(!raw)return {};
     const value:unknown=JSON.parse(raw);
     if(!value||typeof value!=='object')return {};
@@ -84,10 +90,10 @@ export function loadRecords(storage?:RecordStorage):RecordBook{
   }catch{return {};}
 }
 
-export function saveRecords(book:RecordBook,storage?:RecordStorage):boolean{
+export function saveRecords(book:RecordBook,storage?:RecordStorage,key=RECORDS_KEY):boolean{
   try{
     if(!storage)return false;
-    storage.setItem(RECORDS_KEY,JSON.stringify(book));
+    storage.setItem(key,JSON.stringify(book));
     return true;
   }catch{return false;}
 }

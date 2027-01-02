@@ -1,3 +1,4 @@
+import { animationsAllowed, animationMultiplier, type AnimationSpeed } from '../game/settings';
 import type { Delivery } from '../game/over';
 import type { BowlingStyle } from '../game/bowling';
 import type { FieldSetting } from './fieldSettings';
@@ -75,17 +76,17 @@ export class Commentator {
     this.context=canvas.getContext('2d');
     if(this.context)drawPortrait(this.context,this.mood);
   }
-  show(message:string,mood:CommentaryMood,replay=false){
+  show(message:string,mood:CommentaryMood,replay=false,speed:AnimationSpeed='normal'){
     if(!replay && this.message===message && this.mood===mood)return;
     this.message=message;this.mood=mood;
     cancelAnimationFrame(this.frame);
     const g=this.context;
     if(!g)return;
     drawPortrait(g,mood);
-    if(!message || window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    if(!message || !animationsAllowed(speed))return;
     const start=performance.now(),duration=speechDuration(message);
     const tick=(now:number)=>{
-      const elapsed=now-start;
+      const elapsed=(now-start)/animationMultiplier(speed);
       drawPortrait(g,mood,mouthOpen(elapsed,duration));
       if(elapsed<duration)this.frame=requestAnimationFrame(tick);
     };

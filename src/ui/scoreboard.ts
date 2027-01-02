@@ -1,3 +1,6 @@
+import { animationsAllowed, animationMultiplier, type AnimationSpeed } from '../game/settings';
+let speed:AnimationSpeed='normal';
+export function setScoreboardAnimationSpeed(value:AnimationSpeed){speed=value;}
 /** Align the old digits on the right so only changed score plates flip.
  * A number growing from 999 to 1000 gets a new leading plate.
  */
@@ -9,7 +12,7 @@ export function changedDigits(previous: string, current: string): boolean[] {
 }
 
 function motionAllowed(): boolean {
-  return typeof window.matchMedia !== 'function' || !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return animationsAllowed(speed);
 }
 
 function flip(plate: HTMLElement, previous: string) {
@@ -33,12 +36,12 @@ function flip(plate: HTMLElement, previous: string) {
   const outgoing = old.animate([
     { transform: 'perspective(180px) rotateX(0deg)', opacity: 1 },
     { transform: 'perspective(180px) rotateX(85deg)', opacity: 0 },
-  ], { duration: 150, easing: 'ease-in', fill: 'both' });
+  ], { duration: 150*animationMultiplier(speed), easing: 'ease-in', fill: 'both' });
   outgoing.finished.then(() => old.remove(), () => old.remove());
   face.animate([
     { transform: 'perspective(180px) rotateX(-80deg)', opacity: 0 },
     { transform: 'perspective(180px) rotateX(0deg)', opacity: 1 },
-  ], { duration: 220, delay: 135, easing: 'ease-out', fill: 'backwards' });
+  ], { duration: 220*animationMultiplier(speed), delay: 135*animationMultiplier(speed), easing: 'ease-out', fill: 'backwards' });
 }
 
 /** Re-render a number only on change. Initial values are static. */
@@ -99,7 +102,7 @@ export function setAppealPlates(field: HTMLElement, letters: string, count: numb
       plate.animate([
         { borderColor: '#ffe5a8' },
         { borderColor: revealed ? '#dc9169' : '#514b3c' },
-      ], { duration: 240, easing: 'ease-out' });
+      ], { duration: 240*animationMultiplier(speed), easing: 'ease-out' });
     }
   });
 }
@@ -131,6 +134,6 @@ export function flyRuns(from: HTMLElement, to: HTMLElement, runs: number, bounda
     { transform: 'translate(-50%, -50%) scale(1.12)', opacity: 1, offset: .15 },
     { transform: `translate(-50%, -50%) translate(${dx * .8}px, ${dy * .8}px) scale(1)`, opacity: 1, offset: .75 },
     { transform: `translate(-50%, -50%) translate(${dx}px, ${dy}px) scale(.65)`, opacity: 0, offset: 1 },
-  ], { duration: boundary ? 660 : 480, easing: 'cubic-bezier(.2,.65,.3,1)' });
+  ], { duration: (boundary ? 660 : 480)*animationMultiplier(speed), easing: 'cubic-bezier(.2,.65,.3,1)' });
   animation.finished.then(() => badge.remove(), () => badge.remove());
 }

@@ -3,7 +3,7 @@ import Phaser from 'phaser';
 import { StadiumScene } from './scenes/StadiumScene';
 import { bowl, nextOver, nextWord, currentWordDeliveries, startMatch, nextBowler, HOWZAT, recoveryForBall, buyPartnerHint, partnerHintUnavailable, PARTNER_HINT_COST, type Delivery, type Over } from './game/over';
 import { BALLS_PER_OVER, isWordLength, bowlingLengthLabel, pickBowlingLength, pickSolutionOfLength, ruledOutLetters, type Mark } from './game/words';
-import { setPlateValue, setAppealPlates, isDismissalWarning, flyRuns, clearRunFlight } from './ui/scoreboard';
+import { setPlateValue, setAppealPlates, isDismissalWarning, flyRuns, clearRunFlight, setScoreboardAnimationSpeed } from './ui/scoreboard';
 import { ballScorecard, overRuns, renderBallScorecard } from './ui/ballScorecard';
 import { guessHistoryRows } from './ui/guessHistory';
 import { carriedClueColumns } from './ui/carriedClues';
@@ -15,9 +15,10 @@ import { createShotOverlay, shotPresentation, partnerPresentation, SHOT_FADE_MS 
 import { BOWLER_RULES, type BowlingStyle } from './game/bowling';
 import { bowlerIcon, bowlerPortrait, BOWLER_INTRO_MS } from './ui/bowlerPresentation';
 import { MATCH_FORMATS, type MatchMode } from './game/match';
-import { inningsSummary, strikeRate, oversFaced, updatePersonalBest, loadRecords, saveRecords, RECORDS_KEY } from './game/statistics';
+import { inningsSummary, strikeRate, oversFaced, updatePersonalBest, loadRecords, saveRecords, recordStorageKey, RECORDS_KEY, type RecordBook } from './game/statistics';
 import { Commentator, commentaryMood, overCommentary, type CommentaryMood } from './ui/commentator';
 import { instructionsMarkup, skipInstructions, saveSkipInstructions } from './ui/instructions';
+import { loadSettings, saveSettings, matchRules, enabledBowlers, rulesKey, rulesLabel, allMatchRules, animationMultiplier, animationsAllowed, CLASSIC_RULES, FULL_RULES, ANIMATION_SPEEDS, type GameSettings, type AnimationSpeed, type MatchRules } from './game/settings';
 import './style.css';
 
 const app = document.querySelector<HTMLElement>('#app')!;
@@ -67,9 +68,9 @@ app.innerHTML = `
 <button id="instructions-button" type="button" aria-haspopup="dialog">How to play</button>
 <button id="mode-button" type="button" aria-haspopup="dialog">Match format</button>
 <button id="records-button" type="button" aria-haspopup="dialog">Records</button>
-<footer><a href="./dictionary-notices.txt" target="_blank" rel="noopener">Dictionary credits</a></footer>
+<button id="settings-button" type="button" aria-haspopup="dialog">Settings</button>
 </div></div>
-${instructionsMarkup("Each over is short (4 letters), good length (5 letters), or full (6 letters). Every over lasts six balls unless dismissed: one valid guess per ball. Solve early and a new word of the same length appears immediately; the ball count, score and HOWZAT letters carry over. Previous guesses remain on the scorecard until the next over; active letter clues reset for each new word. Discover a new letter to avoid an appeal; a new correct position scores one run, up to four. Solve a word in 1\u20133 valid guesses for six runs or 4\u20135 guesses for four. These guesses count across overs. From the sixth guess at the same word onwards, solving scores only newly correct positions (up to four), with no appeal. HOWZAT recovery is separate: solving on actual over balls 1\u20136 removes up to 6, 4, 3, 2, 1 or 0 letters respectively. On the sixth ball the over ends. An unsolved word and all its clues return in later overs bowled at the same length; use Earlier guesses to revisit its prior guesses. Previously scored positions cannot earn runs again. An incorrect valid guess with no new discoveries adds one HOWZAT letter. Complete HOWZAT and you're out. The ball-by-ball scorecard shows runs, \u2022 for a dot ball, ! for an appeal, !! for two letters added and W for dismissal. Invalid words do not count. After three valid guesses at the same word, Ask Partner reveals one unknown position for two HOWZAT letters. Once per word, including resumed words; it uses no ball and scores no runs, and cannot dismiss you. Choose 10 Overs, Twenty20 or Test Match. Limited matches finish after 10 or 20 completed overs if you are not dismissed first; Test Match continues until you are out. Bowlers alternate in pairs, with each bowling 2\u20133 overs in 10 Overs, 3\u20134 in Twenty20, or 5\u20136 in Test Match before a change of attack. Their styles are independent of word length. Fast doubles position runs (max four) and missed discoveries cost two HOWZAT letters. Swing doubles runs for previously misplaced occurrences moved into a new right spot (max four). Spin adds an appeal on every second consecutive safe dot ball. A score, appeal or solve resets spin pressure. Bowler rules last the whole over, even when a word changes, and never change quick-solve boundaries or recovery. Tap the bowler icon for details of both the bowling style and field setting.")}
+${instructionsMarkup("Each over is short (4 letters), good length (5 letters), or full (6 letters). Every over lasts six balls unless dismissed: one valid guess per ball. Solve early and a new word of the same length appears immediately; the ball count, score and HOWZAT letters carry over. Previous guesses remain on the scorecard until the next over; active letter clues reset for each new word. Discover a new letter to avoid an appeal; a new correct position scores one run, up to four. Solve a word in 1\u20133 valid guesses for six runs or 4\u20135 guesses for four. These guesses count across overs. From the sixth guess at the same word onwards, solving scores only newly correct positions (up to four), with no appeal. HOWZAT recovery is separate: solving on actual over balls 1\u20136 removes up to 6, 4, 3, 2, 1 or 0 letters respectively. On the sixth ball the over ends. An unsolved word and all its clues return in later overs bowled at the same length; use Earlier guesses to revisit its prior guesses. Previously scored positions cannot earn runs again. An incorrect valid guess with no new discoveries adds one HOWZAT letter. Complete HOWZAT and you're out. The ball-by-ball scorecard shows runs, \u2022 for a dot ball, ! for an appeal, !! for two letters added and W for dismissal. Invalid words do not count. After three valid guesses at the same word, Ask Partner reveals one unknown position for two HOWZAT letters. Once per word, including resumed words; it uses no ball and scores no runs, and cannot dismiss you. Choose 10 Overs, Twenty20 or Test Match. Limited matches finish after 10 or 20 completed overs if you are not dismissed first; Test Match continues until you are out. Bowlers alternate in pairs, with each bowling 2\u20133 overs in 10 Overs, 3\u20134 in Twenty20, or 5\u20136 in Test Match before a change of attack. Their styles are independent of word length. Fast doubles position runs (max four) and missed discoveries cost two HOWZAT letters. Swing doubles runs for previously misplaced occurrences moved into a new right spot (max four). Spin adds an appeal on every second consecutive safe dot ball. A score, appeal or solve resets spin pressure. Bowler rules last the whole over, even when a word changes, and never change quick-solve boundaries or recovery. Tap the bowler icon for details of both the bowling style and field setting. Open Settings to choose Classic or customise bowling styles, field changes and animation speed. Rule changes apply to your next innings.")}
 <dialog class="game-dialog" id="partner-picker" aria-labelledby="partner-title">
   <h2 id="partner-title">ASK PARTNER</h2>
   <p>Meet your batting partner halfway for a clue. Reveal one letter in its correct position for two HOWZAT letters. No ball, no runs.</p>
@@ -84,7 +85,7 @@ ${instructionsMarkup("Each over is short (4 letters), good length (5 letters), o
     <button data-mode="twenty" type="button"><strong>TWENTY20</strong><span>120 balls · Longer innings</span></button>
     <button data-mode="test" type="button"><strong>TEST MATCH</strong><span>Bat until you're out</span></button>
   </div>
-  <div class="dialog-links"><button id="format-records" type="button">Personal bests</button><button id="format-cancel" type="button">Cancel</button></div>
+  <div class="dialog-links"><button id="format-records" type="button">Personal bests</button><button id="format-settings" type="button">Settings</button><button id="format-cancel" type="button">Cancel</button></div>
 </dialog>
 <dialog class="game-dialog" id="summary-picker" aria-labelledby="summary-title">
   <h2 id="summary-title">INNINGS COMPLETE</h2>
@@ -106,8 +107,29 @@ ${instructionsMarkup("Each over is short (4 letters), good length (5 letters), o
 <dialog class="game-dialog" id="records-picker" aria-labelledby="records-title">
   <h2 id="records-title">PERSONAL BESTS</h2>
   <p id="records-note" class="summary-note"></p>
+  <label class="record-select-label" for="records-rules">Ruleset</label><select id="records-rules"></select>
   <div id="records-list"></div>
   <div class="dialog-links"><button id="records-close" type="button">Close</button></div>
+</dialog>
+<dialog class="game-dialog" id="settings-picker" aria-labelledby="settings-title">
+  <h2 id="settings-title">GAME SETTINGS</h2>
+  <div class="settings-presets">
+    <button type="button" id="settings-classic">Classic</button>
+    <button type="button" id="settings-full">Full cricket</button>
+  </div>
+  <fieldset class="settings-section"><legend>BOWLING ATTACK</legend>
+    <div class="settings-row"><span class="settings-icon">${bowlerIcon('medium')}</span><span class="settings-copy"><strong>Medium</strong><small>Standard scoring rules</small></span><span class="settings-always">Always on</span></div>
+    ${(['fast','swing','spin'] as const).map(style=>`<label class="settings-row"><span class="settings-icon">${bowlerIcon(style)}</span><span class="settings-copy"><strong style="color:${BOWLER_RULES[style].colour}">${BOWLER_RULES[style].name}</strong><small>${({fast:'Double runs and greater risk',swing:'Bonus for repositioned letters',spin:'Pressure from consecutive dot balls'})[style]}</small></span><input type="checkbox" role="switch" id="settings-${style}" class="settings-switch" /></label>`).join('')}
+  </fieldset>
+  <fieldset class="settings-section"><legend>FIELDING</legend>
+    <label class="settings-row"><span class="settings-copy"><strong>Changing field settings</strong><small id="settings-field-detail"></small></span><input type="checkbox" role="switch" id="settings-fields" class="settings-switch" /></label>
+  </fieldset>
+  <fieldset class="settings-section"><legend>ANIMATION SPEED</legend>
+    <div class="settings-speed">${ANIMATION_SPEEDS.map(speed=>`<label><input type="radio" name="animation-speed" value="${speed}"><span>${speed[0].toUpperCase()+speed.slice(1)}</span></label>`).join('')}</div>
+  </fieldset>
+  <p class="summary-note" id="settings-note" role="status">Gameplay changes take effect next innings. Animation changes apply when saved.</p>
+  <div class="summary-actions"><button id="settings-save" type="button">Save &amp; close</button><button id="settings-cancel" type="button">Cancel</button></div>
+  <div class="dialog-links"><a href="./dictionary-notices.txt" target="_blank" rel="noopener">Dictionary credits</a></div>
 </dialog>`;
 
 const stadium = new StadiumScene(()=>{
@@ -136,17 +158,35 @@ const stadium = new StadiumScene(()=>{
     if(final)shotOverlay.result();
   }
 });
+const recordStorage=(()=>{try{return window.localStorage;}catch{return undefined;}})();
+let settings=loadSettings(recordStorage);
+let activeRules=matchRules(settings);
+let draftSettings={...settings};
+let settingsPersisted=true;
 const played = new Set<string>();
-let innings = startMatch(pickSolutionOfLength(pickBowlingLength(),played),'test');
-let fieldSetting=fieldForOver(0);
+let innings = startMatch(pickSolutionOfLength(pickBowlingLength(),played),'test',Math.random,'medium',enabledBowlers(activeRules));
+let fieldSetting=fieldForOver(0,activeRules.changingFields);
+function applyAnimationSettings(){
+  document.documentElement.dataset.animation=animationsAllowed(settings.animation)?settings.animation:'off';
+  setScoreboardAnimationSpeed(settings.animation);
+}
+applyAnimationSettings();
+function scaledShot<T extends {duration:number}>(shot:T):T{
+  return {...shot,duration:Math.round(shot.duration*animationMultiplier(settings.animation))};
+}
 let input = '';
 let last: Delivery | undefined;
 let feedback = overCommentary(innings.over.bowlingStyle,fieldSetting,innings.over.wordLength,false,'opening');
 let feedbackMood:CommentaryMood='neutral';
 const commentator=new Commentator(document.querySelector<HTMLCanvasElement>('#commentator-portrait')!);
 let renderedOver: Over | undefined;
-const recordStorage=(()=>{try{return window.localStorage;}catch{return undefined;}})();
-let personalBests=loadRecords(recordStorage);
+const recordBooks=new Map<string,RecordBook>();
+function recordsFor(rules:MatchRules):RecordBook{
+  const key=recordStorageKey(rules);
+  if(!recordBooks.has(key))recordBooks.set(key,loadRecords(recordStorage,key));
+  return recordBooks.get(key)!;
+}
+let personalBests=recordsFor(activeRules);
 let recordsSaved=(()=>{try{if(!recordStorage)return false;recordStorage.getItem(RECORDS_KEY);return true;}catch{return false;}})();
 let newPersonalBest=false;
 let recordEligible=!import.meta.env.DEV||!new URLSearchParams(location.search).has('preview');
@@ -174,13 +214,15 @@ function hideBowlerIntro(){
 }
 function announceBowler(style:BowlingStyle, heading='NOW BOWLING'){
   hideBowlerIntro();
+  if(!animationsAllowed(settings.animation))return;
   const intro=el('bowler-intro'), data=BOWLER_RULES[style];
+  const duration=Math.round(BOWLER_INTRO_MS*animationMultiplier(settings.animation));
   intro.dataset.style=style;
-  intro.style.setProperty('--bowler-intro-duration',`${BOWLER_INTRO_MS}ms`);
+  intro.style.setProperty('--bowler-intro-duration',`${duration}ms`);
   intro.style.setProperty('--bowler-colour',data.colour);
   intro.innerHTML=`${bowlerPortrait(style)}<span class="bowler-intro-copy"><small>${heading}</small><strong>${data.name.toUpperCase()} BOWLER</strong><span>${data.shortRule}</span><span class="bowler-intro-symbol">${bowlerIcon(style)}</span></span>`;
   intro.hidden=false;
-  introTimer=setTimeout(hideBowlerIntro,BOWLER_INTRO_MS);
+  introTimer=setTimeout(hideBowlerIntro,duration);
 }
 function toggleBowlerHelp(open:boolean){
   el('bowler-help').hidden=!open;
@@ -369,7 +411,7 @@ function render(message = feedback, mood=feedbackMood, replay=false) {
     messageEl.textContent=message;messageEl.scrollTop=0;
     messageEl.classList.toggle('long-commentary',message.length>86);
   }
-  commentator.show(message,mood,replay);
+  commentator.show(message,mood,replay,settings.animation);
   const playing=innings.status==='playing';
   el('controls-area').dataset.playing=String(playing);
   const hintReason=partnerHintUnavailable(innings);
@@ -409,7 +451,11 @@ function key(value:string){
     if(summary&&recordEligible){
       const result=updatePersonalBest(personalBests,summary);
       personalBests=result.book;newPersonalBest=result.newBest;
-      if(newPersonalBest)recordsSaved=saveRecords(personalBests,recordStorage);
+      if(newPersonalBest){
+        const key=recordStorageKey(activeRules);
+        recordBooks.set(key,personalBests);
+        recordsSaved=saveRecords(personalBests,recordStorage,key);
+      }
     }
     const replacement=innings.status==='between-words';
     if(replacement){
@@ -428,10 +474,10 @@ function key(value:string){
         if(resultCell)flyRuns(resultCell,el('score'),delivery.runs,delivery.outcome==='four'||delivery.outcome==='six');
       };
       const style=innings.over.bowlingStyle;
-      const visual=stadium.playShot(delivery,innings.status==='out',Math.random,style,fieldSetting,innings.over.wordLength);
+      const visual=stadium.playShot(delivery,innings.status==='out',Math.random,style,fieldSetting,innings.over.wordLength,undefined,settings.animation);
       if(visual){
         clearRunFlight();
-        shotOverlay.show(shotPresentation(delivery,innings.status==='out',visual,style),animateRuns,true);
+        shotOverlay.show(scaledShot(shotPresentation(delivery,innings.status==='out',visual,style)),animateRuns,true);
       }else animateRuns();
     }
     return;
@@ -464,7 +510,8 @@ const formatPicker=()=>el('format-picker') as HTMLDialogElement;
 const summaryPicker=()=>el('summary-picker') as HTMLDialogElement;
 const recordsPicker=()=>el('records-picker') as HTMLDialogElement;
 const partnerPicker=()=>el('partner-picker') as HTMLDialogElement;
-function anyDialogOpen(){return instructionsPicker().open||formatPicker().open||summaryPicker().open||recordsPicker().open||partnerPicker().open;}
+const settingsPicker=()=>el('settings-picker') as HTMLDialogElement;
+function anyDialogOpen(){return instructionsPicker().open||formatPicker().open||summaryPicker().open||recordsPicker().open||partnerPicker().open||settingsPicker().open;}
 function openPartnerPicker(){
   if(anyDialogOpen()||innings.status!=='playing')return;
   togglePriorPanel(false);toggleBowlerHelp(false);hideBowlerIntro();
@@ -497,15 +544,15 @@ function takePartnerHint(){
   // revealed during the cutaway (or instantly if motion is disabled).
   const animated=stadium.playPartnerHint(result.hint,innings.over.bowlingStyle,fieldSetting,innings.over.wordLength,()=>{
     if(el('stadium').classList.contains('shot-visible'))reveal();
-  });
-  if(animated)shotOverlay.show(partnerPresentation(),reveal);
+  },settings.animation);
+  if(animated)shotOverlay.show(scaledShot(partnerPresentation()),reveal);
   else reveal();
 }
 function showSummary(){
   const summary=inningsSummary(innings);
   if(!summary||anyDialogOpen())return;
   shotOverlay.cancel();clearRunFlight();
-  el('summary-mode').textContent=MATCH_FORMATS[summary.mode].name;
+  el('summary-mode').textContent=MATCH_FORMATS[summary.mode].name+' · '+rulesLabel(activeRules);
   el('summary-runs').textContent=String(summary.runs);
   el('summary-result').textContent=summary.result==='not-out'?'NOT OUT':'ALL OUT';
   el('summary-overs').textContent=oversFaced(summary.balls);
@@ -521,9 +568,24 @@ function showSummary(){
 function showRecords(){
   if(recordsPicker().open)return;
   el('records-note').textContent=recordsSaved?'Best completed innings saved in this browser.':'Best completed innings in this session; local storage may be unavailable.';
+  const select=el('records-rules') as HTMLSelectElement;
+  select.replaceChildren();
+  const all=allMatchRules();
+  for(const rules of [all[15],all[0],...all.slice(1,15)]){
+    const option=document.createElement('option');option.value=rulesKey(rules);option.textContent=rulesLabel(rules);select.append(option);
+  }
+  select.value=rulesKey(activeRules);
+  select.onchange=renderRecords;
+  renderRecords();
+  recordsPicker().showModal();
+}
+function renderRecords(){
+  const selected=(el('records-rules') as HTMLSelectElement).value;
+  const rules=allMatchRules().find(r=>rulesKey(r)===selected)??activeRules;
+  const book=recordsFor(rules);
   const list=el('records-list');list.replaceChildren();
   for(const mode of Object.keys(MATCH_FORMATS) as MatchMode[]){
-    const record=personalBests[mode];
+    const record=book[mode];
     const row=document.createElement('div');row.className='record-row';
     const name=document.createElement('strong');name.textContent=MATCH_FORMATS[mode].name;
     const score=document.createElement('strong');score.className='record-score';score.textContent=record?String(record.runs):'—';
@@ -531,7 +593,6 @@ function showRecords(){
       ?`${record.balls} balls · ${record.wordsSolved} words · ${record.result==='not-out'?'Not out':'Out'}`:'No completed innings yet';
     row.append(name,score,detail);list.append(row);
   }
-  recordsPicker().showModal();
 }
 let startupInstructions=false;
 function openInstructions(initial=false){
@@ -558,6 +619,7 @@ function openFormatPicker(initial=false){
   el('format-note').textContent=initial||innings.status==='out'||innings.status==='complete'
     ?'Choose the length of your innings. HOWZAT ends any match early.'
     :'Starting a new match will reset your current innings.';
+  el('format-note').textContent+=' Rules: '+rulesLabel(settings)+'.';
   el('format-cancel').hidden=initial;
   if(!formatPicker().open)formatPicker().showModal();
 }
@@ -569,8 +631,10 @@ function beginMatch(mode:MatchMode,opening?:BowlingStyle){
   recordEligible=opening===undefined;
   mustChooseFormat=false;
   played.clear();
-  innings=startMatch(pickSolutionOfLength(pickBowlingLength(),played),mode,Math.random,opening);
-  fieldSetting=fieldForOver(0);
+  activeRules=matchRules(opening?FULL_RULES:settings);
+  personalBests=recordsFor(activeRules);
+  innings=startMatch(pickSolutionOfLength(pickBowlingLength(),played),mode,Math.random,opening,enabledBowlers(activeRules));
+  fieldSetting=fieldForOver(0,activeRules.changingFields);
   last=undefined;input='';feedbackMood='neutral';
   feedback=overCommentary(innings.over.bowlingStyle,fieldSetting,innings.over.wordLength,false,'opening');
   togglePriorPanel(false);shotOverlay.cancel();clearRunFlight();clearGuessError();hideBowlerIntro();toggleBowlerHelp(false);render(feedback,feedbackMood,true);
@@ -582,13 +646,56 @@ function proceed(){
   const upcoming=nextBowler(innings), previousField=fieldSetting;
   const length=pickBowlingLength(),previous=innings.over.answer;
   innings=nextOver(innings,length,l=>pickSolutionOfLength(l,played,Math.random,previous));
-  fieldSetting=fieldForOver(innings.completedOvers);
+  fieldSetting=fieldForOver(innings.completedOvers,activeRules.changingFields);
   feedbackMood='neutral';
   feedback=overCommentary(innings.over.bowlingStyle,fieldSetting,innings.over.wordLength,
     innings.over.priorDeliveries.length>0,upcoming?.change?'new-attack':'rotation',previousField);
   togglePriorPanel(false);shotOverlay.cancel();clearRunFlight();clearGuessError();input='';hideBowlerIntro();toggleBowlerHelp(false);render(feedback,feedbackMood,true);
   announceBowler(innings.over.bowlingStyle,upcoming?.change?'CHANGE OF ATTACK':'NOW BOWLING');
 }
+function renderSettings(){
+  for(const style of ['fast','swing','spin'] as const)(el('settings-'+style) as HTMLInputElement).checked=draftSettings[style];
+  (el('settings-fields') as HTMLInputElement).checked=draftSettings.changingFields;
+  el('settings-field-detail').textContent=draftSettings.changingFields?'Balanced, attacking and defensive':'Balanced field only';
+  for(const radio of settingsPicker().querySelectorAll<HTMLInputElement>('input[name="animation-speed"]'))radio.checked=radio.value===draftSettings.animation;
+  el('settings-classic').setAttribute('aria-pressed',String(rulesKey(draftSettings)==='0000'));
+  el('settings-full').setAttribute('aria-pressed',String(rulesKey(draftSettings)==='1111'));
+}
+function openSettings(){
+  if(settingsPicker().open)return;
+  draftSettings={...settings};renderSettings();
+  el('settings-note').textContent=settingsPersisted?'Gameplay changes take effect next innings. Animation changes apply when saved.':'Settings are only saved for this session (browser storage unavailable). Gameplay changes apply next innings.';
+  settingsPicker().showModal();
+}
+for(const style of ['fast','swing','spin'] as const)(el('settings-'+style) as HTMLInputElement).onchange=e=>{
+  draftSettings[style]=(e.target as HTMLInputElement).checked;renderSettings();
+};
+(el('settings-fields') as HTMLInputElement).onchange=e=>{
+  draftSettings.changingFields=(e.target as HTMLInputElement).checked;renderSettings();
+};
+for(const radio of settingsPicker().querySelectorAll<HTMLInputElement>('input[name="animation-speed"]'))radio.onchange=()=>{
+  if(radio.checked)draftSettings.animation=radio.value as AnimationSpeed;
+};
+el('settings-classic').onclick=()=>{draftSettings={...draftSettings,...CLASSIC_RULES};renderSettings();};
+el('settings-full').onclick=()=>{draftSettings={...FULL_RULES,animation:'normal'};renderSettings();};
+el('settings-save').onclick=()=>{
+  const speedChanged=settings.animation!==draftSettings.animation;
+  settings={...draftSettings};settingsPersisted=saveSettings(settings,recordStorage);
+  applyAnimationSettings();
+  settingsPicker().close();
+  if(speedChanged){
+    stadium.stopAnimation();hideBowlerIntro();clearRunFlight();shotOverlay.finish();
+    commentator.show(feedback,feedbackMood,true,settings.animation);
+    if(settings.animation==='off'){
+      document.querySelectorAll('.score-digit,.appeal>span').forEach(node=>node.getAnimations({subtree:true}).forEach(animation=>animation.cancel()));
+      document.querySelectorAll('.plate-previous').forEach(node=>node.remove());
+    }
+  }
+  if(formatPicker().open)openFormatPicker(mustChooseFormat);
+};
+el('settings-button').onclick=openSettings;
+el('format-settings').onclick=openSettings;
+el('settings-cancel').onclick=()=>settingsPicker().close();
 el('partner-confirm').onclick=takePartnerHint;
 el('partner-cancel').onclick=()=>partnerPicker().close();
 el('instructions-button').onclick=()=>openInstructions();
@@ -619,7 +726,7 @@ window.addEventListener('keydown', e=>{
   if(e.key==='Escape'&&!el('bowler-intro').hidden){e.preventDefault();hideBowlerIntro();return;}
   if(e.key==='Escape'&&!el('prior-panel').hidden){e.preventDefault();togglePriorPanel(false,true);return;}
   if(e.target instanceof HTMLElement && e.target.closest('#prior-panel'))return;
-  if(e.target instanceof HTMLElement && e.target.closest('#prior-toggle,#bowler-badge,#bowler-intro,#mode-button,#records-button,#instructions-button,#partner-button') && (e.key==='Enter'||e.key===' '))return;
+  if(e.target instanceof HTMLElement && e.target.closest('#prior-toggle,#bowler-badge,#bowler-intro,#mode-button,#records-button,#instructions-button,#partner-button,#settings-button') && (e.key==='Enter'||e.key===' '))return;
   if(e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.target instanceof HTMLElement && (e.target.closest('details')||e.target.closest('a')))return;
   if(e.key==='Enter' && innings.status!=='playing'){e.preventDefault();proceed();return;}

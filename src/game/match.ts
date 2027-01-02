@@ -9,6 +9,7 @@ export type MatchMode = keyof typeof MATCH_FORMATS;
 
 type Pair = readonly [BowlingStyle,BowlingStyle];
 export type BowlingAttack = {
+  enabled: readonly BowlingStyle[];
   pair: Pair;
   nextPair: Pair;
   startOver: number;
@@ -19,10 +20,14 @@ function pick<T>(values:readonly T[], random:()=>number):T {
   return values[Math.floor(random()*values.length)];
 }
 
-function replacementPair(pair:Pair,random:()=>number):Pair {
-  const remaining=BOWLING_STYLES.filter(style=>!pair.includes(style));
-  const first=pick(remaining,random);
-  return [first,remaining.find(style=>style!==first)!];
+function replacementPair(pair:Pair,enabled:readonly BowlingStyle[],random:()=>number):Pair {
+  // New bowlers take priority, but smaller attacks reuse eligible styles.
+  // Medium-only represents two bowlers of the same style.
+  const remaining=enabled.filter(style=>!pair.includes(style));
+  const first=pick(remaining.length?remaining:enabled,random);
+  const other=remaining.filter(style=>style!==first);
+  const fallback=enabled.filter(style=>style!==first);
+  return [first,other[0]??(fallback.length?pick(fallback,random):first)];
 }
 
 function spellLength(mode:MatchMode,random:()=>number):number {
@@ -31,9 +36,12 @@ function spellLength(mode:MatchMode,random:()=>number):number {
 
 /** A partnership opens with medium pace (unless explicitly previewing a style).
  * Preselect the replacement so the next-bowler preview cannot change on render. */
-export function startAttack(mode:MatchMode,random:()=>number=Math.random,opening:BowlingStyle='medium'):BowlingAttack {
-  const pair:Pair=[opening,pick(BOWLING_STYLES.filter(style=>style!==opening),random)];
-  return {pair,nextPair:replacementPair(pair,random),startOver:0,oversPerBowler:spellLength(mode,random)};
+export function startAttack(mode:MatchMode,random:()=>number=Math.random,opening:BowlingStyle='medium',styles:readonly BowlingStyle[]=BOWLING_STYLES):BowlingAttack {
+  const enabled=BOWLING_STYLES.filter(style=>style==='medium'||styles.includes(style));
+  const first=enabled.includes(opening)?opening:'medium';
+  const others=enabled.filter(style=>style!==first);
+  const pair:Pair=[first,others.length?pick(others,random):first];
+  return {enabled,pair,nextPair:replacementPair(pair,enabled,random),startOver:0,oversPerBowler:spellLength(mode,random)};
 }
 
 export function attackEnd(attack:BowlingAttack):number {
@@ -51,5 +59,5 @@ export function advanceAttack(attack:BowlingAttack,overIndex:number,mode:MatchMo
   if(overIndex<attack.startOver||overIndex>attackEnd(attack))throw new Error('Over outside this bowling spell');
   if(overIndex<attackEnd(attack))return attack;
   const pair=attack.nextPair;
-  return {pair,nextPair:replacementPair(pair,random),startOver:overIndex,oversPerBowler:spellLength(mode,random)};
+  return {enabled:attack.enabled,pair,nextPair:replacementPair(pair,attack.enabled,random),startOver:overIndex,oversPerBowler:spellLength(mode,random)};
 }

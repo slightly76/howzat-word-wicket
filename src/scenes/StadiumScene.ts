@@ -11,6 +11,7 @@ import { keeperState, keeperBall, KEEPER_POST_MS, KEEPER_TIME_SCALE, type Keeper
 import { battingPose, batPoint, type BattingAction } from '../ui/battingPose';
 import { chooseStroke, strokeFlight, outfieldView, SHOT_EXIT_MS, CAUGHT_EXIT_MS, type Stroke } from '../ui/shotDirection';
 import { SHOT_MOTION_SCALE } from '../ui/shotOverlay';
+import { animationMultiplier, animationsAllowed, type AnimationSpeed } from '../game/settings';
 import { FOUR_SIGNAL_MS } from '../ui/umpirePose';
 import { shotVisual, dotBallAction, umpireSignalForVisual, boundarySignalCaption, isDismissalVisual, isBowledVisual, dismissalCaption, type DismissalVisual, type ShotVisual } from '../ui/shotVisual';
 
@@ -68,6 +69,12 @@ export class StadiumScene extends Phaser.Scene {
   private shotId = 0;
   private pendingBoundaryCaption?:string;
   private ready = false;
+  private motionMultiplier=1;
+  stopAnimation(){
+    this.shotId++;
+    for(const tween of this.active)tween.stop();
+    this.active=[];
+  }
   constructor(private readonly onReady?:()=>void, private readonly onDecision?:(caption:string,final?:boolean)=>void) { super('stadium'); }
 
   private graphics(parent: Phaser.GameObjects.Container) {
@@ -341,9 +348,7 @@ export class StadiumScene extends Phaser.Scene {
   }
 
   private reset(field:FieldSetting,style:BowlingStyle){
-    this.shotId++;
-    for(const tween of this.active)tween.stop();
-    this.active=[];
+    this.stopAnimation();
     this.pendingBoundaryCaption=undefined;
     this.crowdReacted=false;this.verdictGiven=false;
     this.pitchCrowd.draw();this.outfieldCrowd.draw();
@@ -371,7 +376,8 @@ export class StadiumScene extends Phaser.Scene {
   }
   private motion(config:Motion){
     const id=this.shotId,done=config.onComplete;
-    this.active.push(this.tweens.add({...config,duration:config.duration*SHOT_MOTION_SCALE,
+    this.active.push(this.tweens.add({...config,duration:config.duration*SHOT_MOTION_SCALE*this.motionMultiplier,
+      ...(typeof config.delay==='number'?{delay:config.delay*this.motionMultiplier}:{}),
       onComplete:(...args)=>{if(id===this.shotId&&done)done(...args);},
     }));
   }
@@ -469,8 +475,9 @@ export class StadiumScene extends Phaser.Scene {
       onUpdate:update,onComplete:()=>{time.progress=1;update();this.onDecision?.(runs===1?'1 RUN':'2 RUNS',true);}});
   }
   /** Purely visual: the hint has already been paid for by the game engine. */
-  playPartnerHint(hint:PartnerHint,style:BowlingStyle,field:FieldSetting,length:WordLength,onReveal:()=>void):boolean{
-    if(!this.ready||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return false;
+  playPartnerHint(hint:PartnerHint,style:BowlingStyle,field:FieldSetting,length:WordLength,onReveal:()=>void,speed:AnimationSpeed='normal'):boolean{
+    if(!this.ready||!animationsAllowed(speed))return false;
+    this.motionMultiplier=animationMultiplier(speed);
     this.activeLength=length;this.reset(field,style);
     this.batter.body.setVisible(false);this.nonStriker.body.setVisible(false);
     this.bowlingWicket.body.setVisible(false);this.stumps.body.setVisible(false);
@@ -710,11 +717,11 @@ export class StadiumScene extends Phaser.Scene {
     }
   }
 
-  playShot(delivery:Pick<Delivery,'runs'|'outcome'>, out:boolean, random:()=>number=Math.random, style:BowlingStyle='medium',field:FieldSetting='balanced',length:WordLength=5,preferredStroke?:Stroke):ShotVisual|false {
-    if(!this.ready)return false;
+  playShot(delivery:Pick<Delivery,'runs'|'outcome'>, out:boolean, random:()=>number=Math.random, style:BowlingStyle='medium',field:FieldSetting='balanced',length:WordLength=5,preferredStroke?:Stroke,speed:AnimationSpeed='normal'):ShotVisual|false {
+    if(!this.ready||!animationsAllowed(speed))return false;
+    this.motionMultiplier=animationMultiplier(speed);
     this.activeLength=length;
     this.reset(field,style);
-    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return false;
     const visual=shotVisual(delivery,out,random,field);
     this.stroke=chooseStroke(visual,length,random,preferredStroke);
     this.pendingBoundaryCaption=boundarySignalCaption(delivery,visual);

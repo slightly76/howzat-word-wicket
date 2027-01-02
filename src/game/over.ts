@@ -73,8 +73,8 @@ export function startInnings(answer: string, bowlingStyle: BowlingStyle = 'mediu
 }
 
 /** A match, unlike an isolated rules-engine innings, has a bowling partnership. */
-export function startMatch(answer:string,mode:MatchMode,random:()=>number=Math.random,opening:BowlingStyle='medium'):Innings {
-  const attack=startAttack(mode,random,opening);
+export function startMatch(answer:string,mode:MatchMode,random:()=>number=Math.random,opening:BowlingStyle='medium',styles?:readonly BowlingStyle[]):Innings {
+  const attack=startAttack(mode,random,opening,styles);
   return {...startInnings(answer,attack.pair[0],mode),attack};
 }
 

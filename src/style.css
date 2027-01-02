@@ -481,3 +481,37 @@ body{height:100vh;height:100dvh;overflow:hidden}
 .keyrow.actions #partner-button.partner-unavailable{color:#b8c5b6;border-color:#567161;background:#304338}
 #letter-labels .partner-position{color:#fff5d7;background:#39734c;border-radius:3px;box-shadow:inset 0 0 0 1px #80a781;font-weight:800}
 #partner-confirm:disabled{opacity:.5;cursor:not-allowed}
+
+/* Settings share the pavilion palette and existing dialog proportions. */
+#settings-button {background:none;border:0;padding:0;color:#e5c47c;font:600 10px "Rubik Variable",sans-serif;cursor:pointer;text-decoration:underline}
+#settings-picker {padding:16px}
+.settings-presets,.settings-speed {display:flex;gap:6px}
+.settings-presets {margin:12px 0 8px}
+.settings-presets button,.settings-speed label span {
+  display:block;width:100%;padding:9px 5px;text-align:center;border:1px solid #789274;
+  border-radius:5px;background:#152b24;color:#fff5d7;font:600 13px "Rubik Variable",sans-serif;cursor:pointer;
+}
+.settings-presets button[aria-pressed="true"],.settings-speed input:checked+span {
+  background:#e5c47c;color:#26372a;border-color:#e5c47c;
+}
+.settings-section {min-width:0;border:0;border-top:1px solid #567161;margin:14px 0 0;padding:5px 0 0}
+.settings-section legend {color:#e5c47c;font-size:12px;font-weight:750;letter-spacing:.06em;padding:0 7px 0 0}
+.settings-row {display:flex;align-items:center;gap:8px;min-height:48px;padding:4px 0}
+.settings-icon {width:38px;flex:none;display:grid;place-items:center}
+.settings-icon svg {width:38px;height:31px}
+.settings-copy {min-width:0;flex:1;display:grid;gap:2px}
+.settings-copy strong {font-size:14px}
+.settings-copy small {font-size:11px;line-height:1.3;color:#d2dabb}
+.settings-always {font-size:10px;color:#b9d5a9;white-space:nowrap}
+.settings-switch {appearance:none;flex:none;width:44px;height:26px;border-radius:20px;background:#142b24;border:1px solid #65806e;position:relative;cursor:pointer;margin:0}
+.settings-switch::after {content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#f5ead3}
+.settings-switch:checked {background:#709276;border-color:#9bb89a}
+.settings-switch:checked::after {left:21px}
+.settings-switch:focus-visible,.settings-speed input:focus-visible+span {outline:2px solid #f7dd8d;outline-offset:2px}
+.settings-speed label {position:relative;flex:1;min-width:0}
+.settings-speed input {position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+#settings-picker .dialog-links a {font-size:11px;color:#b9cbb7}
+#records-rules {width:100%;font:inherit;font-size:13px;padding:8px;border:1px solid #789274;border-radius:5px;color:#fff5d7;background:#152b24;margin:3px 0 10px}
+.record-select-label {font-size:11px;color:#dddea7}
+:root[data-animation="off"] #stadium {transition:none}
+:root[data-animation="off"] #app *, :root[data-animation="off"] #app *::before, :root[data-animation="off"] #app *::after {animation:none!important}

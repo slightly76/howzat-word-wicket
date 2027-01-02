@@ -55,6 +55,11 @@ export function createShotOverlay(show: (shot: ShotPresentation) => void, hide: 
   }
   return {
     cancel,
+    finish(){
+      const done=finished;
+      cancel();
+      done?.();
+    },
     show(shot: ShotPresentation, done?: () => void, waitForResult=false) {
       cancel();
       phase='visible';
