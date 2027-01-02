@@ -515,3 +515,22 @@ body{height:100vh;height:100dvh;overflow:hidden}
 .record-select-label {font-size:11px;color:#dddea7}
 :root[data-animation="off"] #stadium {transition:none}
 :root[data-animation="off"] #app *, :root[data-animation="off"] #app *::before, :root[data-animation="off"] #app *::after {animation:none!important}
+
+/* Found letters on the keyboard. The tile symbols repeat here because the
+   green and gold are close in lightness, so colour alone is not enough. */
+.keyrow button.key-exact,.keyrow button.key-present {position:relative;color:#14261f}
+.keyrow button.key-exact {background:#6fbf84;border-color:#8ed2a0;border-bottom-color:#3c7b4f}
+.keyrow button.key-present {background:#dcb45c;border-color:#edcd84;border-bottom-color:#8f7030}
+.keyrow button.key-exact::after,.keyrow button.key-present::after {
+  position:absolute;top:2px;right:3px;font:700 9px/1 "Rubik Variable","Segoe UI Symbol",Arial,sans-serif;
+}
+.keyrow button.key-exact::after {content:"✓"}
+.keyrow button.key-present::after {content:"↔"}
+
+/* A saved innings is the first choice in the match picker. */
+#format-resume {
+  display:grid;gap:4px;width:100%;min-height:58px;margin-bottom:8px;padding:9px 12px;text-align:left;
+  color:#26372a;background:var(--pavilion-gold);border:1px solid #b7985e;border-radius:5px;font:inherit;cursor:pointer;
+}
+#format-resume strong {font-size:15px;letter-spacing:.65px}
+#format-resume span {font-size:11px}

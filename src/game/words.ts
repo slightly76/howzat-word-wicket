@@ -74,3 +74,17 @@ export function ruledOutLetters(guesses: readonly { word: string; marks: readonl
   for (const letter of matched) missed.delete(letter);
   return missed;
 }
+
+/** The best clue so far for each guessed letter, for colouring the keyboard.
+ * One matched copy outranks any absent duplicate of the same letter. */
+export function letterMarks(guesses: readonly { word: string; marks: readonly Mark[] }[]): ReadonlyMap<string, Mark> {
+  const rank: Record<Mark, number> = { absent: 0, present: 1, exact: 2 };
+  const best = new Map<string, Mark>();
+  for (const { word, marks } of guesses) {
+    marks.forEach((mark, i) => {
+      const previous = best.get(word[i]);
+      if (previous === undefined || rank[mark] > rank[previous]) best.set(word[i], mark);
+    });
+  }
+  return best;
+}

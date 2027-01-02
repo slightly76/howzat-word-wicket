@@ -64,7 +64,11 @@ Quick-solve four/six rewards and HOWZAT recovery remain unchanged. Late solves u
 
 ## Innings summary and personal bests
 
-The final shot finishes before the results panel appears (View result can skip to it). It shows total runs, out/not out, completed overs plus extra balls, balls faced, strike rate (runs per 100 balls), solved-word fours and sixes, and words solved. A new personal best is saved only for a finished, non-preview innings, separately for each format. Tied scores retain the previous record. Abandoned matches and rejected guesses do not count. Records are stored locally in the current browser/app, with an in-memory fallback if storage fails. No account, network request, or solution word is stored. Access records from the utility bar or match format selector.
+The final shot finishes before the results panel appears (View result can skip to it). It shows total runs, out/not out, completed overs plus extra balls, balls faced, strike rate (runs per 100 balls), solved-word fours and sixes, and words solved. A new personal best is saved only for a finished, non-preview innings, separately for each format. Tied scores retain the previous record. Abandoned matches and rejected guesses do not count. Records are stored locally in the current browser/app, with an in-memory fallback if storage fails. No account, network request, or solution word is stored in the records. Access records from the utility bar or match format selector.
+
+## Saved innings
+
+The innings in progress is saved on the device after every ball, partner clue and new over. On the next launch, **Resume innings** appears at the top of the match picker, with the same score, clues, bowlers, rules and unfinished words. Starting a new match replaces the save, and finishing an innings clears it. Letters typed but not played are not kept. The save includes the current answer, so it can be read with browser developer tools. A damaged or incompatible save is ignored. Development previews never save.
 
 ## Offline dictionary
 
