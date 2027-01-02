@@ -61,7 +61,6 @@ app.innerHTML = `
   <div class="commentary"><canvas id="commentator-portrait" width="62" height="46" aria-hidden="true"></canvas><p id="message" role="status" aria-live="polite"></p></div>
 </section>
 <div id="control-dock"><div id="controls-area">
-<div id="entry" aria-label="Current guess"></div>
 <div id="keyboard" aria-label="On-screen keyboard"></div>
 <button id="continue" type="button" hidden></button>
 </div>
@@ -275,6 +274,35 @@ function describe(d: Delivery):string {
   if(d.outcome==='dot')return innings.over.bowlingStyle==='spin'?'Dot ball. Spin pressure — next safe dot adds an appeal.':'Dot ball. New letter discovered — no appeal.';
   return `Nicely played! ${d.newExact} new correct position${d.newExact===1?'':'s'}. ${d.runs} run${d.runs===1?'':'s'}.`;
 }
+/** The row for the next ball is where the guess is typed. There is none
+ * between overs or once the innings has finished. */
+function activeRow():HTMLElement|null{
+  return el('deliveries').querySelector<HTMLElement>('.delivery-empty');
+}
+/** Only needed if the viewport is too short to show all six reserved rows. */
+function keepRowInView(index:number){
+  const history=el('deliveries');
+  const row=history.children[Math.max(0,index)] as HTMLElement|undefined;
+  if(!row)return;
+  if(row.offsetTop+row.offsetHeight>history.scrollTop+history.clientHeight){
+    history.scrollTop=row.offsetTop+row.offsetHeight-history.clientHeight;
+  }else if(row.offsetTop<history.scrollTop)history.scrollTop=row.offsetTop;
+}
+function renderInput(){
+  const row=activeRow();
+  if(!row)return;
+  const {over}=innings;
+  row.querySelectorAll<HTMLElement>('.letter').forEach((cell,i)=>{
+    const letter=input[i];
+    cell.textContent=letter??'·';
+    cell.classList.toggle('empty',!letter);
+    cell.classList.toggle('typed',!!letter);
+    cell.classList.toggle('next-letter',i===input.length);
+  });
+  row.setAttribute('aria-label',`Ball ${over.deliveries.length+1}, word ${over.wordNumber}, current guess: ${input||'empty'}`);
+  // The player may have scrolled back to earlier balls before typing.
+  if(input)keepRowInView(over.deliveries.length);
+}
 function render(message = feedback, mood=feedbackMood, replay=false) {
   const {over}=innings;
   renderBowler();
@@ -399,20 +427,9 @@ function render(message = feedback, mood=feedbackMood, replay=false) {
       result.setAttribute('aria-label',d?balls[ball-1].description:'No result yet');row.append(result);
       el('deliveries').append(row);
     });
-    // Only needed if the viewport is too short to show all six reserved rows.
-    const activeIndex=innings.status==='playing'?Math.min(over.deliveries.length,BALLS_PER_OVER-1):Math.max(0,over.deliveries.length-1);
-    const activeRow=el('deliveries').children[activeIndex] as HTMLElement|undefined;
-    if(activeRow){
-      const history=el('deliveries');
-      if(activeRow.offsetTop+activeRow.offsetHeight>history.scrollTop+history.clientHeight){
-        history.scrollTop=activeRow.offsetTop+activeRow.offsetHeight-history.clientHeight;
-      }else if(activeRow.offsetTop<history.scrollTop)history.scrollTop=activeRow.offsetTop;
-    }
+    keepRowInView(innings.status==='playing'?over.deliveries.length:over.deliveries.length-1);
   }
-  el('entry').replaceChildren(...Array.from({length:over.wordLength},(_,i)=>{
-    const tile=document.createElement('span');tile.textContent=input[i]??'·';return tile;
-  }));
-  el('entry').setAttribute('aria-label',`Current guess: ${input || 'empty'}`);
+  renderInput();
   const messageEl=el('message');
   if(messageEl.textContent!==message){
     messageEl.textContent=message;messageEl.scrollTop=0;
@@ -425,25 +442,25 @@ function render(message = feedback, mood=feedbackMood, replay=false) {
   const hintButton=el('partner-button') as HTMLButtonElement;
   hintButton.classList.toggle('partner-unavailable',Boolean(hintReason));
   hintButton.setAttribute('aria-label',hintReason?`Ask Partner. ${hintReason}`:'Ask Partner. Reveal a letter for two HOWZAT letters.');
-  el('entry').inert=!playing;
   el('keyboard').inert=!playing;
   const button=el('continue') as HTMLButtonElement;
   button.hidden=playing;
   button.textContent=innings.status==='out'||innings.status==='complete'?'View result': 'Next over';
 }
 function clearGuessError(){
-  const entry=el('entry');
-  entry.classList.remove('entry-rejected');
-  entry.removeAttribute('aria-invalid');
+  const row=activeRow();
+  row?.classList.remove('entry-rejected');
+  row?.removeAttribute('aria-invalid');
 }
 function rejectGuess(message:string){
   render(message,'concerned',true);
-  const entry=el('entry');
+  const row=activeRow();
+  if(!row)return;
   // Restart the animation even if the same invalid word is submitted again.
-  entry.classList.remove('entry-rejected');
-  void entry.offsetWidth;
-  entry.classList.add('entry-rejected');
-  entry.setAttribute('aria-invalid','true');
+  row.classList.remove('entry-rejected');
+  void row.offsetWidth;
+  row.classList.add('entry-rejected');
+  row.setAttribute('aria-invalid','true');
 }
 function key(value:string){
   if(innings.status!=='playing'||anyDialogOpen())return;

@@ -38,7 +38,6 @@
 .delivery,.ball-labels{display:grid;grid-template-columns:18px repeat(var(--word-length,6),minmax(0,1fr)) 24px;gap:3px;margin:3px 0;align-items:center;text-align:center}.ball-labels{font-size:10px;color:#b9caac}.ballnum,.row-result{font-size:11px;color:#e5d8b1}.row-result{font-weight:bold}.row-appeal{color:#ffab91}#deliveries{overflow:visible}
 .letter{height:26px;display:flex;align-items:center;justify-content:center;gap:2px;font-weight:bold;font-size:15px;background:#152b24;border:1px solid #526e5e}.letter small{font-size:9px}.exact{color:#10291a;background:#a3d68a!important}.present{color:#36260d;background:#eed082!important}.absent{color:#f1e5d0;background:#5a625b!important}.empty{color:#648273}
 .legend{display:flex;gap:7px;justify-content:space-between;font-size:9px;margin-top:6px;flex-wrap:wrap}.legend b{display:inline-block;padding:1px 3px}#message{min-height:28px;margin:7px 0 0;font-size:12px;color:#f7dd8d}
-#entry{display:grid;grid-template-columns:repeat(var(--word-length,6),minmax(0,1fr));gap:5px;margin:8px auto;max-width:320px;text-align:center;font-size:22px;font-weight:bold}#entry span{border:1px solid #7e937a;background:#203d32;padding:4px}
 .keyrow{display:flex;gap:4px;justify-content:center;margin:4px 0}.keyrow button{flex:1;min-width:0;padding:0;height:42px;font:inherit;font-weight:bold;color:#18261f;background:#e0d7b7;border:0;border-bottom:4px solid #93876b;border-radius:2px;touch-action:manipulation;cursor:pointer}.keyrow button:active{transform:translateY(2px);border-bottom-width:2px}.actions button:last-child,#continue{background:#f7dd8d;color:#1d3429}button:focus-visible,summary:focus-visible,#deliveries:focus-visible{outline:3px solid #ffac72;outline-offset:2px}#continue{border:0;font:inherit;font-weight:bold;min-height:44px;width:100%;margin-top:8px;cursor:pointer}.rules{margin-top:8px;font-size:11px;color:#d2dabb}.rules summary{cursor:pointer}.rules p{line-height:1.5;margin:5px 0}footer{text-align:center;font-size:10px;color:#a3b99e;margin-top:8px}footer a{color:inherit;text-decoration:underline}
 
 .keyrow button.key-ruled-out{background:#34433c;color:#d5dcd0;border-bottom-color:#1d2b25}
@@ -95,15 +94,15 @@
 .delivery-solved .ballnum,.delivery-solved .row-result{color:#ffe198;font-weight:800}
 
 /* Invalid guesses leave the typed letters in place and never consume a ball. */
-#entry.entry-rejected{animation:entry-reject 260ms ease-in-out}
-#entry.entry-rejected span{border-color:#eb987d;box-shadow:inset 0 0 0 1px #b56755;background:#482e2a}
+.delivery.entry-rejected{animation:entry-reject 260ms ease-in-out}
+#deliveries .entry-rejected .letter{border-color:#eb987d;box-shadow:inset 0 0 0 1px #b56755;background:#482e2a}
 @keyframes entry-reject{
   0%,100%{transform:translateX(0)}
   16%,50%,83%{transform:translateX(-5px)}
   33%,66%{transform:translateX(5px)}
 }
 @media(prefers-reduced-motion:reduce){
-  #entry.entry-rejected{animation:none}
+  .delivery.entry-rejected{animation:none}
 }
 
 /* A stable portrait playfield. The six history rows share a bounded central
@@ -135,12 +134,10 @@ body{height:100vh;height:100dvh;overflow:hidden}
 #message{flex:none;display:grid;align-content:safe center;text-align:center;height:3.6em;min-height:0;line-height:1.2;font-size:14px;font-weight:600;margin:4px 0 0;overflow:auto}
 #control-dock{flex:none;margin:0;min-width:0}
 #controls-area{position:relative}
-#entry{width:100%;height:36px;max-width:320px;margin:0 auto 5px;align-items:stretch;font-size:20px}
-#entry span{display:grid;place-items:center;line-height:1;padding:0}
 #keyboard{display:flex;flex-direction:column;gap:4px}
 .keyrow{margin:0}
 .keyrow button{height:var(--key-height)}
-#controls-area[data-playing="false"] #entry,#controls-area[data-playing="false"] #keyboard{visibility:hidden;pointer-events:none}
+#controls-area[data-playing="false"] #keyboard{visibility:hidden;pointer-events:none}
 #continue{position:absolute;top:50%;left:0;transform:translateY(-50%);margin:0}
 #utility{position:relative;display:flex;align-items:center;justify-content:space-between;gap:5px;margin-top:4px;font-size:10px}
 #utility footer,#utility .rules{margin:0}
@@ -152,7 +149,6 @@ body{height:100vh;height:100dvh;overflow:hidden}
   .appeal>span{font-size:15px}
   .ball-symbol{font-size:16px}
   .ball-dot .ball-symbol{font-size:17px}
-  #entry{height:30px;margin-bottom:3px;font-size:18px}
   #keyboard{gap:3px}
   #message{font-size:12px}
 }
@@ -356,8 +352,6 @@ body{height:100vh;height:100dvh;overflow:hidden}
 #carry-clues {border-radius:3px;background:#192f27}
 .carry-chip {border-radius:2px}
 #message {color:#f1d18b}
-#entry {max-width:none;gap:5px}
-#entry span {border-radius:5px;border-color:#73917c;background:#233c31}
 .keyrow {gap:4px}
 .keyrow:nth-child(2) {padding-inline:4%}
 .keyrow:nth-child(3) {padding-inline:11%}
@@ -534,3 +528,8 @@ body{height:100vh;height:100dvh;overflow:hidden}
 }
 #format-resume strong {font-size:15px;letter-spacing:.65px}
 #format-resume span {font-size:11px}
+
+/* The guess is typed into its own row of the scorecard. The gold edge marks
+   where the next letter goes. */
+.delivery-empty .letter.typed {color:#fff7df;border-color:#e5c47c;background:#2c4a3c}
+.delivery-empty .letter.next-letter {border-color:#f5d36e;box-shadow:inset 0 0 0 1px #f5d36e}
