@@ -5,7 +5,7 @@ export type SoundCue=typeof SOUND_CUES[number];
 export const SOUND_RATE=22050;
 
 /** Loudest sample for each cue: knocks stand out, the crowd stays behind them. */
-const PEAK:Record<SoundCue,number>={bat:.6,power:.8,block:.35,edge:.3,pad:.35,glove:.35,stumps:.55,glass:.4,clap:.25,cheer:.5,appeal:.3,sigh:.28,out:.35};
+const PEAK:Record<SoundCue,number>={bat:.6,power:.8,block:.35,edge:.3,pad:.35,glove:.35,stumps:.55,glass:.8,clap:.25,cheer:.5,appeal:.3,sigh:.28,out:.35};
 
 const samples=(seconds:number)=>new Float32Array(Math.round(seconds*SOUND_RATE));
 
@@ -81,11 +81,29 @@ export function renderSound(cue:SoundCue,random:()=>number=Math.random):Float32A
         knock(out,at,[[pitch,26,fade],[pitch*2.3,10,fade*.5]],.6*fade,random);
       }
       break;
-    case 'glass':
-      out=samples(.7);
-      knock(out,0,[[3100,20,.5]],2,random);
-      for(let n=0;n<26;n++)knock(out,random()**1.6*.4,[[2400+random()*5200,40+random()*90,.12+random()*.3]],.1,random);
+    case 'glass':{
+      // A windscreen going in: the thump of the ball, a wall of crunching
+      // noise, then pieces landing. Ringing notes alone sound like a tinkle.
+      out=samples(1.5);
+      knock(out,0,[[78,85,1.5],[145,60,1.1],[310,26,.8]],1.6,random);
+      const crunch=new Float32Array(out.length);
+      const burst=(at:number,level:number,decay:number)=>{
+        for(let i=Math.round(at*SOUND_RATE);i<out.length;i++){
+          const t=i/SOUND_RATE-at;
+          if(t>decay*7)break;
+          // Uneven, so that it splinters instead of hissing.
+          crunch[i]+=level*(random()*2-1)*Math.exp(-t/decay)*(random()<.22?2.6:.55);
+        }
+      };
+      burst(0,1,.085);burst(.045,.85,.07);burst(.11,.6,.06);
+      for(let n=0;n<16;n++){const at=.14+random()**1.5*.75;burst(at,.6*(1-at*.75),.01+random()*.028);}
+      mix(out,band(crunch,900,.6),1.5);mix(out,band(crunch,2300,.7),1.7);mix(out,band(crunch,4800,.8),1.2);
+      for(let n=0;n<46;n++){const at=.05+random()**1.4*.95;knock(out,at,[[1500+random()*3600,5+random()*16,(.1+random()*.16)*(1.1-at)]],.14*(1.1-at),random);}
+      // Push it until it just distorts: louder and rougher without a higher peak.
+      const top=out.reduce((most,value)=>Math.max(most,Math.abs(value)),0);
+      for(let i=0;i<out.length;i++)out[i]=Math.tanh(out[i]/top*3.4);
       break;
+    }
     case 'clap':out=samples(1.3);applause(out,70,t=>1-t,random);break;
     case 'cheer':
       out=samples(2.6);
