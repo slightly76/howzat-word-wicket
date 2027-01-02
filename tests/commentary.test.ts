@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bowl, nextWord, startInnings, type Innings } from '../src/game/over';
 import type { BowlingStyle } from '../src/game/bowling';
-import { createLinePicker, deliveryReport, LINES, overReport, partnerReport, rejectedReport, welcomeReport, type Situation } from '../src/ui/commentary';
+import { createLinePicker, deliveryReport, LINES, overReport, partnerReport, rejectedReport, waitingReport, welcomeReport, type Situation } from '../src/ui/commentary';
 
 /** Play guesses in turn and report the last of them. */
 function report(style:BowlingStyle,guesses:string[],change:Partial<Innings>={}){
@@ -67,6 +67,9 @@ describe('commentator facts',()=>{
     expect(overReport('medium','balanced',6,false,true)).toEqual({situation:'opening',facts:'Medium pace, balanced field. Find a 6-letter word.',mood:'neutral',tone:'medium'});
     expect(overReport('fast','attacking',4,false)).toMatchObject({situation:'fast',facts:'Fast bowling, attacking field. Find a 4-letter word.',tone:'fast'});
     expect(overReport('spin','defensive',5,true).facts).toBe('Spin bowling, defensive field. Your 5-letter word returns.');
+  });
+  it('gives nothing away while the ball is in play',()=>{
+    expect(waitingReport('WOMBAT','spin')).toEqual({situation:'waiting',facts:'You played WOMBAT.',mood:'neutral',tone:'spin'});
   });
   it('covers partner clues, rejected guesses and resumed innings',()=>{
     expect(partnerReport({letter:'K',position:3},2).facts).toBe('K goes in position 4. 2 HOWZAT letters added.');

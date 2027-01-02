@@ -10,8 +10,10 @@ export function commentaryMood(delivery?: Pick<Delivery,'outcome'|'runs'>, dismi
   return 'neutral';
 }
 
+/** Time between letters as the spoken line is typed out. */
+export const TYPE_MS=36;
 export function speechDuration(message:string):number {
-  return Math.min(2400,Math.max(550,message.length*24));
+  return Math.min(2400,Math.max(550,message.length*TYPE_MS));
 }
 
 export function mouthOpen(elapsed:number,duration:number):boolean {
@@ -46,6 +48,19 @@ function drawPortrait(g:CanvasRenderingContext2D,mood:CommentaryMood,talking=fal
   }else r(29,26,5,1,'#775746');
   r(39,26,2,3,'#263338');r(35,28,6,2,'#263338');r(34,28,3,2,'#1e282c');
   r(0,42,62,4,'#746653');r(0,42,62,1,'#b2a48e');r(44,39,8,3,'#ddd9ce');r(47,35,3,4,'#ddd9ce');
+}
+
+/** Type a line out. Every letter is laid out from the start and only becomes
+ * visible in turn, so words never jump between rows as they appear. */
+export function typeLine(line:HTMLElement,message:string,speed:AnimationSpeed){
+  if(!animationsAllowed(speed)){line.textContent=message;return;}
+  const step=TYPE_MS*animationMultiplier(speed);
+  line.replaceChildren(...[...message].map((letter,i)=>{
+    const span=document.createElement('span');
+    span.textContent=letter;
+    span.style.animationDelay=`${Math.round(i*step)}ms`;
+    return span;
+  }));
 }
 
 export class Commentator {

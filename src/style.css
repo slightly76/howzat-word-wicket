@@ -364,7 +364,10 @@ body{height:100vh;height:100dvh;overflow:hidden}
   padding:2px 6px 0 9px;border-left:3px solid var(--tone);
 }
 .commentary-copy p{margin:0}
-#commentary-line{order:-1;font:700 clamp(18px,6vw,25px)/.95 Teko,"Rubik Variable",sans-serif;color:#fff7df}
+#commentary-line{order:-1;white-space:pre-wrap;font:700 clamp(18px,6vw,25px)/.95 Teko,"Rubik Variable",sans-serif;color:#fff7df}
+/* Hidden only by the animation, so letters can never be lost without it. */
+#commentary-line span{animation:letter-typed 1ms step-end backwards}
+@keyframes letter-typed{from{opacity:0}}
 #message{font-size:12px;line-height:1.2;color:#c3d3c6}
 @media(max-height:720px){
   .commentary{height:50px}

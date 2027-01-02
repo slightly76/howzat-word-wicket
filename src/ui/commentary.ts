@@ -18,6 +18,8 @@ export const LINES={
   swing:['It might do a bit.','Watch this one bend.','Clouds are rolling in.','Plenty of swing about.'],
   spin:['On comes the spinner.','Time for some turn.','Flight and guile, now.','Here comes the slow stuff.'],
   welcome:['Now, where were we?','Back from tea, I see.','Good, you’re back.','Right, on we go.'],
+  // While a shot plays out: these must suit every possible result.
+  waiting:['In comes the bowler.','All eyes on the middle.','Here’s the next one.','Right, watch this.','The crowd goes quiet.'],
   six:['That’s gone all the way.','Into the next parish.','Mind the tea urn!','Well, that ball’s lost.','No doubt about that one.'],
   four:['Timed to perfection.','Nobody’s stopping that.','Lovely shot. Just lovely.','Away to the rope.','That raced away.'],
   single:['Just the one.','A gentle single.','Every little helps.','Ticking along nicely.'],
@@ -84,6 +86,11 @@ export function deliveryReport(innings:Innings,d:Delivery):Report{
   if(d.newLetters===0)return report('free',found,'plain');
   if(over.spinDotStreak===1&&status==='playing')return report('pinned','New letter found. Another safe dot adds a HOWZAT letter.','spin');
   return report('dot',found,'plain');
+}
+
+/** Said while the ball is in play, so he never gives away the result. */
+export function waitingReport(guess:string,style:BowlingStyle):Report{
+  return {situation:'waiting',facts:`You played ${guess}.`,mood:'neutral',tone:style};
 }
 
 const FIELDS:Record<FieldSetting,string>={balanced:'balanced field',attacking:'attacking field',defensive:'defensive field'};

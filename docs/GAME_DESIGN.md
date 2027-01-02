@@ -62,11 +62,11 @@ Accepted guesses now use SCOWL tiers 10–70 (English, British, American, Austra
 - Keep settings fixed for an innings, persist the preferences locally, and separate personal bests by ruleset if these switches affect scoring. Do not mix scores produced under different rules. No settings UI or rules changes have been introduced by the initial visual formations.
 
 ## Pavilion commentator
-The fixed-height caption below the guesses pairs the original pixel-art commentator with two pieces of text: one short spoken line in Teko Bold, and the facts beneath it in small Rubik. Both must fit without scrolling on a 320px-wide phone. Screen readers hear the facts first, then the line.
+The fixed-height caption below the guesses pairs the original pixel-art commentator with two pieces of text: one short spoken line in Teko Bold, and the facts beneath it in small Rubik. The spoken line is typed out letter by letter in time with his mouth. While a shot plays he says something neutral and the facts show only the guess; his verdict is typed once the umpire signals or the batters finish running, or straight away if the player starts typing. Both must fit without scrolling on a 320px-wide phone. Screen readers hear the facts first, then the line.
 
 His tone is dry and understated, like village cricket on the radio. `src/ui/commentary.ts` holds several lines for each situation, and the same line is never used twice running for a situation. Spoken lines carry no facts, and never name the shot, fielder or dismissal, because the animation varies. They avoid assuming the batter's gender.
 
-A coloured edge marks the situation: gold for a solved boundary, green for runs, rust for an appeal, clue cost or rejected guess, red for a dismissal, and the bowler's own colour for a new over. His expression reflects the delivery result, and his mouth moves briefly when a new line is spoken (visual only; no audio). Reduced-motion preferences disable the mouth animation.
+A coloured edge marks the situation: gold for a solved boundary, green for runs, rust for an appeal, clue cost or rejected guess, red for a dismissal, and the bowler's own colour for a new over. His expression reflects the delivery result, and his mouth moves briefly when a new line is spoken (visual only; no audio). Reduced-motion preferences, or animation turned off, disable the typing and the mouth animation and show his verdict at once.
 
 Each new over gives the bowler, current formation and new or returning word length. The bowler cutaway still explains the bowling rules. The caption stays until the next ball replaces it.
 
