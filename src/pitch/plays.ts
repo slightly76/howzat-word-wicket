@@ -28,14 +28,14 @@ export const PLAYS:Readonly<Record<PlayKind,PlaySpec>>={
   leave:{caption:'',sign:null,signal:.7,end:.85,sounds:[[.1,'glove']]},
   miss:{caption:'Not out',sign:'no',moment:.18,asks:true,signal:1.5,end:2.25,sounds:[[.1,'glove'],[.25,'appeal'],['signal','sigh']]},
   pad:{caption:'Not out',sign:'no',moment:.12,asks:true,signal:1.5,end:2.25,sounds:[[0,'pad'],[.25,'appeal'],['signal','sigh']]},
-  bowled:OUT('Bowled!',.1,1.15,[[.04,'stumps'],[.25,'appeal']]),
-  'bowled-rare':OUT('Bowled!',.1,1.25,[[.04,'stumps'],[.25,'appeal']]),
+  bowled:OUT('Bowled!',.1,1.15,[[.04,'stumps'],[.48,'appeal']]),
+  'bowled-rare':OUT('Bowled!',.1,1.25,[[.04,'stumps'],[.48,'appeal']]),
   lbw:OUT('LBW!',.12,1.5,[[0,'pad'],[.25,'appeal']],true),
   caught:OUT('Caught!',1.1,1.75,[[0,'bat'],[1.1,'glove'],[1.2,'appeal']]),
   'caught-behind':OUT('Caught behind!',.18,1.5,[[0,'edge'],[.12,'glove'],[.25,'appeal']],true),
   'caught-slip':OUT('Caught at slip!',.28,1.4,[[0,'edge'],[.28,'glove'],[.4,'appeal']],true),
   'caught-bowled':OUT('Caught & bowled!',.5,1.3,[[0,'bat'],[.5,'glove'],[.6,'appeal']]),
-  'run-out':OUT('Run out!',1.2,2,[[0,'bat'],[1.2,'stumps'],[1.35,'appeal']],true),
+  'run-out':OUT('Run out!',1.2,2,[[0,'bat'],[1.2,'stumps'],[1.6,'appeal']],true),
 };
 /** How often each version turns up, out of the total for its result. */
 type Choices=readonly (readonly [PlayKind,number])[];
