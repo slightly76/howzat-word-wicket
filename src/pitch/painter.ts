@@ -4,18 +4,21 @@ import { hex, pal, type Tones } from './palette';
 import { drawCarPark } from './carPark';
 import { BOARD_HIT, CAR_PARK, PLAYS, type PlayKind, type PlayTiming, type Signal } from './plays';
 
+/** One spectator: where they sit, and when they jump. */
+export type Fan={x:number;y:number;shirt:number;dark:number;skin:number;hat:number;phase:number};
 /** A tiny software renderer: everything is drawn pixel by pixel at low
  * resolution, with four-tone shading, in the spirit of 16-bit sports games. */
 /** The view is always this many pixels tall; its width follows the screen. */
 export const VIEW_HEIGHT=270;
 const H=VIEW_HEIGHT;
 type Point=readonly [number,number];
-const WHITE=pal('#4d5b70','#8f9cae','#ccd3da','#f6f7f5'),COAT=pal('#59636c','#a3a9ab','#dcdcd6','#fbf9f0'),
+export const WHITE=pal('#4d5b70','#8f9cae','#ccd3da','#f6f7f5'),COAT=pal('#59636c','#a3a9ab','#dcdcd6','#fbf9f0'),
   NAVY=pal('#0a0f22','#16224a','#253c78','#3d5c9c'),HELM=pal('#0a2a52','#124c86','#2b80bf','#8ccdf0'),
   BAT=pal('#62390f','#a06824','#d49c44','#f4d285'),RED=pal('#570a0e','#9c1419','#d62c2a','#ff8c72'),
   PINK=pal('#6a3420','#aa6540','#d8955f','#f2bf90'),BROWN=pal('#2e170d','#5a301b','#86502f','#ad7448'),
   STRAW=pal('#6c5a3a','#b09a68','#ded0a0','#f7efcf'),GLOVE=pal('#1d3a2c','#2f6a4c','#4c9a70','#9ad0ae'),
-  CAP=pal('#06261a','#0d4230','#176349','#3f9a75'),HAIR=pal('#1a100a','#2c1c12','#42301f','#5c452e'),BLACK=pal('#050505','#161616','#2a2a2a','#444444');
+  CAP=pal('#06261a','#0d4230','#176349','#3f9a75'),CREAM=pal('#6a6350','#a89f84','#d9d1b8','#f5f0de'),WOOD=pal('#7a5526','#b98a48','#e3bf7c','#f8e6b6'),TRIM=pal('#15304f','#1f4f86','#2f74b8','#6aa9dd'),HAIR=pal('#1a100a','#2c1c12','#42301f','#5c452e'),BLACK=pal('#050505','#161616','#2a2a2a','#444444');
+export const INK=hex('#132016')>>>0;
 const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>v/16);
 export class Screen{
   W=0;
@@ -27,13 +30,34 @@ export class Screen{
   private back!:Uint32Array;
   /** Where a ball was last drawn, so that a six can pass over the scoreboard. */
   near:{x:number;y:number;r:number}|null=null;
+  /** While a figure is drawn, which pixels belong to it. */
+  private mask!:Uint8Array;
+  private tracing=false;
+  private box=[0,0,0,0];
+  crowd:readonly Fan[]=[];
   constructor(private readonly canvas:HTMLCanvasElement){this.ctx=canvas.getContext('2d');this.resize(172);}
   resize(w:number){
     if(!this.ctx||w===this.W)return;
     this.W=w;this.canvas.width=w;this.canvas.height=H;this.img=this.ctx.createImageData(w,H);
-    this.buf=new Uint32Array(this.img.data.buffer);this.ox=Math.round(w/2);this.back=new Uint32Array(w*H);this.paintGround();
+    this.buf=new Uint32Array(this.img.data.buffer);this.ox=Math.round(w/2);this.back=new Uint32Array(w*H);this.mask=new Uint8Array(w*H);this.paintGround();
   }
-  px(x:number,y:number,c:number){x=Math.round(x+this.ox);y=Math.round(y);if(x>=0&&x<this.W&&y>=0&&y<H)this.buf[y*this.W+x]=c;}
+  private set(x:number,y:number,c:number){
+    const i=y*this.W+x;this.buf[i]=c;
+    if(!this.tracing)return;
+    this.mask[i]=1;const b=this.box;
+    if(x<b[0])b[0]=x;if(y<b[1])b[1]=y;if(x>b[2])b[2]=x;if(y>b[3])b[3]=y;
+  }
+  px(x:number,y:number,c:number){x=Math.round(x+this.ox);y=Math.round(y);if(x>=0&&x<this.W&&y>=0&&y<H)this.set(x,y,c);}
+  /** Draw something, then put a dark line around all of it. */
+  outlined(draw:()=>void,ink=INK){
+    const {W,mask}=this,b=this.box=[W,H,-1,-1];
+    this.tracing=true;draw();this.tracing=false;
+    if(b[2]<0)return;
+    const at=(x:number,y:number)=>x>=0&&x<W&&y>=0&&y<H&&mask[y*W+x];
+    for(let y=Math.max(0,b[1]-1);y<=Math.min(H-1,b[3]+1);y++)for(let x=Math.max(0,b[0]-1);x<=Math.min(W-1,b[2]+1);x++)
+      if(!mask[y*W+x]&&(at(x-1,y)||at(x+1,y)||at(x,y-1)||at(x,y+1)))this.buf[y*W+x]=ink;
+    for(let y=b[1];y<=b[3];y++)mask.fill(0,y*W+b[0],y*W+b[2]+1);
+  }
   /** A rounded limb from a to b, lit from the upper left. */
   limb(x0:number,y0:number,r0:number,x1:number,y1:number,r1:number,p:Tones){
     x0+=this.ox;x1+=this.ox;
@@ -42,9 +66,9 @@ export class Screen{
     for(let y=c;y<=d;y++)for(let x=a;x<=b;x++){
       const t=Math.max(0,Math.min(1,((x-x0)*dx+(y-y0)*dy)/l)),r=r0+(r1-r0)*t,ex=x-(x0+dx*t),ey=y-(y0+dy*t),e=Math.hypot(ex,ey);
       if(e>r)continue;
-      let tone=Math.floor(((-ex*.75-ey*.65)/r*.5+.5)*3.6+.45+(BAYER[(y&3)*4+(x&3)]-.5)*.7);
-      if(r>2.2&&e>r-.8&&ex+ey>-r*.5)tone=0;
-      this.buf[y*this.W+x]=p[Math.max(0,Math.min(3,tone))];
+      let tone=Math.floor(((-ex*.75-ey*.65)/r*.5+.5)*3.6+.45+(BAYER[(y&3)*4+(x&3)]-.5)*.5);
+      if(r>2.6&&e>r-.9&&ex+ey>r*.2)tone--;
+      this.set(x,y,p[Math.max(0,Math.min(3,tone))]);
     }
   }
   oval(cx:number,cy:number,rx:number,ry:number,p:Tones){
@@ -52,36 +76,84 @@ export class Screen{
     for(let y=Math.max(0,Math.floor(cy-ry));y<=Math.min(H-1,cy+ry);y++)for(let x=Math.max(0,Math.floor(cx-rx));x<=Math.min(this.W-1,cx+rx);x++){
       const u=(x-cx)/rx,v=(y-cy)/ry;if(u*u+v*v>1)continue;
       const tone=Math.floor(((-u*.7-v*.7)*.5+.5)*3.6+.4+(BAYER[(y&3)*4+(x&3)]-.5)*.6);
-      this.buf[y*this.W+x]=p[Math.max(0,Math.min(3,tone))];
+      this.set(x,y,p[Math.max(0,Math.min(3,tone))]);
     }
   }
-  shadow(cx:number,cy:number,rx:number,ry:number,colour=0xff0c2a10){
+  /** Darkens whatever is already there. */
+  shadow(cx:number,cy:number,rx:number,ry:number){
     cx+=this.ox;
-    for(let y=Math.max(0,Math.floor(cy-ry));y<=Math.min(H-1,cy+ry);y++)for(let x=Math.max(0,Math.floor(cx-rx));x<=Math.min(this.W-1,cx+rx);x++)
-      if(((x-cx)/rx)**2+((y-cy)/ry)**2<=1&&(x+y)&1)this.buf[y*this.W+x]=colour;
+    for(let y=Math.max(0,Math.floor(cy-ry));y<=Math.min(H-1,cy+ry);y++)for(let x=Math.max(0,Math.floor(cx-rx));x<=Math.min(this.W-1,cx+rx);x++){
+      if(((x-cx)/rx)**2+((y-cy)/ry)**2>1)continue;
+      const i=y*this.W+x,v=this.buf[i];
+      this.buf[i]=(0xff000000|((v>>>16&255)*.58)<<16|((v>>>8&255)*.58)<<8|(v&255)*.55)>>>0;
+    }
   }
   private paintGround(){
     const {W,back:b,ox}=this;let seed=5;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
-    const G=pal('#1c5416','#236219','#2b701e','#347e26'),P=pal('#7a6a28','#8f7d33','#a08d40','#b29f52'),C=pal('#c8452f','#e8d9a8','#3c5f9c','#26364d','#8d6a4a','#d9dde0','#5b2f3a');
+    const G=pal('#1d5a1b','#276d20','#327f27','#419330'),P=pal('#8f7a3c','#a8924c','#bda75d','#cfbb73'),DIRT=pal('#7c6230','#937540'),CHALK=hex('#f6f3e2')>>>0;
+    /** Half the width of the pitch at each height: everything recedes with it. */
+    const half=(y:number)=>33+(y-72)*.185;
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-      const g=1+(Math.floor((x-ox+900)/(18+y*.16))&1)+(rnd()<.16?1:0)-(rnd()<.14?1:0);
-      b[y*W+x]=G[Math.max(0,Math.min(3,g))];
-      const half=33+(y-72)*.185;
-      if(y>=70&&Math.abs(x-ox)<half+ (rnd()-.5)*5){
-        const edge=(half-Math.abs(x-ox))/half;let t=1.6+(rnd()-.5)*1.7+(edge<.16?-.8:0);
-        if(edge>.1||rnd()<.6)b[y*W+x]=P[Math.max(0,Math.min(3,Math.round(t)))];
-      }
-      if(y<15){const seat=rnd();b[y*W+x]=(y%5===4)?hex('#1a2230')>>>0:seat<.72?C[Math.floor(rnd()*7)]:hex('#2a3446')>>>0;}
-      else if(y<20)b[y*W+x]=hex(y===15?'#f4f1e4':'#e9e4cf')>>>0;
-      else if(y===20)b[y*W+x]=hex('#123a10')>>>0;
+      // Mown in squares, along the pitch and across it.
+      const w=half(y),along=Math.floor((x-ox)/w*.72+60.5)&1,across=Math.floor(Math.log((y+106)/106)*13)&1;
+      const fleck=rnd();
+      b[y*W+x]=G[Math.max(0,Math.min(3,(along^across?2:1)+(fleck<.06?1:0)-(fleck>.95?1:0)))];
+      const inside=(w-Math.abs(x-ox))/w;
+      if(y<70||inside<(rnd()-.55)*.07)continue;
+      // Rolled, a little striped by the mower, worn where bowlers and batters stand.
+      const strip=Math.floor((x-ox)/w*4+20)&1,grain=rnd(),worn=(centre:number,off:number,rx:number,ry:number)=>((x-ox-off)/rx)**2+((y-centre)/ry)**2;
+      let tone=2+(strip?0:-.35)+(grain<.1?-1:grain>.93?1:0)-(inside<.07?.9:0);
+      const scuff=Math.min(worn(101,2,20,4),worn(206,-24,15,7),worn(206,30,13,6),worn(229,-20,17,8)),length=worn(124,-6,15,10);
+      if(scuff<1&&rnd()>scuff*.8){b[y*W+x]=DIRT[rnd()<.5?0:1];continue;}
+      if(length<1&&rnd()>length+.25)tone-=.9;
+      b[y*W+x]=P[Math.max(0,Math.min(3,Math.round(tone)))];
     }
-    const line=(x0:number,y0:number,x1:number,y1:number,w=1)=>{const n=Math.ceil(Math.hypot(x1-x0,y1-y0));for(let i=0;i<=n;i++)for(let k=0;k<w;k++){const x=Math.round(ox+x0+(x1-x0)*i/n),y=Math.round(y0+(y1-y0)*i/n)+k;if(x>=0&&x<W&&y<H&&rnd()<.93)b[y*W+x]=hex('#f3f1e0')>>>0;}};
+    const line=(x0:number,y0:number,x1:number,y1:number,w=1)=>{const n=Math.ceil(Math.hypot(x1-x0,y1-y0));for(let i=0;i<=n;i++)for(let k=0;k<w;k++){const x=Math.round(ox+x0+(x1-x0)*i/n),y=Math.round(y0+(y1-y0)*i/n)+k;if(x>=0&&x<W&&y<H&&rnd()<.96)b[y*W+x]=CHALK;}};
     line(-46,99,46,99);line(-40,90,40,90);line(-34,80,-39,99);line(34,80,39,99);
     line(-70,212,70,212,2);line(-60,226,60,226,2);line(-54,212,-60,244,2);line(54,212,60,244,2);
+    this.crowd=paintStand(b,W,ox,0,rnd);
   }
   begin(){this.near=null;this.buf.set(this.back);}
   end(){this.ctx?.putImageData(this.img,0,0);}
   get ready(){return this.ctx!==null;}
+}
+const SHIRTS=['#d8473a','#f2efe0','#3f6fb0','#e9c04a','#f2efe0','#4a8f5a','#8d5a9c','#e58a4a','#2e3d57','#b9d3e0'].map(c=>pal(c)[0]),
+  SHADE=['#9c2e28','#b9b5a2','#2a4c80','#b08a2a','#b9b5a2','#2f6340','#5f3a6c','#a95d2c','#1b2638','#8097a6'].map(c=>pal(c)[0]),
+  FACES=pal('#f2bf90','#d8955f','#86502f','#e9ad7c','#5a301b'),HATS=pal('#efe3b8','#42301f','#f6f5ea','#1a100a','#b8442f','#5c452e','#2c1c12');
+function paintFan(put:(x:number,y:number,c:number)=>void,{x,y,shirt,dark,skin,hat}:Fan,up:boolean){
+  for(let i=-1;i<2;i++)put(x+i,y-4,hat);
+  put(x-1,y-3,skin);put(x,y-3,skin);put(x+1,y-3,skin);
+  for(let i=-1;i<2;i++){put(x+i,y-2,shirt);put(x+i,y-1,i===1?dark:shirt);put(x+i,y,dark);}
+  if(up){put(x-2,y-3,shirt);put(x+2,y-3,shirt);put(x-2,y-4,skin);put(x+2,y-4,skin);}else{put(x-2,y-1,shirt);put(x+2,y-1,dark);}
+}
+/** Three rows of people behind the boundary boards and the rope. */
+export function paintStand(b:Uint32Array,W:number,ox:number,top:number,rnd:()=>number):Fan[]{
+  const put=(x:number,y:number,c:number)=>{x=Math.round(x+ox);if(x>=0&&x<W&&y>=0&&y<H)b[y*W+x]=c;};
+  const SEAT=pal('#1c2733','#2b3a49'),BOARDS=pal('#f4f1e4','#1f4f86','#f2c230','#a5382c','#17553c'),WORDS=pal('#17553c','#f4f1e4','#7a2a1c','#f6e7bd','#f2c230');
+  const fans:Fan[]=[];
+  for(let y=0;y<18;y++)for(let x=-ox;x<W-ox;x++)put(x,top+y,SEAT[y%6===5?1:0]);
+  for(let row=0;row<3;row++)for(let x=-ox-3+row*3%5;x<W-ox+3;x+=6){
+    if(rnd()<.1)continue;
+    const n=Math.floor(rnd()*SHIRTS.length),fan={x:Math.round(x+rnd()),y:top+4+row*6,shirt:SHIRTS[n],dark:SHADE[n],skin:FACES[Math.floor(rnd()*5)],hat:HATS[Math.floor(rnd()*7)],phase:rnd()};
+    fans.push(fan);paintFan(put,fan,false);
+  }
+  // Painted boards, each with something like a name on it.
+  for(let i=-Math.ceil(ox/38)-1;i*38<W-ox;i++){
+    const n=((i%5)+5)%5;
+    for(let x=0;x<38;x++)for(let y=0;y<6;y++)put(i*38+x,top+17+y,x===37?SEAT[0]:y===5?HATS[6]:BOARDS[n]);
+    for(let x=5,k=0;x<32;k++){const w=1+((i*i+k*3)%3);if(k%5!==4)for(let j=0;j<w+1&&x+j<33;j++)for(let y=1;y<4;y++)if(y!==2||j===0||(k+i)%2)put(i*38+x+j,top+17+y,WORDS[n]);x+=w+2;}
+  }
+  for(let x=-ox;x<W-ox;x++){put(x,top+25,CREAM[3]);put(x,top+26,(x&3)===0?CREAM[1]:CREAM[2]);put(x,top+27,hex('#174a17')>>>0);}
+  return fans;
+}
+/** Up on their feet: everyone jumps in their own time. */
+function cheer(s:Screen,strength:number,clock:number){
+  if(strength<=0)return;
+  for(const fan of s.crowd){
+    if(fan.phase>strength)continue;
+    const jump=Math.round(Math.max(0,Math.sin(clock*9+fan.phase*19))*2);
+    paintFan((x,y,c)=>{if(y<17)s.px(x,y,c);},{...fan,y:fan.y-jump},true);
+  }
 }
 /** Size of things standing at ground line y. */
 const depth=(y:number)=>.64+(y-96)/(222-96)*.44;
@@ -89,8 +161,8 @@ const depth=(y:number)=>.64+(y-96)/(222-96)*.44;
 const clamp=(v:number)=>Math.max(0,Math.min(1,v)),ease=(v:number)=>{v=clamp(v);return v*v*(3-2*v);};
 const lerp=(a:number,b:number,t:number)=>a+(b-a)*t;
 /** Joints in units where a man stands about 60 tall, feet at 0,0. */
-type Pose=Record<'head'|'neck'|'hip'|'kl'|'fl'|'kr'|'fr'|'h'|'bat',Point>;
-const POSE:Record<'stance'|'lift'|'drive'|'follow'|'loft'|'block'|'cut'|'pull'|'ramp'|'leave'|'pad',Pose>={
+export type Pose=Record<'head'|'neck'|'hip'|'kl'|'fl'|'kr'|'fr'|'h'|'bat',Point>;
+export const POSE:Record<'stance'|'lift'|'drive'|'follow'|'loft'|'block'|'cut'|'pull'|'ramp'|'leave'|'pad',Pose>={
   stance:{head:[-3,53],neck:[0,45],hip:[3,27],kl:[-5,15],fl:[-6,0],kr:[8,15],fr:[9,0],h:[-7,28],bat:[-10,5]},
   lift:{head:[-4,52],neck:[0,44],hip:[4,27],kl:[-6,15],fl:[-8,0],kr:[9,15],fr:[10,0],h:[6,36],bat:[17,54]},
   drive:{head:[-8,49],neck:[-4,42],hip:[2,25],kl:[-11,15],fl:[-13,-2],kr:[9,13],fr:[13,1],h:[-11,27],bat:[-15,4]},
@@ -108,47 +180,99 @@ function mixPose(a:Pose,b:Pose,t:number):Pose{
   for(const k of Object.keys(a) as (keyof Pose)[])mixed[k]=[lerp(a[k][0],b[k][0],t),lerp(a[k][1],b[k][1],t)];
   return mixed;
 }
-function batter(s:Screen,x:number,y:number,p:Pose){
-  const k=depth(y)*1.12,q=([a,b]:Point):[number,number]=>[x+a*k,y-b*k],L=(a:Point,ra:number,b:Point,rb:number,pl:Tones)=>s.limb(...q(a),ra*k,...q(b),rb*k,pl);
-  s.shadow(x+4*k,y+1,17*k,4*k);
-  for(const [kn,f,dx] of [[p.kr,p.fr,3],[p.kl,p.fl,-2]] as [Point,Point,number][]){
-    L([p.hip[0]+dx,p.hip[1]],5,kn,4.4,WHITE);L([kn[0],kn[1]+3],5,[f[0],f[1]+2],4,WHITE);L([f[0]-3,f[1]+.5],2.1,[f[0]+1,f[1]+1],2.4,WHITE);
-  }
-  const behind=p.bat[1]>40;
-  const bat=()=>{L(p.h,1.3,[lerp(p.h[0],p.bat[0],.28),lerp(p.h[1],p.bat[1],.28)],1.3,BLACK);L([lerp(p.h[0],p.bat[0],.3),lerp(p.h[1],p.bat[1],.3)],2.6,p.bat,3.2,BAT);};
-  if(behind)bat();
-  L([p.neck[0],p.neck[1]-3],8,p.hip,6.6,WHITE);
-  const e1:Point=[lerp(p.neck[0],p.h[0],.5)-3,lerp(p.neck[1]-3,p.h[1],.5)-2];
-  L([p.neck[0]+4,p.neck[1]-3],3.4,[e1[0]+5,e1[1]],3,WHITE);L([e1[0]+5,e1[1]],2.8,p.h,2.2,PINK);
-  if(!behind)bat();
-  L([p.neck[0]-3,p.neck[1]-3],3.6,e1,3,WHITE);L(e1,2.8,p.h,2.3,PINK);L(p.h,2.9,[p.h[0]+.6,p.h[1]-2],2.9,WHITE);
-  L([p.neck[0]-1,p.neck[1]+2],2.6,p.head,2.6,PINK);
-  const [hx,hy]=q(p.head);s.oval(hx-.6*k,hy,4.6*k,5.2*k,PINK);s.oval(hx,hy-2.6*k,5.8*k,4.4*k,HELM);s.limb(hx-6.6*k,hy-.8*k,.9*k,hx+1*k,hy-1*k,.9*k,HELM);
-  for(let i=0;i<3;i++)s.limb(hx-5.6*k,hy+(1+i*1.7)*k,.35,hx-1*k,hy+(1.4+i*1.7)*k,.35,WHITE);
+export function batter(s:Screen,x:number,y:number,p:Pose,k=depth(y)*1.12){
+  const q=([a,b]:Point):[number,number]=>[x+a*k,y-b*k],L=(a:Point,ra:number,b:Point,rb:number,pl:Tones)=>s.limb(...q(a),ra*k,...q(b),rb*k,pl);
+  s.shadow(x+5*k,y+1,19*k,4*k);
+  s.outlined(()=>{
+    const behind=p.bat[1]>40;
+    const bat=()=>{const mid=(t:number):Point=>[lerp(p.h[0],p.bat[0],t),lerp(p.h[1],p.bat[1],t)];L(p.h,1.2,mid(.3),1.2,BLACK);L(mid(.34),2.2,p.bat,3,BAT);L(mid(.5),.5,mid(.95),.5,WOOD);};
+    for(const [kn,f,dx] of [[p.kr,p.fr,3],[p.kl,p.fl,-2]] as [Point,Point,number][]){
+      L([p.hip[0]+dx,p.hip[1]],4.4,kn,3.8,CREAM);
+      // Pads: a wide face with canes, a knee roll and a boot beneath.
+      L([f[0]-2.5,f[1]+.8],2,[f[0]+1.5,f[1]+1],2.2,WHITE);L([kn[0]-.4,kn[1]+5],4,[f[0],f[1]+4],3.3,WHITE);
+      if(k>.6)for(const e of [-1.5,1.2])L([kn[0]+e,kn[1]+2],.35,[f[0]+e,f[1]+4],.35,[WHITE[1],WHITE[1],WHITE[1],WHITE[1]]);
+      L([kn[0]-3.4,kn[1]+1.5],.7,[kn[0]+3,kn[1]+1.5],.7,[WHITE[1],WHITE[1],WHITE[2],WHITE[2]]);
+    }
+    if(behind)bat();
+    const chest:Point=[p.neck[0]+.5,p.neck[1]-4],waist:Point=[p.hip[0],p.hip[1]+3];
+    const e1:Point=[lerp(p.neck[0],p.h[0],.5)-3,lerp(p.neck[1]-3,p.h[1],.5)-2];
+    L([p.neck[0]+5,p.neck[1]-3],3.1,[e1[0]+6,e1[1]],2.7,WHITE);L([e1[0]+6,e1[1]],2.3,p.h,1.9,PINK);
+    L([chest[0]-2,chest[1]],6,waist,4.8,WHITE);L([chest[0]+2.5,chest[1]],6,[waist[0]+1,waist[1]],4.6,WHITE);
+    L([waist[0]-4.4,waist[1]-3],.7,[waist[0]+4.8,waist[1]-3],.7,[CREAM[0],CREAM[1],CREAM[1],CREAM[1]]);
+    if(!behind)bat();
+    L([p.neck[0]-4,p.neck[1]-3],3.3,e1,2.8,WHITE);L(e1,2.4,p.h,2,PINK);
+    L(p.h,2.9,[p.h[0]+.8,p.h[1]-2.4],2.7,WHITE);L([p.h[0]-2,p.h[1]],.6,[p.h[0]+2,p.h[1]-.5],.6,TRIM);
+    L([p.neck[0]-1,p.neck[1]+1],2.4,p.head,2.4,PINK);
+    const [hx,hy]=q(p.head);
+    s.oval(hx-.5*k,hy+.4*k,4*k,4.8*k,PINK);s.oval(hx+.3*k,hy-2.2*k,5.4*k,4.3*k,HELM);s.limb(hx+3.6*k,hy-.5*k,1.5*k,hx+3*k,hy+2*k,1.2*k,HELM);
+    s.limb(hx-6.4*k,hy-.9*k,.8*k,hx+1*k,hy-1.1*k,.8*k,HELM);
+    for(let i=0;i<3;i++)s.limb(hx-5*k,hy+(1+i*1.6)*k,.3,hx+1*k,hy+(1.3+i*1.6)*k,.3,[WHITE[1],WHITE[1],WHITE[2],WHITE[3]]);
+  });
 }
+/** Shirt numbers, three pixels by five. */
+const DIGITS:Record<string,string>={1:'010110010010111',4:'101101111001001',7:'111001010010010',8:'111101111101111',9:'111101111001111'};
 /** Anyone in whites. back: seen from behind. up: 0 arms down to 1 both arms up. */
-type Man={run?:number;up?:number;armR?:Point;/** Both hands together, as for a catch. */hands?:Point;crouch?:number;back?:boolean;cap?:Tones;skin?:Tones;gloves?:boolean;bat?:boolean;k?:number};
-function fielder(s:Screen,x:number,y:number,{run=0,up=0,armR,hands,crouch=0,back=false,cap=HELM,skin=PINK,gloves=false,bat=false,k=depth(y)}:Man={}){
-  const lean=0,q=(a:number,b:number):[number,number]=>[x+a*k,y-b*k],L=(a:number,b:number,ra:number,c:number,d:number,rb:number,p:Tones)=>s.limb(...q(a,b),ra*k,...q(c,d),rb*k,p);
-  const sw=Math.sin(run),hy=27-crouch*9,ny=45-crouch*15;
-  s.shadow(x+3*k,y+1,15*k,3.6*k);
-  const leg=(side:number,sg:number)=>{const lift=run?Math.max(0,sw*sg)*9:0;const kx=side*(5+crouch*4);L(side*4,hy,5,kx,15-crouch*3+lift*.6,4.1,WHITE);L(kx,15-crouch*3+lift*.6,4,side*5.5,1+lift,3,WHITE);L(side*5.5,1+lift,2.3,side*6.5,.6+lift,2.3,WHITE);};
-  leg(-1,1);leg(1,-1);
-  const hand=(side:number):Point=>hands?[hands[0]+side*2.6,hands[1]]:(side>0&&armR)||(up?[side*lerp(12,13,up),lerp(24,72,up)]:crouch?[side*5,18]:[side*(12),25+(run?side*sw*8:0)]);
-  const arm=(side:number)=>{const [ax,ay]=hand(side),sx=side*7.5+lean,ex=lerp(sx,ax,.5)+side*2.5,ey=lerp(ny-3,ay,.5)-(ay>ny?0:1);
-    L(sx,ny-3,3.6,ex,ey,3,WHITE);L(ex,ey,2.7,ax,ay,2.1,skin);s.oval(...q(ax,ay),(gloves?4:2.5)*k,(gloves?4.2:2.5)*k,gloves?GLOVE:skin);
-    if(bat&&side<0){L(ax,ay,1.2,ax-.5,ay-7,1.2,BLACK);L(ax-.5,ay-8,2.5,ax-1.5,1,3.1,BAT);}};
-  if(back===false&&!crouch){arm(-1);arm(1);}
-  L(lean-4,ny-3,6.4,-3,hy,5.8,WHITE);L(lean+4,ny-3,6.4,3,hy,5.8,WHITE);
-  if(!back)for(let i=0;i<4;i++){s.px(...q(lean-3+i*.9,ny+1-i*2),GLOVE[1]);s.px(...q(lean+3-i*.9,ny+1-i*2),GLOVE[1]);}
-  if(back||crouch){arm(-1);arm(1);}
-  L(lean,ny,2.7,lean,ny+4,2.7,skin);
-  const [hx,hh]=q(lean,ny+8);
-  s.oval(hx,hh,4.7*k,5.3*k,back?HAIR:skin);s.oval(hx,hh-2.6*k,5.3*k,3.7*k,cap);
-  if(!back){s.limb(hx-4.6*k,hh-.6*k,.8*k,hx+4.6*k,hh-.6*k,.8*k,cap);s.px(hx-1.6*k,hh+1*k,BLACK[0]);s.px(hx+1.6*k,hh+1*k,BLACK[0]);}
+type Man={run?:number;up?:number;armR?:Point;/** Both hands together, as for a catch. */hands?:Point;crouch?:number;back?:boolean;cap?:Tones;skin?:Tones;gloves?:boolean;bat?:boolean;/** Shirt number, seen from behind. */number?:string;k?:number};
+export function fielder(s:Screen,x:number,y:number,{run=0,up=0,armR,hands,crouch=0,back=false,cap=HELM,skin=PINK,gloves=false,bat=false,number,k=depth(y)}:Man={}){
+  const q=(a:number,b:number):[number,number]=>[x+a*k,y-b*k],L=(a:number,b:number,ra:number,c:number,d:number,rb:number,p:Tones)=>s.limb(...q(a,b),ra*k,...q(c,d),rb*k,p);
+  const sw=Math.sin(run),hy=27-crouch*9,ny=46-crouch*15,padded=bat||gloves,trim=bat?TRIM:CAP;
+  s.shadow(x+4*k,y+1,15*k,3.4*k);
+  s.outlined(()=>{
+    const leg=(side:number,sg:number)=>{
+      const lift=run?Math.max(0,sw*sg)*9:0,kx=side*(4.4+crouch*4.5),ky=14.5-crouch*3+lift*.6,fx=side*(5+crouch*1.5);
+      L(side*3,hy,4.5,kx,ky,3.6,CREAM);L(kx,ky,3.5,fx,3+lift,2.5,CREAM);
+      if(padded){
+        L(kx,ky+3,4,fx,4+lift,3.2,WHITE);
+        if(back)for(const h of [.15,.5,.85])L(lerp(kx,fx,h)-2.6,lerp(ky+2,4+lift,h),.5,lerp(kx,fx,h)+2.6,lerp(ky+2,4+lift,h),.5,[CREAM[0],CREAM[0],CREAM[1],CREAM[1]]);
+      }
+      L(fx,1.6+lift,2,fx+side*1.6,1+lift,1.9,WHITE);
+      if(back)s.px(...q(fx,0+lift),BLACK[2]);
+    };
+    leg(-1,1);leg(1,-1);
+    const hand=(side:number):Point=>hands?[hands[0]+side*2.6,hands[1]]:(side>0&&armR)||(up?[side*lerp(12,13,up),lerp(24,72,up)]:crouch?[side*5,18]:[side*(10.5),25+(run?side*sw*8:0)]);
+    const arm=(side:number)=>{
+      const [ax,ay]=hand(side),sx=side*7.4,ex=lerp(sx,ax,.5)+side*2.2,ey=lerp(ny-4,ay,.5)-(ay>ny?0:1);
+      L(sx,ny-4,3.4,ex,ey,2.7,WHITE);L(ex,ey,2.2,ax,ay,1.7,skin);
+      if(k>.8)L(ex-1.6,ey-.4,.6,ex+1.6,ey-.4,.6,[trim[1],trim[1],trim[2],trim[2]]);
+      s.oval(...q(ax,ay),(gloves?3.8:bat?2.7:2.1)*k,(gloves?4.2:bat?2.9:2.3)*k,gloves?GLOVE:bat?WHITE:skin);
+      if(bat&&side<0){L(ax,ay,1.1,ax-.5,ay-7,1.1,BLACK);L(ax-.5,ay-8,2.2,ax-1.5,1.5,2.9,BAT);L(ax-.6,ay-10,.5,ax-1.4,3,.5,WOOD);}
+    };
+    if(!back&&!crouch){arm(-1);arm(1);}
+    // Broad shoulders down to a narrow waist, then a belt.
+    L(-4.6,ny-4,5,-1.6,hy+5,4.3,WHITE);L(4.6,ny-4,5,1.6,hy+5,4.3,WHITE);L(0,ny-4,5.4,0,hy+5,4.6,WHITE);
+    L(-5,hy+.6,.8,5,hy+.6,.8,[CREAM[0],CREAM[1],CREAM[1],CREAM[1]]);
+    if(back){
+      L(-4,ny-1,.6,4,ny-1,.6,[WHITE[1],WHITE[1],WHITE[2],WHITE[2]]);
+      if(number&&k>.8){
+        const [nx,nt]=q(0,ny-5),width=number.length*4-1;
+        [...number].forEach((digit,n)=>[...(DIGITS[digit]??'')].forEach((on,i)=>{if(on==='1')s.px(Math.round(nx-width/2)+n*4+i%3,Math.round(nt)+Math.floor(i/3),trim[1]);}));
+      }
+    }else{
+      // An open collar, a placket and the club badge.
+      for(let i=0;i<3;i++){s.px(...q(-2.4+i*.9,ny+.4-i*2),trim[1]);s.px(...q(2.4-i*.9,ny+.4-i*2),trim[1]);}
+      for(let i=0;i<3;i++)s.px(...q(0,ny-8-i*3.5),WHITE[1]);
+      s.px(...q(4.6,ny-6),trim[2]);
+    }
+    if(back||crouch){arm(-1);arm(1);}
+    L(0,ny,2.4,0,ny+4,2.4,skin);
+    const [hx,hh]=q(0,ny+8);
+    if(back){
+      s.oval(hx,hh+.6*k,3.9*k,4.4*k,skin);s.oval(hx,hh-.8*k,4.4*k,4.4*k,HAIR);
+      for(const side of [-1,1])s.oval(hx+side*4.3*k,hh+.6*k,.9*k,1.5*k,skin);
+      s.oval(hx,hh-2.2*k,4.8*k,3.9*k,cap);
+      if(cap===HELM)s.limb(hx-3.6*k,hh+1.4*k,1*k,hx+3.6*k,hh+1.4*k,1*k,HELM);
+      else if(cap!==HAIR&&cap!==STRAW)s.limb(hx-4*k,hh+.5*k,.5*k,hx+4*k,hh+.5*k,.5*k,[cap[0],cap[0],cap[1],cap[1]]);
+    }else{
+      s.oval(hx,hh,4.5*k,4*k,HAIR);s.oval(hx,hh+.4*k,4*k,4.9*k,skin);
+      s.px(hx-1.7*k,hh+.7*k,BLACK[0]);s.px(hx+1.7*k,hh+.7*k,BLACK[0]);s.px(hx+.2,hh+2.2*k,skin[1]);
+      s.limb(hx-1.2*k,hh+3.3*k,.35,hx+1.2*k,hh+3.3*k,.35,[skin[0],skin[0],skin[1],skin[1]]);
+      s.oval(hx,hh-2.6*k,4.7*k,3.3*k,cap);s.limb(hx-4.2*k,hh-.9*k,.8*k,hx+4.2*k,hh-.9*k,.8*k,[cap[0],cap[1],cap[1],cap[2]]);
+    }
+  });
 }
 function umpire(s:Screen,x:number,y:number,k:number,sig:Signal,t:number){
   const q=(a:number,b:number):[number,number]=>[x+a*k,y-b*k],L=(a:number,b:number,ra:number,c:number,d:number,rb:number,p:Tones)=>s.limb(...q(a,b),ra*k,...q(c,d),rb*k,p);
+  s.outlined(()=>{
   L(-5,26,5.5,-5,0,4,NAVY);L(5,26,5.5,5,0,4,NAVY);
   const r=ease(t/.28);
   let a:Point=[-12,26],b:Point=[12,26];
@@ -157,29 +281,39 @@ function umpire(s:Screen,x:number,y:number,k:number,sig:Signal,t:number){
   if(sig==='out')b=[lerp(12,9,r),lerp(26,71,r)];
   const arm=(sd:number,h:Point)=>{const ex=lerp(sd*10,h[0],.5)+sd*(sig&&h[1]>40?2:4),ey=lerp(41,h[1],.5);L(sd*10,41,4.6,ex,ey,3.9,COAT);L(ex,ey,3.7,h[0],h[1],3,COAT);s.oval(...q(h[0],h[1]+2),2.8*k,3*k,PINK);};
   const up=sig==='six'||sig==='out'||sig==='four';
-  if(!up){arm(-1,a);arm(1,b);}
-  L(-6,39,8,-5,22,8,COAT);L(6,39,8,5,22,8,COAT);L(-9,42,5,9,42,5,COAT);
-  s.limb(...q(0,38),.4,...q(0,16),.4,COAT.map(()=>COAT[1]));
+  L(-6,38,7.6,-4.6,20,7.4,COAT);L(6,38,7.6,4.6,20,7.4,COAT);L(0,38,8,0,20,8,COAT);L(-8.6,41.5,4.4,8.6,41.5,4.4,COAT);
+  const fold=[COAT[1],COAT[1],COAT[1],COAT[1]];
+  L(0,36,.35,0,14,.35,fold);L(-8,36,.35,-6.5,26,.35,fold);L(8,36,.35,6.5,26,.35,fold);L(-5,46,1.3,5,46,1.3,COAT);L(-5,44.6,.4,5,44.6,.4,fold);
+  // Waiting, hands clasped behind the back.
+  if(!up){for(const sd of [-1,1]){L(sd*10.5,41,4.4,sd*13,29,3.8,COAT);L(sd*13,29,3.6,sd*3.5,23,2.8,COAT);}s.oval(...q(-1.4,22.6),2.8*k,2.5*k,PINK);s.oval(...q(1.6,22),2.6*k,2.3*k,PINK);}
   if(up){arm(-1,a);arm(1,b);if(sig==='out')L(b[0],b[1]+3,1.2,b[0]+.5,b[1]+10,1,PINK);}
   const no=sig==='no'?Math.sin(t*13)*1.6*Math.max(0,1-t/.8):0;
-  L(0,46,3.2,no*.4,51,3.2,PINK);const [hx,hy]=q(no,54);
-  s.oval(hx,hy,5.2*k,5.6*k,HAIR);s.oval(hx,hy-3.4*k,6*k,5*k,STRAW);s.limb(hx-5.4*k,hy-1.9*k,1*k,hx+5.4*k,hy-1.9*k,1*k,NAVY);s.oval(hx,hy-.4*k,9.6*k,2.2*k,STRAW);
+  L(0,46,2.9,no*.4,49,2.9,PINK);const [hx,hy]=q(no,54);
+  s.oval(hx,hy,5.2*k,5.6*k,HAIR);for(const sd of [-1,1])s.oval(hx+sd*5*k,hy+1*k,1*k,1.7*k,PINK);s.oval(hx,hy-3.4*k,6*k,5*k,STRAW);s.limb(hx-5.4*k,hy-1.9*k,1*k,hx+5.4*k,hy-1.9*k,1*k,NAVY);s.oval(hx,hy-.4*k,9.6*k,2.2*k,STRAW);
+  });
 }
 /** uproot: the middle stump goes cartwheeling instead of leaning back. */
-function wicket(s:Screen,x:number,y:number,k:number,broken=0,uproot=false){
+export function wicket(s:Screen,x:number,y:number,k:number,broken=0,uproot=false){
+  s.shadow(x+5*k,y,11*k,1.6*k);
+  // Far away, a full outline would fill the gaps between the stumps.
+  const far=k<.8,framed=far?(draw:()=>void)=>draw():(draw:()=>void)=>s.outlined(draw);
+  framed(()=>{
   for(let i=-1;i<2;i++){
     if(uproot&&broken&&i===0){
       const u=Math.min(1,broken/.75),turn=u*7.6,cx=x+u*26*k,cy=y-11*k-Math.sin(u*Math.PI)*34*k+u*9*k,dx=Math.sin(turn)*11*k,dy=Math.cos(turn)*11*k;
-      s.limb(cx-dx,cy+dy,1.25*k,cx+dx,cy-dy,1.25*k,RED);continue;
+      s.limb(cx-dx,cy+dy,1.25*k,cx+dx,cy-dy,1.25*k,WOOD);continue;
     }
     const f=broken?Math.min(1,broken*2.6):0,d=i*5*f+(i||.6)*6*f;
-    s.limb(x+i*4*k+d*.2,y,1.25*k,x+i*4*k+d,y-23*k*(1-f*.35)-(i===0?f*9:0),1.25*k,RED);}
+const foot=x+i*(far?4.6:4)*k+d*.2,tipX=x+i*(far?4.6:4)*k+d,tipY=y-23*k*(1-f*.35)-(i===0?f*9:0);
+    if(far)s.limb(foot+.9,y,.8,tipX+.9,tipY,.8,BLACK);
+    s.limb(foot,y,1.25*k,tipX,tipY,1.25*k,far?[WOOD[2],WOOD[3],WOOD[3],WOOD[3]]:WOOD);}
   const f=broken;s.limb(x-4.5*k-f*20,y-24*k-Math.sin(Math.min(1,f)*3.1)*26,.9*k,x-.5*k-f*14,y-24.4*k-Math.sin(Math.min(1,f)*3.1)*32,.9*k,STRAW);
   s.limb(x+.5*k+f*16,y-24*k-Math.sin(Math.min(1,f)*3.1)*30,.9*k,x+4.5*k+f*22,y-24.4*k-Math.sin(Math.min(1,f)*3.1)*24,.9*k,STRAW);
+  });
 }
 type Ball=readonly [x:number,y:number,height:number,radius:number];
 function ball(s:Screen,[x,y,h,r]:Ball){const k=depth(y);if(y<H+20&&h>.5)s.shadow(x+h*.12,y,Math.max(1.4,r*.9),Math.max(.9,r*.4));const by=y-h*k;s.near={x:x+s.ox,y:by,r};
-  s.oval(x,by,r,r,RED);if(r>4)s.limb(x-r*.25,by-r*.9,r*.07+.4,x+r*.2,by+r*.9,r*.07+.4,WHITE);}
+  s.outlined(()=>s.oval(x,by,r,r,RED));if(r>4)s.limb(x-r*.25,by-r*.9,r*.07+.4,x+r*.2,by+r*.9,r*.07+.4,WHITE);}
 
 /** How each bowler looks: seconds of run-up and flight, where the run starts,
  * and how far the ball moves sideways in the air and off the pitch. */
@@ -226,6 +360,9 @@ export function drawScene(s:Screen,{play,partner,clock,field,style}:{play?:Play;
   const stride=ran>0&&ran<runs?clock*17:0,returning=ran>1&&ran<2;
   const ready=play&&hit<0?.55:.35,chase=runs?clamp(hit/.7):0;
   const {ring,slips}=FIELDS[field];
+  // The crowd is up for a boundary or a wicket, once it is certain.
+  const roar=spec?.sign==='six'||spec?.sign==='four'?ease((hit-.75)/.5):out?ease((spec!.asks?sig:hit-moment)/.4)*.55:0;
+  cheer(s,roar,clock);
   const reach=(u:number,to:Point):Point=>[to[0]*u,lerp(24,to[1],u)];
   slips.forEach((p,i)=>{
     const taking=kind==='caught-slip'&&i===0&&hit>.05,held=taking&&hit>moment;
@@ -266,19 +403,19 @@ export function drawScene(s:Screen,{play,partner,clock,field,style}:{play?:Play;
   const walking=partner!==undefined&&chat>0&&chat<1?clock*11:0;
   if(ran>0||chat>0){
     const y=ran>0?lerp(98,216,crossed):lerp(98,136,chat),x=ran>0?lerp(6,-52,crossed):lerp(9,-9,chat);
-    order.push([y,()=>fielder(s,x,y,{run:stride||walking,bat:true,back:returning||(walking>0&&partner!>P.leave),k:depth(y)*1.05})]);
+    order.push([y,()=>fielder(s,x,y,{run:stride||walking,bat:true,number:'7',back:returning||(walking>0&&partner!>P.leave),k:depth(y)*1.05})]);
     const y2=ran>0?lerp(216,98,crossed):lerp(217,150,chat),x2=ran>0?lerp(79,34,crossed):lerp(79,18,chat);
-    order.push([y2,()=>fielder(s,x2,y2,{run:stride||walking,bat:true,back:!returning&&!(walking>0&&partner!>P.leave),k:depth(y2)*1.05})]);
+    order.push([y2,()=>fielder(s,x2,y2,{run:stride||walking,bat:true,number:'14',back:!returning&&!(walking>0&&partner!>P.leave),k:depth(y2)*1.05})]);
   }else{
-    order.push([97,()=>batter(s,9,97,p)],[217,()=>fielder(s,79,217,{back:true,bat:true,k:depth(217)*1.05})]);
+    order.push([97,()=>batter(s,9,97,p)],[217,()=>fielder(s,79,217,{back:true,bat:true,number:'14',k:depth(217)*1.05})]);
   }
   // Bowler: in from the left of the umpire, then away to the off side.
   if(play){
     const run=clamp(t/release),after=t-release;
     const y=after<0?lerp(how.from,206,run):206-ease(after/.7)*26,x=after<0?lerp(-72,-22,run):-22-ease(after/.8)*16+(runs?ease(hit/.6)*38:0); // behind the stumps for the throw
     const swing=after>-.22&&after<.2?after/.2*1.9:null;
-    order.push([Math.min(y,390),()=>fielder(s,x,y,{back:true,run:after<.5?t*how.stride:0,up:appeal,armR:swing===null?undefined:[9+Math.sin(swing)*12,42+Math.cos(swing)*27],hands:kind==='caught-bowled'&&hit>.2?[9,lerp(lerp(24,56,ease((hit-.2)/.25)),74,appeal)]:undefined,cap:how.hair,skin:how.skin,k:depth(y)*1.04})]);
-  }else order.push([236,()=>fielder(s,-72,236,{back:true,cap:how.hair,skin:how.skin,k:depth(236)})]);
+    order.push([Math.min(y,390),()=>fielder(s,x,y,{back:true,number:'9',run:after<.5?t*how.stride:0,up:appeal,armR:swing===null?undefined:[9+Math.sin(swing)*12,42+Math.cos(swing)*27],hands:kind==='caught-bowled'&&hit>.2?[9,lerp(lerp(24,56,ease((hit-.2)/.25)),74,appeal)]:undefined,cap:how.hair,skin:how.skin,k:depth(y)*1.04})]);
+  }else order.push([236,()=>fielder(s,-72,236,{back:true,number:'9',cap:how.hair,skin:how.skin,k:depth(236)})]);
   order.push([222,()=>wicket(s,0,222,depth(222),kind==='run-out'&&hit>moment?hit-moment:0)]);
   let over:Ball|null=null;
   if(play&&t>=release){

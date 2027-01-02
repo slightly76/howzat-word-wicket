@@ -154,3 +154,15 @@ button:focus-visible{outline:3px solid #ffd93b;outline-offset:1px}
 }
 @media(prefers-reduced-motion:reduce){.delivery-revealed .letter{animation:none}#deliveries{transition:none}}
 :root[data-animation=off] .delivery-revealed .letter{animation:none}
+
+/* The opening screen: the picture fills whatever the menu leaves. */
+.logo .logo-tiles i.exact{background:var(--go)!important;color:#fff}.logo .logo-tiles i.present{background:var(--sun)!important;color:#1d1608}
+#format-picker button[data-mode],#format-resume,#format-daily{border:0;box-shadow:inset 0 -4px #0003}
+#format-picker button[data-mode]{background:#1c3a24}#format-daily{background:var(--sun)}
+#format-picker::backdrop{background:var(--night)}
+.match-hero{border-bottom:3px solid var(--chalk)}
+@media(min-width:640px) and (orientation:landscape){
+  #format-picker{max-width:none}#format-picker[open]{flex-direction:row}
+  #format-picker .match-hero{flex:1;height:100%;--logo:min(12vw,20dvh,190px);padding:5vh 4vw 0;border:0;border-right:3px solid var(--chalk)}
+  #format-picker .match-menu{flex:0 0 min(44%,400px);padding:5vh min(3vw,28px) 14px;overflow-y:auto}
+}

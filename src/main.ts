@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 import { PLAYS, PLAY_KINDS } from './pitch/plays';
+import { mountTitle } from './pitch/title';
 import { UmpireView } from './pitch/UmpireView';
 import { bowl, nextOver, nextWord, currentWordDeliveries, startMatch, nextBowler, HOWZAT, recoveryForBall, buyPartnerHint, partnerHintUnavailable, PARTNER_HINT_COST, type Delivery, type Innings, type Over } from './game/over';
 import { BALLS_PER_OVER, bowlingLengthLabel, pickBowlingLength, pickAnswer, letterMarks, type Mark } from './game/words';
@@ -69,7 +70,7 @@ ${instructionsMarkup("Each over is short (4 letters), good length (5 letters), o
   <div class="summary-actions"><button type="button" id="partner-cancel">Cancel</button><button type="button" id="partner-confirm">Take clue (+2)</button></div>
 </dialog>
 <dialog id="format-picker" aria-labelledby="format-title">
-  <div class="match-hero">${logoMarkup()}</div>
+  <div class="match-hero"><canvas id="title-art" aria-hidden="true"></canvas>${logoMarkup()}</div>
   <div class="match-menu">
   <h2 id="format-title" class="visually-hidden">Choose your match</h2>
   <button id="format-resume" type="button" hidden><strong>RESUME INNINGS</strong><span id="format-resume-detail"></span></button>
@@ -144,6 +145,7 @@ const stadium=new UmpireView(canvas('pitch'),canvas('air'),canvas('field-map'),(
   // A ramped six clatters into the scoreboard.
   document.querySelector('.ground-board')?.animate?.([0,-5,4,-3,2,0].map(x=>({transform:`translateX(${x}px) rotate(${x*.12}deg)`})),{duration:380});
 });
+mountTitle(canvas('title-art'));
 const sounds=new Sounds();
 const recordStorage=(()=>{try{return window.localStorage;}catch{return undefined;}})();
 let settings=loadSettings(recordStorage);

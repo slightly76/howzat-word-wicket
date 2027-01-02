@@ -80,6 +80,11 @@ Each new over gives the bowler, current formation and new or returning word leng
 
 A shout for leg before or a catch behind looks the same whether or not the batter is out, until the umpire gives the answer. The scoreboard uses plain painted numbers: no split line across them, which reads as a flip clock.
 
+## Artwork
+Everything on the ground is drawn by code in `src/pitch/painter.ts`, 270 pixels tall, with four shades of each material and a dark outline round every figure. There are no image files. The batting side wears blue helmets and trim, the bowling side green caps and trim, and those seen from behind have shirt numbers. The outfield is mown in squares that recede with the pitch, which is worn where bowlers land and batters stand. The stand is full of individual spectators, who get up for a boundary or a wicket once the result is certain. The words on the boundary boards are only shapes: no real companies.
+
+The opening screen (`src/pitch/title.ts`) uses the same players behind the logo. It fills the left of a wide screen and the top of a narrow one.
+
 ## Sound
 `src/ui/sound.ts` makes every sound from arithmetic when the game starts, so there are no audio files to download or license. Each one is tied to a moment in the shot animation, so a skipped shot is silent:
 - contact: a crack, a deeper crack for a six, a soft block, a thin edge or a thud on the pad. Leaves and misses make no bat sound;

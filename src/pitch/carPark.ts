@@ -36,14 +36,14 @@ export function drawCarPark(s:Screen,hit:number){
   fill([[-far,128],[far,128],[far,271],[-far,271]],TAR,u=>1+u*1.6);
   for(const x of [-150,-88,62,128,190])fill([[x,132],[x+3,132],[x+3+x*.5,270],[x-3+x*.5,270]],CREAM,()=>2.2);
   const small=(x:number,tones:readonly number[])=>{
-    s.shadow(x,149,27,4,DARK[2]);box(x-20,138,7,11,DARK,1);box(x+13,138,7,11,DARK,1);
+    s.shadow(x,149,27,4);box(x-20,138,7,11,DARK,1);box(x+13,138,7,11,DARK,1);
     fill([[x-16,128],[x-11,115],[x+11,115],[x+16,128]],GLASS,u=>3-u*2);s.limb(x-20,132,6,x+20,132,6,tones);s.limb(x-20,139,4,x+20,139,4,tones);
     s.oval(x-17,133,2.6,2.6,CREAM);s.oval(x+17,133,2.6,2.6,CREAM);
   };
   small(-118,pal('#3c3a14','#6b6524','#98903a','#c6bd66'));small(74,pal('#14264a','#25427a','#3f66a6','#7496c8'));small(138,CREAM);
   // The unlucky car, nose towards us.
   const shake=hit>CAR_PARK.crash&&hit<CAR_PARK.crash+.3?Math.round(Math.sin(hit*70)*1.5):0,c=-14+shake,alarm=hit>CAR_PARK.crash+.3&&Math.floor(hit*6)%2===0;
-  s.shadow(c,236,74,9,DARK[2]);
+  s.shadow(c,236,74,9);
   box(c-60,206,20,30,DARK,1);box(c+40,206,20,30,DARK,1);
   fill([[c-46,180],[c-34,140],[c+34,140],[c+46,180]],TEAL,u=>3.2-u*1.5);
   fill([[c-39,179],[c-29,145],[c+29,145],[c+39,179]],GLASS,u=>3.1-u*2);
@@ -69,12 +69,14 @@ export function drawCarPark(s:Screen,hit:number){
   }
   // Somebody was only walking back to the pavilion with a cup of tea.
   const turned=hit>CAR_PARK.turn,x=64,y=turned?196:197,start=broken>0&&broken<.25?-3:0;
-  s.limb(x-17,y+44,15,x-20,y+80,17,JUMPER);s.limb(x+17,y+44,15,x+20,y+80,17,JUMPER);s.limb(x,y+46,20,x,y+82,24,JUMPER);
-  s.limb(x,y+18,8,x,y+30,9,SKIN);
-  s.oval(x,y+start,18,21,turned?SKIN:pal('#1a100a','#2c1c12','#42301f','#5c452e'));
-  if(turned){
-    for(const side of [-1,1]){s.oval(x+side*18,y+2,3.5,5,SKIN);s.oval(x+side*7,y,4.6,5.2,CREAM.map(()=>CREAM[3]));s.oval(x+side*7,y+.5,1.8,2,DARK);s.limb(x+side*4,y-8,1,x+side*11,y-9,1,HAT.map(()=>DARK[3]));}
-    s.limb(x,y+3,1.6,x+.5,y+8,2.2,SKIN);s.oval(x,y+14,4.4,3.6+Math.min(1,(hit-CAR_PARK.turn)*4)*1.6,DARK);
-  }
-  s.oval(x,y-12+start,18,11,HAT);s.limb(x-17,y-7+start,2,x+17,y-7+start,2,JUMPER);s.oval(x,y-5+start,27,4.4,HAT);
+  s.outlined(()=>{
+    s.limb(x-17,y+44,15,x-20,y+80,17,JUMPER);s.limb(x+17,y+44,15,x+20,y+80,17,JUMPER);s.limb(x,y+46,20,x,y+82,24,JUMPER);
+    s.limb(x,y+18,8,x,y+30,9,SKIN);
+    s.oval(x,y+start,18,21,turned?SKIN:pal('#1a100a','#2c1c12','#42301f','#5c452e'));
+    if(turned){
+      for(const side of [-1,1]){s.oval(x+side*18,y+2,3.5,5,SKIN);s.oval(x+side*7,y,4.6,5.2,CREAM.map(()=>CREAM[3]));s.oval(x+side*7,y+.5,1.8,2,DARK);s.limb(x+side*4,y-8,1,x+side*11,y-9,1,HAT.map(()=>DARK[3]));}
+      s.limb(x,y+3,1.6,x+.5,y+8,2.2,SKIN);s.oval(x,y+14,4.4,3.6+Math.min(1,(hit-CAR_PARK.turn)*4)*1.6,DARK);
+    }
+    s.oval(x,y-12+start,18,11,HAT);s.limb(x-17,y-7+start,2,x+17,y-7+start,2,JUMPER);s.oval(x,y-5+start,27,4.4,HAT);
+  });
 }
