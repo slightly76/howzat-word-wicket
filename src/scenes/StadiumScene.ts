@@ -75,6 +75,13 @@ export class StadiumScene extends Phaser.Scene {
     for(const tween of this.active)tween.stop();
     this.active=[];
   }
+  canPlay(speed:AnimationSpeed):boolean{return this.ready&&animationsAllowed(speed);}
+  /** Clear any shot and show the players waiting for the next ball. */
+  rest(field:FieldSetting,style:BowlingStyle,length:WordLength){
+    if(!this.ready)return;
+    this.activeLength=length;
+    this.reset(field,style);
+  }
   constructor(private readonly onReady?:()=>void, private readonly onDecision?:(caption:string,final?:boolean)=>void) { super('stadium'); }
 
   private graphics(parent: Phaser.GameObjects.Container) {

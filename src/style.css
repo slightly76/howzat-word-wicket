@@ -17,14 +17,23 @@
 #app{max-width:440px;margin:auto;padding:8px 12px 16px}
 .scoreboard{padding:8px 10px;background:#22271f;border:5px solid #786244;box-shadow:inset 0 0 0 1px #b09a73,3px 3px #071911}
 .scorehead{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px}h1,h2{font-size:12px;letter-spacing:1px;margin:0}#match-status,#guesses{font-size:10px;color:#dddea7}
-.score-stats{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px;text-align:center}.score-stats>div{min-width:0;display:grid;gap:3px;font-size:10px;letter-spacing:1px}.score-stats strong,.appeal>span{display:block;background:linear-gradient(#141712 48%,#34372b 49%,#0f120e 51%);border:1px solid #514b3c;box-shadow:1px 2px #090b08;color:#fff5d7;font-variant-numeric:tabular-nums}.score-stats strong{font-size:clamp(18px,5vw,27px);padding:3px;line-height:1.2;overflow-wrap:anywhere}
+.appeal>span{display:block;background:linear-gradient(#141712 48%,#34372b 49%,#0f120e 51%);border:1px solid #514b3c;box-shadow:1px 2px #090b08;color:#fff5d7;font-variant-numeric:tabular-nums}
+.score-stats{display:grid;grid-template-columns:1.1fr 1.35fr .9fr;gap:5px}
+.score-stats>div{min-width:0;display:flex;align-items:baseline;justify-content:center;gap:6px;height:38px;line-height:38px;font-size:11px;color:#d9cfae;background:#141812;border:1px solid #514b3c;border-radius:3px;white-space:nowrap;overflow:hidden}
+.score-stats strong{display:flex;font-size:22px;color:#fff5d7}
+#score{font-size:28px}
+.this-over{display:flex;align-items:center;gap:6px;margin-top:6px}
+.this-over #ball-scorecard{flex:1}
+#over-runs{width:46px;text-align:right;font-size:12px;color:#f6ead0}
+#match-status{font-weight:700;color:#ffd3a7}
+.visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .appeal{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-top:8px;text-align:center}.appeal>span{font-size:19px;font-weight:bold;padding:2px 0}.appeal .waiting{color:#77786a}.appeal .revealed{background:linear-gradient(#943f35 48%,#c17760 49%,#713027 51%);color:#fff5d7;border-color:#dc9169}
-/* The stadium is now an overlay of the existing scoreboard, never a layout row.
-   Visibility (not display:none) keeps Phaser's canvas parent measurable. */
-.scoreboard-body{position:relative}
-#stadium{position:absolute;inset:0;z-index:2;overflow:hidden;visibility:hidden;opacity:0;pointer-events:none;background:#36534a;border:1px solid #b4b78a;image-rendering:pixelated;transition:opacity var(--shot-fade-duration,220ms) ease-in-out,visibility 0s linear var(--shot-fade-duration,220ms)}
-#stadium.shot-visible{visibility:visible;opacity:1;transition-delay:0s,0s}
-#stadium-canvas{position:absolute;inset:0}
+/* The pitch is always on show above the scoreboard. Short screens crop its
+   sky, except while the batters are talking. */
+#stage{position:relative;flex:none;margin:-6px -10px 0;overflow:hidden;background:#42794e}
+#stadium{position:relative;width:100%;aspect-ratio:320/104;max-height:var(--stage-max,none);overflow:hidden;image-rendering:pixelated}
+#stadium-canvas{position:absolute;left:0;right:0;bottom:0;aspect-ratio:320/104}
+#stadium[data-view="sky"] #stadium-canvas{top:0;bottom:auto}
 #shot-caption{position:absolute;top:5%;left:27%;right:27%;z-index:1;text-align:center;font-family:Teko,"Rubik Variable",sans-serif;font-style:normal;font-size:clamp(20px,7vw,32px);font-weight:700;line-height:1;color:#f7dd8d;text-shadow:-1px -1px #37443a,1px -1px #37443a,-1px 1px #37443a,1px 1px #37443a,2px 2px #613d2d;white-space:nowrap}
 #shot-caption:empty{display:none}
 #stadium[data-emphasis="boundary"] #shot-caption{color:#fff5c5}
@@ -33,7 +42,7 @@
 #stadium[data-emphasis="wicket"] #shot-caption{left:5%;right:5%;font-size:clamp(19px,6.5vw,29px)}
 #stadium.shot-visible[data-emphasis="appeal"] #shot-caption,#stadium.shot-visible[data-emphasis="wicket"] #shot-caption{animation:shot-pop .32s ease-out}
 @keyframes shot-pop{0%{transform:scale(.75)}70%{transform:scale(1.08)}100%{transform:scale(1)}}
-@media(prefers-reduced-motion:reduce){#stadium{transition:none}#shot-caption{animation:none!important}}
+@media(prefers-reduced-motion:reduce){#shot-caption{animation:none!important}}
 .scorecard{margin-top:8px;padding:8px;background:#203d32;border:2px solid #789274;box-shadow:3px 3px #071911}
 .delivery,.ball-labels{display:grid;grid-template-columns:18px repeat(var(--word-length,6),minmax(0,1fr)) 24px;gap:3px;margin:3px 0;align-items:center;text-align:center}.ball-labels{font-size:10px;color:#b9caac}.ballnum,.row-result{font-size:11px;color:#e5d8b1}.row-result{font-weight:bold}.row-appeal{color:#ffab91}#deliveries{overflow:visible}
 .letter{height:26px;display:flex;align-items:center;justify-content:center;gap:2px;font-weight:bold;font-size:15px;background:#152b24;border:1px solid #526e5e}.letter small{font-size:9px}.exact{color:#10291a;background:#a3d68a!important}.present{color:#36260d;background:#eed082!important}.absent{color:#f1e5d0;background:#5a625b!important}.empty{color:#648273}
@@ -44,8 +53,7 @@
 .letter small{font-family:"Rubik Variable","Segoe UI Symbol",Arial,sans-serif}
 
 /* Mechanical scoreboard: visible split line on individual replaceable plates. */
-.score-stats strong{display:flex;justify-content:center;align-items:center;gap:2px;flex-wrap:wrap;line-height:1.2;min-height:31px;padding:3px}
-.score-digit{display:inline-block;min-width:.69em;padding:0 .035em;background:linear-gradient(#161a14 48%,#423c2c 49%,#11140f 51%);border:1px solid #4e493b;box-shadow:0 1px #080a07;font-variant-numeric:tabular-nums;transform-origin:center}
+.score-digit{display:inline-block;background:#141812;font-variant-numeric:tabular-nums;transform-origin:center}
 .appeal>span{transform-origin:center}
 .letter.new-exact,.instructions-legend .new-exact,.letter.new-present,.instructions-legend .new-present{outline:2px solid #ffd35e;outline-offset:-2px;box-shadow:inset 0 0 0 3px #9b651c}
 .run-flight{position:fixed;z-index:20;pointer-events:none;white-space:nowrap;background:#282b20;color:#ffe8a0;border:2px solid #e3b65d;padding:3px 7px;font-weight:800;font-size:16px;box-shadow:2px 2px #0b1b13;border-radius:3px;transform:translate(-50%,-50%);opacity:0}
@@ -59,8 +67,6 @@
 .plate-previous::before{content:attr(data-value)}
 
 /* Six plates describe balls, independently of the word's letter count. */
-.over-score-head{display:flex;align-items:center;justify-content:space-between;margin:8px 0 3px;font-size:10px;letter-spacing:.65px;color:#e9ddb9}
-.over-score-head strong{font-size:12px;font-weight:700;letter-spacing:.2px;color:#f6ead0}
 #ball-scorecard,.instructions-balls{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;--ball-size:36px}
 .ball-slot{position:relative;display:grid;place-items:center;min-width:0}
 .ball-word-start::before{content:"";position:absolute;left:-3px;top:18%;bottom:18%;width:2px;background:#8d7450}
@@ -104,10 +110,8 @@
 body{height:100vh;height:100dvh;overflow:hidden}
 #app{height:calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom));height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;padding:6px 10px 5px;--key-height:clamp(34px,5.8dvh,44px)}
 .scoreboard{flex:none;padding:6px 8px}
-.score-stats strong{flex-wrap:nowrap;height:31px;overflow:hidden}
 .appeal{margin-top:5px}
 .appeal>span{font-size:17px}
-.over-score-head{margin-top:5px}
 .scorecard{flex:1;min-height:0;display:flex;flex-direction:column;margin:0;padding:6px;overflow:hidden}
 .scorecard .scorehead{flex:none;min-height:24px;margin:0;gap:4px}
 #word-over-heading{font-size:11px;line-height:1.1}
@@ -135,7 +139,9 @@ body{height:100vh;height:100dvh;overflow:hidden}
 @media(max-height:720px){
   #app{gap:4px;--key-height:34px}
   .scoreboard{padding:4px 6px;border-width:3px}
-  .score-stats strong{height:27px;min-height:27px;font-size:19px}
+  .score-stats>div{height:30px;line-height:30px}
+  .score-stats strong{font-size:18px}
+  #score{font-size:23px}
   .appeal>span{font-size:15px}
   #ball-scorecard{--ball-size:32px}
   .ball{font-size:17px}
@@ -221,17 +227,11 @@ body{height:100vh;height:100dvh;overflow:hidden}
 @media(prefers-reduced-motion:reduce){.bowler-intro,.bowler-intro *{animation:none!important}}
 
 
-/* Match selection is a modal, not a gameplay row. */
 #mode-button{background:none;border:0;padding:0;color:#f7dd8d;font:600 10px "Rubik Variable",sans-serif;cursor:pointer;text-decoration:underline}
-#format-picker{box-sizing:border-box;width:min(calc(100% - 32px),380px);max-height:calc(100dvh - 32px);overflow:auto;border:4px solid #786244;background:#203d32;color:#fff5d7;padding:18px;box-shadow:3px 4px #071911}
-#format-picker::backdrop{background:#0b1915dd}
-#format-picker h2{font-size:18px;color:#f7dd8d;letter-spacing:1px;text-align:center}
-#format-note{font-size:12px;line-height:1.4;text-align:center;color:#d2dabb;margin:10px 0 14px}
 .format-options{display:grid;gap:8px}
 .format-options button{display:grid;gap:4px;text-align:left;min-height:58px;background:#152b24;color:#f7dd8d;border:1px solid #789274;padding:9px 12px;font:inherit;cursor:pointer}
 .format-options strong{font-size:15px;letter-spacing:.65px}
 .format-options span{font-size:11px;color:#dddea7}
-#format-cancel{display:block;margin:12px auto 0;font:inherit;font-size:12px;color:#fff5d7;background:none;border:1px solid #789274;padding:6px 16px;cursor:pointer}
 
 /* Reuse the match-selection panel's wooden frame for results and records.
    Dialogs do not take any height from the keyboard or scorecard. */
@@ -240,7 +240,7 @@ body{height:100vh;height:100dvh;overflow:hidden}
 .game-dialog h2{font-size:18px;color:#f7dd8d;letter-spacing:1px;text-align:center}
 #records-button{background:none;border:0;padding:0;color:#f7dd8d;font:600 10px "Rubik Variable",sans-serif;cursor:pointer;text-decoration:underline}
 .dialog-links{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px}
-.dialog-links button,#format-cancel{margin:0;font:inherit;font-size:12px;color:#fff5d7;background:none;border:1px solid #789274;padding:8px 10px;cursor:pointer}
+.dialog-links button{margin:0;font:inherit;font-size:12px;color:#fff5d7;background:none;border:1px solid #789274;padding:8px 10px;cursor:pointer}
 .summary-mode{text-align:center;color:#dddea7;font-size:12px;margin:5px 0 10px}
 .summary-score{background:#141712;border:1px solid #786244;box-shadow:1px 2px #090b08;padding:10px;text-align:center;display:grid;gap:3px}
 .summary-score>span{font-size:12px;font-weight:700;letter-spacing:1px;color:#f7dd8d}
@@ -261,9 +261,7 @@ body{height:100vh;height:100dvh;overflow:hidden}
 .record-detail{grid-column:1/-1;font-size:11px;color:#dddea7}
 
 
-/* Pavilion: a dark, cricket-club palette. The masthead is deliberately a
-   static, crowd-free piece of pixel art; the live stadium still occupies the
-   scoreboard body, so the existing animation and keyboard layout stay stable. */
+/* Pavilion: a dark, cricket-club palette. */
 :root {
   --pavilion-bg:#11251e;
   --pavilion-panel:#203a30;
@@ -275,39 +273,12 @@ body{height:100vh;height:100dvh;overflow:hidden}
   color:var(--pavilion-text);
 }
 #app {gap:6px;max-width:460px}
-.pavilion-masthead {
-  flex:none;height:clamp(48px,17vw,68px);position:relative;display:grid;
-  place-items:center;overflow:hidden;
-  background:#a4c5d8 url('./assets/art/pavilion-masthead.png') center/100% 100% no-repeat;
-  image-rendering:pixelated;border:1px solid #8c9c90;border-radius:6px 6px 2px 2px;
-  box-shadow:0 2px 0 #071911;
-}
-.pavilion-masthead .brand {
-  font-family:Teko,"Rubik Variable",sans-serif;font-weight:700;font-style:normal;
-  font-size:clamp(28px,10vw,44px);line-height:.84;letter-spacing:0;
-  font-kerning:none;font-variant-ligatures:none;display:grid;justify-items:center;
-  gap:1px;text-align:center;white-space:nowrap;
-}
-.pavilion-masthead .brand-main {
-  display:block;color:#f5f5ef;-webkit-text-stroke:1.5px #263f35;
-  paint-order:stroke fill;text-shadow:0 1px #263f35;
-}
-.pavilion-masthead .brand small {
-  /* Teko Bold's unkerned widths: HOWZAT! = 3.638em, WORD WICKET = 5.592em.
-     This ratio matches the two lines at every responsive text size. */
-  display:block;font:inherit;font-size:.650572em;line-height:.84;
-  color:#263f35;-webkit-text-stroke:.6px #e7ede7;paint-order:stroke fill;
-}
-.over-score-head #match-status {
-  color:#ffd3a7;font-weight:700;letter-spacing:.3px;
-}
 .scoreboard {
   background:linear-gradient(165deg,#293229,#19231c);
   border:4px solid #786244;border-radius:5px;
   box-shadow:inset 0 0 0 1px #a78c61,0 3px 0 #0a1913;
 }
-.score-stats strong,.appeal>span {border-radius:2px}
-#stadium,.bowler-intro {border-radius:2px}
+.appeal>span {border-radius:2px}
 .scorecard {
   background:var(--pavilion-panel);border:1px solid #58745e;border-radius:8px;
   box-shadow:0 3px 0 #0a1913;padding:7px;
@@ -354,10 +325,10 @@ body{height:100vh;height:100dvh;overflow:hidden}
 }
 #utility {padding-inline:2px}
 #mode-button,#records-button {color:#e5c47c}
-.game-dialog,#format-picker {
+.game-dialog {
   background:var(--pavilion-panel);color:var(--pavilion-text);border-radius:8px;
 }
-.game-dialog h2,#format-picker h2 {
+.game-dialog h2 {
   font-family:Teko,"Rubik Variable",sans-serif;font-size:30px;line-height:1;
   font-weight:700;font-style:normal;letter-spacing:.025em;
 }
@@ -365,13 +336,9 @@ body{height:100vh;height:100dvh;overflow:hidden}
 .summary-actions button,.dialog-links button,#prior-toggle,#prior-close {border-radius:5px}
 #summary-runs {font-family:Teko,"Rubik Variable",sans-serif;font-weight:700;font-style:normal}
 @media(max-height:750px) {
-  .pavilion-masthead {height:57px}
-  .pavilion-masthead .brand {font-size:clamp(28px,9.5vw,38px)}
 }
 @media(max-height:720px) {
   #app {gap:4px}
-  .pavilion-masthead {height:44px}
-  .pavilion-masthead .brand {font-size:clamp(25px,8.5vw,30px)}
   .scoreboard {border-width:3px}
   .scorecard {padding:5px}
   .letter {font-size:14px}
@@ -495,7 +462,6 @@ body{height:100vh;height:100dvh;overflow:hidden}
 #settings-picker .dialog-links a {font-size:11px;color:#b9cbb7}
 #records-rules {width:100%;font:inherit;font-size:13px;padding:8px;border:1px solid #789274;border-radius:5px;color:#fff5d7;background:#152b24;margin:3px 0 10px}
 .record-select-label {font-size:11px;color:#dddea7}
-:root[data-animation="off"] #stadium {transition:none}
 :root[data-animation="off"] #app *, :root[data-animation="off"] #app *::before, :root[data-animation="off"] #app *::after {animation:none!important}
 
 /* Found letters on the keyboard. The tile symbols repeat here because the
@@ -522,3 +488,46 @@ body{height:100vh;height:100dvh;overflow:hidden}
 .delivery-empty .letter.typed {color:#fff7df;border-color:#e5c47c;background:#2c4a3c}
 .delivery-empty .letter.next-letter {border-color:#f5d36e;box-shadow:inset 0 0 0 1px #f5d36e}
 #format-resume:not([hidden]) + #format-daily {color:#f6ead0;background:#39734c;border-color:#5f9a72}
+
+/* The match screen: full height, with the logo over the ground. */
+#format-picker {
+  width:100%;max-width:460px;height:100dvh;max-height:none;margin:0 auto;padding:0;border:0;overflow-y:auto;
+  background:var(--pavilion-bg);color:var(--pavilion-text);
+}
+#format-picker[open] {display:flex;flex-direction:column}
+#format-picker::backdrop {background:var(--pavilion-bg)}
+.match-hero {
+  --logo:min(23.3vw,104px);flex:none;box-sizing:border-box;height:clamp(180px,37dvh,330px);
+  padding:calc(env(safe-area-inset-top) + 24px) 22px 0;
+  background:#afd1c8 url('./assets/art/match-ground.png') 50% 100%/126% auto no-repeat;image-rendering:pixelated;
+}
+.logo {display:grid;gap:calc(var(--logo)*.13);justify-items:start}
+.logo-main {display:flex;align-items:flex-start;gap:calc(var(--logo)*.06);font:700 var(--logo)/.78 Teko,"Rubik Variable",sans-serif;color:#16352a;padding-top:calc(var(--logo)*.09)}
+.logo-main svg {height:calc(var(--logo)*.98);margin-top:calc(var(--logo)*-.24);overflow:visible}
+.logo-sub {display:flex;gap:calc(var(--logo)*.13);--tile:calc(var(--logo)*.285)}
+.logo-tiles {display:flex;gap:calc(var(--logo)*.044)}
+.logo-tiles i {display:grid;place-items:center;width:var(--tile);height:calc(var(--tile)*1.15);border-radius:4px;font-size:calc(var(--tile)*.7);font-weight:800;font-style:normal}
+.match-menu {flex:1;display:flex;flex-direction:column;gap:9px;padding:14px 16px calc(env(safe-area-inset-bottom) + 6px)}
+#format-resume,#format-daily {margin:0}
+#format-note {margin:5px 0 0;font-size:12px;line-height:1.35;color:#d2dabb}
+.match-links {display:flex;justify-content:space-between;flex-wrap:wrap;margin-top:auto}
+.match-links button {min-height:44px;padding:0 2px;border:0;background:none;color:var(--pavilion-gold);font:600 13px "Rubik Variable",sans-serif;cursor:pointer}
+@media(max-height:800px) {
+  #app {--stage-max:100px}
+  .bowler-intro-symbol {display:none}
+  .bowler-intro-copy {gap:2px;padding-block:2px}
+}
+@media(max-height:760px) {
+  #app {--stage-max:82px}
+  .score-stats>div {height:32px;line-height:32px}
+}
+@media(max-height:720px) {
+  #app {--stage-max:96px}
+  .match-hero {--logo:min(19vw,80px);padding-top:calc(env(safe-area-inset-top) + 14px);background-size:106% auto;background-position:50% calc(100% + 8px)}
+  .match-menu {gap:7px;padding-top:10px}
+  .format-options {gap:7px}
+  .format-options button,#format-resume,#format-daily {min-height:50px;padding-block:6px}
+}
+@media(max-height:660px) {
+  #app {--stage-max:72px}
+}
