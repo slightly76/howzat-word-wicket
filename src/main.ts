@@ -148,6 +148,7 @@ const stadium=new UmpireView(canvas('pitch'),canvas('air'),canvas('field-map'),(
   if(final){releaseBoard();shotOverlay.result();}
 },cue=>sounds.play(cue));
 mountTitle(canvas('title-art'),canvas('logo-wicket'));
+// Only the private playtest page sets this, to show chosen shots.
 if(import.meta.env.VITE_TRIAL)Object.assign(window,{howzatStage:stadium});
 const sounds=new Sounds();
 const recordStorage=(()=>{try{return window.localStorage;}catch{return undefined;}})();

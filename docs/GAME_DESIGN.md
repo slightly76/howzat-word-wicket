@@ -78,7 +78,7 @@ Each new over gives the bowler, current formation and new or returning word leng
 - appeal: beaten outside off stump or hit on the pad;
 - out: bowled (rarely with the middle stump cartwheeling), leg before, caught in the field, behind, at slip or by the bowler, or run out. There is no slip catch when the field has no slip.
 
-Only a single stays in the main picture. Twos, threes, fours and sixes leave it, and `src/pitch/outfield.ts` shows the pick-up, the chase to the rope, the boundary or the catch in the crowd. The scoreboard sits up in the stand, behind the boundary: it is never on the grass and nothing touches it.
+Only a single stays in the main picture. Twos, threes, fours and sixes leave it, and `src/pitch/outfield.ts` shows the pick-up, the chase to the rope, the boundary or the catch in the crowd. It is a small picture over the match, so the batters can still be seen running. Half the time the camera looks out to the rope; otherwise it pans left or right with the ball while a fielder sprints across, sometimes diving. The scoreboard sits up in the stand, behind the boundary: it is never on the grass and nothing touches it.
 
 A shout for leg before or a catch behind looks the same whether or not the batter is out, until the umpire gives the answer. The scoreboard uses plain painted numbers: no split line across them, which reads as a flip clock.
 

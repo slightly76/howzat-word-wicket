@@ -2,7 +2,7 @@ import type { BowlingStyle } from '../game/bowling';
 import type { FieldSetting } from '../ui/fieldSettings';
 import { hex, pal, type Tones } from './palette';
 import { drawCarPark } from './carPark';
-import { drawOutfield, exitSide, OUTFIELD, type OutfieldView } from './outfield';
+import { drawOutfield, OUTFIELD } from './outfield';
 import { CAR_PARK, PLAYS, type PlayKind, type PlayTiming, type Signal } from './plays';
 
 /** One spectator: where they sit, and when they jump. */
@@ -284,6 +284,35 @@ export function fielder(s:Screen,x:number,y:number,{run=0,up=0,armR,hands,crouch
     }
   });
 }
+/** A fielder side-on, at full stretch. way: 1 to the right. dive: 0 running to
+ * 1 flat out, with both hands reaching. */
+export function sprinter(s:Screen,x:number,y:number,way:1|-1,k:number,{run=0,dive=0,skin=PINK,jumper=false}:{run?:number;dive?:number;skin?:Tones;jumper?:boolean}={}){
+  const tilt=dive*1.3,cos=Math.cos(tilt),sin=Math.sin(tilt),drop=dive*15;
+  const q=([a,b]:Point):[number,number]=>{const dy=b-24;return [x+way*(a*cos+dy*sin+dive*6)*k,y-(24-drop+dy*cos-a*sin)*k];};
+  const L=(a:Point,ra:number,b:Point,rb:number,p:Tones)=>s.limb(...q(a),ra*k,...q(b),rb*k,p),calm=1-dive,body=jumper?WOOL:WHITE;
+  s.shadow(x+way*dive*9*k,y+1,(13+dive*13)*k,3.2*k);
+  s.outlined(()=>{
+    // With no run he stands still, feet a little apart.
+    const still=run===0,leg=(phase:number)=>{
+      const a=still?(phase?-.16:.16)*calm-dive*.12:Math.sin(phase)*.85*calm-dive*.12,bend=still?.05:Math.max(0,Math.cos(phase))*1.35*calm+.15,knee:Point=[Math.sin(a)*12.5,27-Math.cos(a)*12.5],foot:Point=[knee[0]+Math.sin(a-bend)*12.5,knee[1]-Math.cos(a-bend)*12.5];
+      L([0,27],4.6,knee,3.6,CREAM);L(knee,3.5,foot,2.3,CREAM);L(foot,1.9,[foot[0]+3.4,foot[1]+.4],1.6,WHITE);
+    };
+    const arm=(phase:number)=>{
+      const a=(still?.15:Math.sin(phase)*1.05)*calm,sh:Point=[6,43],elbow:Point=dive?[lerp(6+Math.sin(a)*9,12,dive),lerp(43-Math.cos(a)*9,53,dive)]:[6+Math.sin(a)*9,43-Math.cos(a)*9],
+        hand:Point=[lerp(elbow[0]+7.5,16,dive),lerp(elbow[1]+4,66,dive)];
+      L(sh,3.2,elbow,2.5,WHITE);L(elbow,2.1,hand,1.7,skin);s.oval(...q(hand),2.2*k,2.2*k,skin);
+    };
+    leg(run+Math.PI);arm(run);
+    L([0,28],5.2,[6,42],6,body);L([0,27.5],.7,[3,28.5],.7,[CREAM[0],CREAM[1],CREAM[1],CREAM[1]]);
+    if(jumper)L([-4,31],.7,[6,30],.7,[RED[1],RED[1],RED[2],RED[2]]);
+    leg(run);arm(run+Math.PI);
+    L([7,46],2.4,[9,50],2.4,skin);
+    const [hx,hy]=q([11,54]);
+    s.oval(hx-way*.8*k,hy-.4*k,4.5*k,4.6*k,HAIR);s.oval(hx+way*.9*k,hy+.6*k,3.9*k,4.5*k,skin);
+    s.oval(hx-way*.4*k,hy-2.6*k,4.8*k,3.2*k,CAP);s.limb(hx+way*2*k,hy-1.8*k,.8*k,hx+way*7*k,hy-1.4*k,.7*k,CAP);
+    s.px(hx+way*3*k,hy+.6*k,BLACK[0]);
+  });
+}
 function umpire(s:Screen,x:number,y:number,k:number,sig:Signal,t:number){
   const q=(a:number,b:number):[number,number]=>[x+a*k,y-b*k],L=(a:number,b:number,ra:number,c:number,d:number,rb:number,p:Tones)=>s.limb(...q(a,b),ra*k,...q(c,d),rb*k,p);
   s.outlined(()=>{
@@ -341,7 +370,7 @@ export function playTiming(kind:PlayKind,style:BowlingStyle):PlayTiming{
   const {runUp,flight}=BOWLING[style],contact=runUp+flight;
   return {release:runUp,contact,signal:contact+PLAYS[kind].signal,end:contact+PLAYS[kind].end};
 }
-export type Play={kind:PlayKind;t:number;side:1|-1;timing:PlayTiming};
+export type Play={kind:PlayKind;t:number;side:1|-1;/** Follow the ball across the outfield, not out to the rope. */across?:boolean;timing:PlayTiming};
 /** Seconds: the batters meet, the clue is given, and both walk back. */
 export const PARTNER_TIMING={meet:.9,reveal:1.25,leave:2.2,end:3.1} as const;
 
@@ -363,14 +392,13 @@ const GUARD=16;
 const pitchEdge=(y:number)=>33+(y-72)*.185;
 
 /** Draw one moment. With no play, everyone waits for the next ball. */
-export function drawScene(s:Screen,{play,partner,clock,field,style,view='inset'}:{view?:OutfieldView;play?:Play;partner?:number;clock:number;field:FieldSetting;style:BowlingStyle}){
+export function drawScene(s:Screen,{play,partner,clock,field,style}:{play?:Play;partner?:number;clock:number;field:FieldSetting;style:BowlingStyle}){
   s.begin();
   const how=BOWLING[style],kind=play?.kind,t=play?.t??0,side=play?.side??1;
   const release=play?.timing.release??0,contact=play?.timing.contact??0;
   const hit=play?t-contact:-9,sig=play&&t>play.timing.signal?t-play.timing.signal:-1;
   if(kind==='six-car'&&hit>CAR_PARK.from&&hit<CAR_PARK.to){drawCarPark(s,hit);s.end();return;}
   const shown=kind&&OUTFIELD[kind],away=shown&&hit>shown[0]&&hit<shown[1]?(hit-shown[0])/(shown[1]-shown[0]):undefined;
-  if(away!==undefined&&view==='cutaway'){drawOutfield(s,kind!,away,clock,side,view);s.near=null;s.end();return;}
   const spec=kind&&PLAYS[kind],moment=spec?.moment??9,out=spec?.sign==='out';
   // Past the bat or off its edge: nobody knows the answer until the umpire gives it.
   const bowled=kind==='bowled'||kind==='bowled-rare',padded=kind==='pad'||kind==='lbw',edged=kind==='caught-behind'||kind==='caught-slip';
@@ -500,6 +528,6 @@ export function drawScene(s:Screen,{play,partner,clock,field,style,view='inset'}
   s.near=null;
   umpire(s,0,304,1.36,sig<0?null:spec!.sign,Math.max(0,sig));
   if(over)ball(s,over);
-  if(away!==undefined){const near=s.near;drawOutfield(s,kind!,away,clock,side,view);s.near=near;}
+  if(away!==undefined){const near=s.near;drawOutfield(s,kind!,away,clock,side,play!.across);s.near=near;}
   s.end();
 }

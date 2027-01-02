@@ -4,10 +4,10 @@ import { animationMultiplier, animationsAllowed, type AnimationSpeed } from '../
 import type { FieldSetting } from '../ui/fieldSettings';
 import type { SoundCue } from '../ui/sound';
 import { drawScene, PARTNER_TIMING, playTiming, Screen, VIEW_HEIGHT } from './painter';
-import { OUTFIELD, type OutfieldView } from './outfield';
+import { OUTFIELD } from './outfield';
 import { CAR_PARK, choosePlay, PLAYS, playSounds, type PlayKind, type PlayTiming } from './plays';
 
-type Running={kind:PlayKind;side:1|-1;started:number;pace:number;timing:PlayTiming;cues:[number,SoundCue][];asked:boolean;decided:boolean};
+type Running={kind:PlayKind;side:1|-1;across:boolean;started:number;pace:number;timing:PlayTiming;cues:[number,SoundCue][];asked:boolean;decided:boolean};
 /** Dots on the field map: everyone but the batters and umpires. */
 const MAP_FIELD:Record<FieldSetting,readonly (readonly [number,number])[]>={
   // Keeper and bowler, then slip, point, cover, mid-off, mid-on, midwicket, square leg, fine leg, third man.
@@ -26,8 +26,6 @@ export class UmpireView {
   private readonly map:CanvasRenderingContext2D|null;
   private running?:Running;
   private partner?:{started:number;pace:number;reveal?:()=>void};
-  /** How the ball is followed once it leaves the picture. */
-  outfield:OutfieldView='inset';
   private previous?:PlayKind;
   private field:FieldSetting='balanced';
   private style:BowlingStyle='medium';
@@ -60,12 +58,12 @@ export class UmpireView {
   }
   stopAnimation(){this.running=undefined;this.partner=undefined;this.lastDrawn=-1e9;}
   /** Starts the shot and returns how long it lasts in milliseconds.
-   * A kind is only given by the development previews. */
-  playShot(delivery:Pick<Delivery,'outcome'|'runs'>,out:boolean,style:BowlingStyle,field:FieldSetting,speed:AnimationSpeed='normal',random:()=>number=Math.random,kind=choosePlay(delivery,out,field,random,this.previous)):number|false{
+   * A kind and camera are only given by previews. */
+  playShot(delivery:Pick<Delivery,'outcome'|'runs'>,out:boolean,style:BowlingStyle,field:FieldSetting,speed:AnimationSpeed='normal',random:()=>number=Math.random,kind=choosePlay(delivery,out,field,random,this.previous),across?:boolean):number|false{
     if(!this.canPlay(speed))return false;
     const timing=playTiming(kind,style),pace=animationMultiplier(speed);
     this.previous=kind;this.partner=undefined;this.field=field;this.style=style;this.moving=true;
-    this.running={kind,timing,pace,side:random()<.5?-1:1,started:performance.now(),cues:playSounds(kind,timing),asked:false,decided:false};
+    this.running={kind,timing,pace,side:random()<.5?-1:1,across:across??random()<.5,started:performance.now(),cues:playSounds(kind,timing),asked:false,decided:false};
     return timing.end*1000*pace;
   }
   /** The batters meet mid-pitch; the clue appears while they are talking. */
@@ -86,8 +84,8 @@ export class UmpireView {
     if(this.running!==run)return;
     const talk=chat?(now-chat.started)/1000/chat.pace:undefined;
     if(chat&&talk!>=PARTNER_TIMING.reveal&&chat.reveal){const reveal=chat.reveal;chat.reveal=undefined;reveal();}
-    drawScene(this.screen,{view:this.outfield,
-      play:run?{kind:run.kind,side:run.side,timing:run.timing,t:Math.max(0,Math.min(t,run.timing.end))}:undefined,
+    drawScene(this.screen,{
+      play:run?{kind:run.kind,side:run.side,across:run.across,timing:run.timing,t:Math.max(0,Math.min(t,run.timing.end))}:undefined,
       partner:talk===undefined?undefined:Math.max(0,Math.min(talk,PARTNER_TIMING.end)),
       clock:this.moving?now/1000:0,field:this.field,style:this.style,
     });
