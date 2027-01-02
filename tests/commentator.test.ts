@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { commentaryMood, mouthOpen, speechDuration, overCommentary } from '../src/ui/commentator';
+import { commentaryMood, mouthOpen, speechDuration } from '../src/ui/commentator';
 
 describe('pavilion commentator',()=>{
   it('reacts to delivery results without changing them',()=>{
@@ -19,23 +19,5 @@ describe('pavilion commentator',()=>{
     expect(mouthOpen(350,duration)).toBe(false);
     expect(mouthOpen(duration,duration)).toBe(false);
     expect(speechDuration('Long commentary. '.repeat(40))).toBe(2400);
-  });
-});
-
-
-describe('over announcements',()=>{
-  it('introduces the actual opening bowler, formation and word length',()=>{
-    expect(overCommentary('medium','balanced',6,false,'opening')).toBe('Medium pace to open. Balanced field. Find a 6-letter word.');
-  });
-  it('announces each bowling style and field setting',()=>{
-    expect(overCommentary('fast','attacking',4,false,'rotation','balanced')).toContain('Fast bowling from the other end. Attacking field.');
-    expect(overCommentary('spin','defensive',5,false,'rotation','attacking')).toContain('Spin bowling from the other end. Defensive field.');
-    expect(overCommentary('swing','balanced',6,false,'rotation','defensive')).toContain('Swing bowling from the other end. Balanced field.');
-  });
-  it('distinguishes a fresh attack and retains the resumed word guidance',()=>{
-    expect(overCommentary('swing','attacking',5,true,'new-attack','balanced')).toBe('New attack: swing bowling. Attacking field. Resume your 5-letter word; see earlier guesses.');
-  });
-  it('does not claim a field change if the field stays the same',()=>{
-    expect(overCommentary('medium','balanced',4,false,'rotation','balanced')).toContain('Still a balanced field.');
   });
 });

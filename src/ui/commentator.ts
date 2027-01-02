@@ -1,7 +1,5 @@
 import { animationsAllowed, animationMultiplier, type AnimationSpeed } from '../game/settings';
 import type { Delivery } from '../game/over';
-import type { BowlingStyle } from '../game/bowling';
-import type { FieldSetting } from './fieldSettings';
 
 export type CommentaryMood = 'neutral' | 'pleased' | 'concerned' | 'out';
 
@@ -10,23 +8,6 @@ export function commentaryMood(delivery?: Pick<Delivery,'outcome'|'runs'>, dismi
   if(delivery?.outcome==='appeal')return 'concerned';
   if(delivery && delivery.runs>0)return 'pleased';
   return 'neutral';
-}
-
-const BOWLING_COMMENTARY:Record<BowlingStyle,string>={
-  medium:'Medium pace',fast:'Fast bowling',swing:'Swing bowling',spin:'Spin bowling',
-};
-const FIELD_COMMENTARY:Record<FieldSetting,string>={
-  balanced:'Balanced field',attacking:'Attacking field',defensive:'Defensive field',
-};
-
-export function overCommentary(style:BowlingStyle,field:FieldSetting,wordLength:number,
-  resumed:boolean,occasion:'opening'|'rotation'|'new-attack',previousField?:FieldSetting):string {
-  const bowler=BOWLING_COMMENTARY[style];
-  const introduction=occasion==='opening'?`${bowler} to open.`:
-    occasion==='new-attack'?`New attack: ${bowler.toLowerCase()}.`:`${bowler} from the other end.`;
-  const formation=previousField===field?`Still a ${FIELD_COMMENTARY[field].toLowerCase()}.`:`${FIELD_COMMENTARY[field]}.`;
-  const word=resumed?`Resume your ${wordLength}-letter word; see earlier guesses.`:`Find a ${wordLength}-letter word.`;
-  return `${introduction} ${formation} ${word}`;
 }
 
 export function speechDuration(message:string):number {
