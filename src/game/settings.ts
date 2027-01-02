@@ -2,11 +2,20 @@ import { BOWLING_STYLES, type BowlingStyle } from './bowling';
 
 export const ANIMATION_SPEEDS=['off','fast','normal','slow'] as const;
 export type AnimationSpeed=typeof ANIMATION_SPEEDS[number];
-export type GameSettings={fast:boolean;swing:boolean;spin:boolean;changingFields:boolean;animation:AnimationSpeed;sound:boolean};
+/** Where the words go while a shot plays. 'auto' puts them beside the pitch on
+ * a wide screen, and otherwise on the pitch, dimming out of the way. */
+export const WORD_LAYOUTS=['auto','beside','dim','hide','stay'] as const;
+export type WordLayout=typeof WORD_LAYOUTS[number];
+/** Only a wide screen has room beside the pitch. */
+export function wordLayout(layout:WordLayout,wide:boolean):Exclude<WordLayout,'auto'>{
+  if(wide)return layout==='auto'?'beside':layout;
+  return layout==='auto'||layout==='beside'?'dim':layout;
+}
+export type GameSettings={fast:boolean;swing:boolean;spin:boolean;changingFields:boolean;animation:AnimationSpeed;sound:boolean;words:WordLayout};
 export type MatchRules=Pick<GameSettings,'fast'|'swing'|'spin'|'changingFields'>;
 export const FULL_RULES:Readonly<MatchRules>={fast:true,swing:true,spin:true,changingFields:true};
 export const CLASSIC_RULES:Readonly<MatchRules>={fast:false,swing:false,spin:false,changingFields:false};
-export const DEFAULT_SETTINGS:Readonly<GameSettings>={...FULL_RULES,animation:'normal',sound:true};
+export const DEFAULT_SETTINGS:Readonly<GameSettings>={...FULL_RULES,animation:'normal',sound:true,words:'auto'};
 export const SETTINGS_KEY='howzat.settings.v1';
 type SettingsStorage=Pick<Storage,'getItem'|'setItem'>;
 
@@ -47,6 +56,7 @@ export function loadSettings(storage?:SettingsStorage):GameSettings{
       changingFields:typeof value.changingFields==='boolean'?value.changingFields:DEFAULT_SETTINGS.changingFields,
       animation:ANIMATION_SPEEDS.includes(value.animation)?value.animation:DEFAULT_SETTINGS.animation,
       sound:typeof value.sound==='boolean'?value.sound:DEFAULT_SETTINGS.sound,
+      words:WORD_LAYOUTS.includes(value.words)?value.words:DEFAULT_SETTINGS.words,
     };
   }catch{return {...DEFAULT_SETTINGS};}
 }

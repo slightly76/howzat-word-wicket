@@ -501,14 +501,15 @@ body{height:100vh;height:100dvh;overflow:hidden}
 .match-hero {
   --logo:min(23.3vw,104px);flex:none;box-sizing:border-box;height:clamp(180px,37dvh,330px);
   padding:calc(env(safe-area-inset-top) + 24px) 22px 0;
-  background:#afd1c8 url('./assets/art/match-ground.png') 50% 100%/126% auto no-repeat;image-rendering:pixelated;
+  position:relative;background:#a3cfe2;
 }
-.logo {display:grid;gap:calc(var(--logo)*.13);justify-items:start}
+#title-art {position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.logo {position:relative;display:grid;gap:calc(var(--logo)*.13);justify-items:start}
 .logo-main {display:flex;align-items:flex-start;gap:calc(var(--logo)*.06);font:700 var(--logo)/.78 Teko,"Rubik Variable",sans-serif;color:#16352a;padding-top:calc(var(--logo)*.09)}
 .logo-main svg {height:calc(var(--logo)*.98);margin-top:calc(var(--logo)*-.24);overflow:visible}
 .logo-sub {display:flex;gap:calc(var(--logo)*.13);--tile:calc(var(--logo)*.285)}
 .logo-tiles {display:flex;gap:calc(var(--logo)*.044)}
-.logo-tiles i {display:grid;place-items:center;width:var(--tile);height:calc(var(--tile)*1.15);border-radius:4px;font-size:calc(var(--tile)*.7);font-weight:800;font-style:normal}
+.logo-tiles i {display:grid;place-items:center;width:var(--tile);height:calc(var(--tile)*1.15);border-radius:0;box-shadow:inset 0 calc(var(--tile)*-.09) #0003;font-size:calc(var(--tile)*.7);font-weight:800;font-style:normal}
 .match-menu {flex:1;display:flex;flex-direction:column;gap:9px;padding:14px 16px calc(env(safe-area-inset-bottom) + 6px)}
 #format-resume,#format-daily {margin:0}
 #format-note {margin:5px 0 0;font-size:12px;line-height:1.35;color:#d2dabb}
@@ -526,7 +527,7 @@ body{height:100vh;height:100dvh;overflow:hidden}
 }
 @media(max-height:720px) {
   #app {--stage-max:96px}
-  .match-hero {--logo:min(19vw,80px);padding-top:calc(env(safe-area-inset-top) + 14px);background-size:106% auto;background-position:50% calc(100% + 8px)}
+  .match-hero {--logo:min(19vw,80px);padding-top:calc(env(safe-area-inset-top) + 14px)}
   .match-menu {gap:7px;padding-top:10px}
   .format-options {gap:7px}
   .format-options button,#format-resume,#format-daily {min-height:50px;padding-block:6px}

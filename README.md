@@ -35,7 +35,8 @@ iOS builds require macOS and Xcode; Android can be built on Windows. Only add ea
 
 - `src/game/`: framework-independent rules.
 - `src/data/`: separate accepted guesses and solution lists. Accepted guesses use a broad SCOWL-derived list; solutions are separately curated for familiarity.
-- `src/scenes/`: Phaser pixel-art stadium/animation.
+- `src/pitch/`: the match seen from the umpire's end, and its layout.
+- `src/scenes/`: the earlier side-on Phaser scene, no longer used.
 - `src/main.ts`: accessible HTML game controls and scorecard.
 - `tests/`: rules and data invariants.
 - [Game design notes](docs/GAME_DESIGN.md).
@@ -84,4 +85,4 @@ To regenerate guesses after editing solutions or accepted extras, run `npm run d
 
 ### Field settings
 
-Balanced, attacking and defensive formations cycle at over boundaries and are visual only. A catch at slip can only play after dismissal when a slip is present. Dev previews: `?preview=field-balanced`, `?preview=field-attacking`, `?preview=field-defensive`, `?preview=caught-slip`. Independent classic rules switches are planned.
+Balanced, attacking and defensive formations cycle at over boundaries and are visual only. A catch at slip can only play after dismissal when a slip is present. Any play can be previewed by its name in `src/pitch/plays.ts`, such as `?preview=run-out` or `?preview=six-car`. Dev previews: `?preview=field-balanced`, `?preview=field-attacking`, `?preview=field-defensive`, `?preview=caught-slip`. Independent classic rules switches are planned.
