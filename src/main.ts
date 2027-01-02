@@ -300,15 +300,27 @@ function renderInput(){
   // The player may have scrolled back to earlier balls before typing.
   if(input)keepRowInView(over.deliveries.length);
 }
-/** The scoreboard and the commentator wait for the umpire: they must not give
- * away a result that the shot animation has yet to show. The grid always
- * updates at once. */
+/** The scoreboard, the R column and the commentator wait for the umpire: they
+ * must not give away a result that the shot animation has yet to show. The
+ * letter clues always appear at once. */
 let boardHeld=false;
 function releaseBoard(){
   if(!boardHeld)return;
   boardHeld=false;
   renderBoard();
+  renderResults();
   speak(feedback,true);
+}
+/** The R column: what each ball in the over was worth. */
+function renderResults(){
+  const {deliveries}=innings.over, balls=ballScorecard(deliveries,innings.status);
+  el('deliveries').querySelectorAll<HTMLElement>('.row-result').forEach((cell,i)=>{
+    const d=deliveries[i], waiting=boardHeld&&i===deliveries.length-1;
+    const shown=d&&!waiting;
+    cell.classList.toggle('row-appeal',shown&&d.outcome==='appeal');
+    cell.textContent=shown?balls[i].symbol:'–';
+    cell.setAttribute('aria-label',shown?balls[i].description:waiting?'Waiting for the umpire':'No result yet');
+  });
 }
 function renderBoard(){
   if(boardHeld)return;
@@ -413,7 +425,6 @@ function render(commentary = feedback, replay=false) {
       });
       panel.append(row);
     });
-    const balls=ballScorecard(over.deliveries,innings.status);
     const historyRows=guessHistoryRows(over,innings.status);
     const wordDeliveries=currentWordDeliveries(over);
     const marks=new Map(letterMarks(wordDeliveries));
@@ -446,10 +457,10 @@ function render(commentary = feedback, replay=false) {
         }
         row.append(cell);
       }
-      const result=document.createElement('span');result.className='row-result'+(d?.outcome==='appeal'?' row-appeal':'');result.textContent=d?balls[ball-1].symbol:'–';
-      result.setAttribute('aria-label',d?balls[ball-1].description:'No result yet');row.append(result);
+      const result=document.createElement('span');result.className='row-result';row.append(result);
       el('deliveries').append(row);
     });
+    renderResults();
     keepRowInView(innings.status==='playing'?over.deliveries.length:over.deliveries.length-1);
   }
   renderInput();
