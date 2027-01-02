@@ -30,7 +30,7 @@ export function loadInnings(storage?:InningsStorage):SavedInnings|undefined{
     const raw=storage?.getItem(INNINGS_KEY);
     if(!raw)return;
     const value:unknown=JSON.parse(raw);
-    if(!isObject(value)||!validRules(value.rules)||!validInnings(value.innings)
+    if(!isObject(value)||!validRules(value.rules)||!validInnings(value.innings)||value.innings.mode==='daily'
       ||!Array.isArray(value.played)||!value.played.every(isWord))return;
     return {innings:value.innings,rules:matchRules(value.rules),played:value.played};
   }catch{return;}
@@ -96,7 +96,7 @@ function validAttack(value:unknown,completedOvers:number):value is BowlingAttack
     &&isCount(value.startOver)&&isCount(value.oversPerBowler)&&value.oversPerBowler>0
     &&completedOvers>=value.startOver&&completedOvers<=attackEnd(value as BowlingAttack);
 }
-function validInnings(value:unknown):value is Innings{
+export function validInnings(value:unknown):value is Innings{
   if(!isObject(value)||typeof value.mode!=='string'||!Object.hasOwn(MATCH_FORMATS,value.mode))return false;
   const {over,stats,pendingWords,completedOvers,status}=value;
   const limit=MATCH_FORMATS[value.mode as MatchMode].maxOvers;

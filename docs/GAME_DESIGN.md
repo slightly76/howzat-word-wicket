@@ -37,8 +37,13 @@ Previously misplaced letters earn a run when moved into a newly correct position
   - All styles retain the usual solve boundaries and recovery rules; solves from the sixth word attempt use style-modified position scoring and are never appeals.
   - Each over, including the opening, presents a skippable 3.6-second scoreboard cutaway, with a procedural pixel-art bowler and their rule. Fast polishes the ball, swing examines the seam, spin tosses the ball. The persistent 40 × 35 px smooth vector icon (rather than pixel art for clarity) uses a stitched cricket ball with light-blue straight trails, orange curved arrows or a purple loop. Tap for the full rule. Spin's badge warns at one dot. The bowler name and length are stacked beside the icon; the word and guess number, recovery and next bowler stack opposite (the ball strip and numbered rows already show the ball count). The history area absorbs the taller heading so the keyboard stays fixed. Reduced motion keeps the intro still.
 
+## Daily match
+Today's Match is a two-over match with the same words, bowlers and rules for everyone, once per calendar day. `src/game/daily.ts` derives it all from the date, so there is no server. It always uses full cricket rules, and the two overs have different word lengths, so no word carries over. It has its own save, so it never replaces a longer innings, and its own best score and run of consecutive days. Results can be shared as coloured balls, without any words.
+
+Changing the answer list or the cricket word list changes upcoming daily words. Players on different versions of the game can then see different words until they refresh.
+
 ## Future options (not committed)
-Daily matches, nets, named bowlers and further rule modifiers. Keep core clue feedback consistent unless a bowler's clearly explained rule deliberately changes it.
+Nets, named bowlers and further rule modifiers. Keep core clue feedback consistent unless a bowler's clearly explained rule deliberately changes it.
 
 ## Dictionary pipeline
 Accepted guesses now use SCOWL tiers 10–70 (English, British, American, Australian and Canadian variants), pinned via wordlist-english 1.2.1. Filter to four to six ASCII letters, deduplicate and normalise. The curated solution pool favours familiar terms and UK spellings. Every solution is accepted. No network lookup during play. Before release, review the candidate solutions for difficulty, ambiguous meanings and sensitive terms; decide whether any valid guesses should be excluded. Full attribution and licence notices ship in public/dictionary-notices.txt.

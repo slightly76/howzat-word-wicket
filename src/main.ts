@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 import Phaser from 'phaser';
 import { StadiumScene } from './scenes/StadiumScene';
-import { bowl, nextOver, nextWord, currentWordDeliveries, startMatch, nextBowler, HOWZAT, recoveryForBall, buyPartnerHint, partnerHintUnavailable, PARTNER_HINT_COST, type Delivery, type Over } from './game/over';
+import { bowl, nextOver, nextWord, currentWordDeliveries, startMatch, nextBowler, HOWZAT, recoveryForBall, buyPartnerHint, partnerHintUnavailable, PARTNER_HINT_COST, type Delivery, type Innings, type Over } from './game/over';
 import { BALLS_PER_OVER, isWordLength, bowlingLengthLabel, pickBowlingLength, pickAnswer, letterMarks, type Mark } from './game/words';
 import { setPlateValue, setAppealPlates, isDismissalWarning, popBall, flyRuns, clearRunFlight, setScoreboardAnimationSpeed } from './ui/scoreboard';
 import { ballScorecard, overRuns, renderBallScorecard } from './ui/ballScorecard';
@@ -14,8 +14,9 @@ import { fieldForOver, fieldPreview, hasSlip, FIELD_HELP } from './ui/fieldSetti
 import { createShotOverlay, shotPresentation, partnerPresentation, SHOT_FADE_MS } from './ui/shotOverlay';
 import { BOWLER_RULES, type BowlingStyle } from './game/bowling';
 import { bowlerIcon, bowlerPortrait, BOWLER_INTRO_MS } from './ui/bowlerPresentation';
-import { MATCH_FORMATS, type MatchMode } from './game/match';
-import { inningsSummary, strikeRate, oversFaced, updatePersonalBest, loadRecords, saveRecords, recordStorageKey, RECORDS_KEY, type RecordBook } from './game/statistics';
+import { MATCH_FORMATS, OPEN_FORMATS, type MatchMode } from './game/match';
+import { currentStreak, dailyBall, dailyDate, dailyNumber, dailyPlan, loadDaily, loadDailyLog, recordDaily, saveDaily, saveDailyLog, shareText, startDaily, type DailyGame, type DailyResult } from './game/daily';
+import { inningsSummary, strikeRate, oversFaced, updatePersonalBest, type InningsSummary, loadRecords, saveRecords, recordStorageKey, RECORDS_KEY, type RecordBook } from './game/statistics';
 import { saveInnings, loadInnings } from './game/savedInnings';
 import { Commentator } from './ui/commentator';
 import { createLinePicker, deliveryReport, overReport, partnerReport, rejectedReport, welcomeReport, type Commentary, type Report } from './ui/commentary';
@@ -70,7 +71,7 @@ app.innerHTML = `
 <button id="records-button" type="button" aria-haspopup="dialog">Records</button>
 <button id="settings-button" type="button" aria-haspopup="dialog">Settings</button>
 </div></div>
-${instructionsMarkup("Each over is short (4 letters), good length (5 letters), or full (6 letters). Every over lasts six balls unless dismissed: one valid guess per ball. Solve early and a new word of the same length appears immediately; the ball count, score and HOWZAT letters carry over. Previous guesses remain on the scorecard until the next over; active letter clues reset for each new word. Discover a new letter to avoid an appeal; a new correct position scores one run, up to four. Solve a word in 1\u20133 valid guesses for six runs or 4\u20135 guesses for four. These guesses count across overs. From the sixth guess at the same word onwards, solving scores only newly correct positions (up to four), with no appeal. HOWZAT recovery is separate: solving on actual over balls 1\u20136 removes up to 6, 4, 3, 2, 1 or 0 letters respectively. On the sixth ball the over ends. An unsolved word and all its clues return in later overs bowled at the same length; use Earlier guesses to revisit its prior guesses. Previously scored positions cannot earn runs again. An incorrect valid guess with no new discoveries adds one HOWZAT letter, except your first guess at each new word, which is always safe. Complete HOWZAT and you're out. The ball-by-ball scorecard shows runs, \u2022 for a dot ball, ! for an appeal, !! for two letters added and W for dismissal. Invalid words do not count. After three valid guesses at the same word, Ask Partner reveals one unknown position for two HOWZAT letters. Once per word, including resumed words; it uses no ball and scores no runs, and cannot dismiss you. Choose 10 Overs, Twenty20 or Test Match. Limited matches finish after 10 or 20 completed overs if you are not dismissed first; Test Match continues until you are out. Bowlers alternate in pairs, with each bowling 2\u20133 overs in 10 Overs, 3\u20134 in Twenty20, or 5\u20136 in Test Match before a change of attack. Their styles are independent of word length. Fast doubles position runs (max four) and missed discoveries cost two HOWZAT letters. Swing doubles runs for previously misplaced occurrences moved into a new right spot (max four). Spin adds an appeal on every second consecutive safe dot ball. A score, appeal or solve resets spin pressure. Bowler rules last the whole over, even when a word changes, and never change quick-solve boundaries or recovery. Tap the bowler icon for details of both the bowling style and field setting. Open Settings to choose Classic or customise bowling styles, field changes and animation speed. Rule changes apply to your next innings.")}
+${instructionsMarkup("Each over is short (4 letters), good length (5 letters), or full (6 letters). Every over lasts six balls unless dismissed: one valid guess per ball. Solve early and a new word of the same length appears immediately; the ball count, score and HOWZAT letters carry over. Previous guesses remain on the scorecard until the next over; active letter clues reset for each new word. Discover a new letter to avoid an appeal; a new correct position scores one run, up to four. Solve a word in 1\u20133 valid guesses for six runs or 4\u20135 guesses for four. These guesses count across overs. From the sixth guess at the same word onwards, solving scores only newly correct positions (up to four), with no appeal. HOWZAT recovery is separate: solving on actual over balls 1\u20136 removes up to 6, 4, 3, 2, 1 or 0 letters respectively. On the sixth ball the over ends. An unsolved word and all its clues return in later overs bowled at the same length; use Earlier guesses to revisit its prior guesses. Previously scored positions cannot earn runs again. An incorrect valid guess with no new discoveries adds one HOWZAT letter, except your first guess at each new word, which is always safe. Complete HOWZAT and you're out. The ball-by-ball scorecard shows runs, \u2022 for a dot ball, ! for an appeal, !! for two letters added and W for dismissal. Invalid words do not count. After three valid guesses at the same word, Ask Partner reveals one unknown position for two HOWZAT letters. Once per word, including resumed words; it uses no ball and scores no runs, and cannot dismiss you. Today's Match is two overs with the same words for everyone, once a day. Or choose 10 Overs, Twenty20 or Test Match. Limited matches finish after 10 or 20 completed overs if you are not dismissed first; Test Match continues until you are out. Bowlers alternate in pairs, with each bowling 2\u20133 overs in 10 Overs, 3\u20134 in Twenty20, or 5\u20136 in Test Match before a change of attack. Their styles are independent of word length. Fast doubles position runs (max four) and missed discoveries cost two HOWZAT letters. Swing doubles runs for previously misplaced occurrences moved into a new right spot (max four). Spin adds an appeal on every second consecutive safe dot ball. A score, appeal or solve resets spin pressure. Bowler rules last the whole over, even when a word changes, and never change quick-solve boundaries or recovery. Tap the bowler icon for details of both the bowling style and field setting. Open Settings to choose Classic or customise bowling styles, field changes and animation speed. Rule changes apply to your next innings.")}
 <dialog class="game-dialog" id="partner-picker" aria-labelledby="partner-title">
   <h2 id="partner-title">ASK PARTNER</h2>
   <p>Meet your batting partner halfway for a clue. Reveal one letter in its correct position for two HOWZAT letters. No ball, no runs.</p>
@@ -81,6 +82,7 @@ ${instructionsMarkup("Each over is short (4 letters), good length (5 letters), o
   <h2 id="format-title">CHOOSE YOUR MATCH</h2>
   <p id="format-note"></p>
   <button id="format-resume" type="button" hidden><strong>RESUME INNINGS</strong><span id="format-resume-detail"></span></button>
+  <button id="format-daily" type="button"><strong>TODAY'S MATCH</strong><span id="format-daily-detail"></span></button>
   <div class="format-options">
     <button data-mode="ten" type="button"><strong>10 OVERS</strong><span>60 balls · Quick innings</span></button>
     <button data-mode="twenty" type="button"><strong>TWENTY20</strong><span>120 balls · Longer innings</span></button>
@@ -89,7 +91,7 @@ ${instructionsMarkup("Each over is short (4 letters), good length (5 letters), o
   <div class="dialog-links"><button id="format-records" type="button">Personal bests</button><button id="format-settings" type="button">Settings</button><button id="format-cancel" type="button">Cancel</button></div>
 </dialog>
 <dialog class="game-dialog" id="summary-picker" aria-labelledby="summary-title">
-  <h2 id="summary-title">INNINGS COMPLETE</h2>
+  <h2 id="summary-title"></h2>
   <div id="summary-mode" class="summary-mode"></div>
   <div class="summary-score"><span>RUNS</span><strong id="summary-runs">0</strong><span id="summary-result"></span></div>
   <p id="summary-best" class="summary-best"></p>
@@ -101,8 +103,8 @@ ${instructionsMarkup("Each over is short (4 letters), good length (5 letters), o
     <div><dt>Sixes</dt><dd id="summary-sixes"></dd></div>
     <div><dt>Words solved</dt><dd id="summary-words"></dd></div>
   </dl>
-  <p class="summary-note">Fours and sixes count solved-word boundaries.</p>
-  <div class="summary-actions"><button id="summary-replay" type="button">Play again</button><button id="summary-format" type="button">Change format</button></div>
+  <p class="summary-note" id="summary-note" role="status"></p>
+  <div class="summary-actions"><button id="summary-share" type="button">Share result</button><button id="summary-replay" type="button">Play again</button><button id="summary-format" type="button">Change format</button></div>
   <div class="dialog-links"><button id="summary-records" type="button">Personal bests</button><button id="summary-close" type="button">View scorecard</button></div>
 </dialog>
 <dialog class="game-dialog" id="records-picker" aria-labelledby="records-title">
@@ -165,7 +167,9 @@ let activeRules=matchRules(settings);
 let draftSettings={...settings};
 let settingsPersisted=true;
 const played = new Set<string>();
-let savedInnings=loadInnings(recordStorage);
+/** Set while today's match is on the board. */
+let daily:Omit<DailyGame,'innings'>|undefined;
+let dailyLog=loadDailyLog(recordStorage);
 let innings = startMatch(pickAnswer(pickBowlingLength(),played),'test',Math.random,'medium',enabledBowlers(activeRules));
 let fieldSetting=fieldForOver(0,activeRules.changingFields);
 function applyAnimationSettings(){
@@ -453,7 +457,12 @@ function key(value:string){
     innings=result.innings;last=result.delivery;input='';
     if(last)feedback=announce(deliveryReport(innings,last));
     const summary=inningsSummary(innings);
-    if(summary&&recordEligible){
+    if(daily&&last)daily={...daily,balls:[...daily.balls,dailyBall(last,innings.status==='out')]};
+    if(summary&&daily){
+      const recorded=recordDaily(dailyLog,{...daily,summary});
+      dailyLog=recorded.log;newPersonalBest=recorded.newBest;
+      saveDailyLog(dailyLog,recordStorage);
+    }else if(summary&&recordEligible){
       const result=updatePersonalBest(personalBests,summary);
       personalBests=result.book;newPersonalBest=result.newBest;
       if(newPersonalBest){
@@ -465,7 +474,9 @@ function key(value:string){
     const replacement=innings.status==='between-words';
     if(replacement){
       const {wordLength,answer}=innings.over;
-      innings=nextWord(innings,pickAnswer(wordLength,played,Math.random,answer));
+      innings=nextWord(innings,daily
+        ?dailyPlan(daily.date).overs[innings.completedOvers].words[innings.over.wordNumber]
+        :pickAnswer(wordLength,played,Math.random,answer));
     }
     storeInnings();
     render(feedback,true);
@@ -530,7 +541,8 @@ function openPartnerPicker(){
   partnerPicker().showModal();
 }
 function takePartnerHint(){
-  const result=buyPartnerHint(innings);
+  // Everyone who asks at the same point in the daily match gets the same clue.
+  const result=buyPartnerHint(innings,daily?()=>0:Math.random);
   if(!result.hint){
     el('partner-note').textContent=result.error??'No clue available.';
     (el('partner-confirm') as HTMLButtonElement).disabled=true;
@@ -559,7 +571,35 @@ function showSummary(){
   const summary=inningsSummary(innings);
   if(!summary||anyDialogOpen())return;
   shotOverlay.cancel();clearRunFlight();
-  el('summary-mode').textContent=MATCH_FORMATS[summary.mode].name+' · '+rulesLabel(activeRules);
+  if(daily&&dailyLog.last){showDailyResult(dailyLog.last);return;}
+  const best=personalBests[summary.mode];
+  renderSummary(summary,MATCH_FORMATS[summary.mode].name+' · '+rulesLabel(activeRules),
+    !recordEligible?'Preview innings — not recorded':newPersonalBest?'NEW PERSONAL BEST!':best?`Personal best: ${best.runs} runs`:'');
+}
+/** Also opened from the match picker once today's match has been played. */
+function showDailyResult(result:DailyResult){
+  const streak=currentStreak(dailyLog,dailyDate());
+  renderSummary(result.summary,`Daily match ${dailyNumber(result.date)}`,
+    [newPersonalBest&&daily?'YOUR BEST DAILY YET!':`Best daily: ${dailyLog.best}`,streak>1?`${streak} days in a row`:''].filter(Boolean).join(' · '),result);
+}
+let sharedResult:DailyResult|undefined;
+async function shareResult(){
+  if(!sharedResult)return;
+  const text=shareText(sharedResult);
+  const copied=async()=>{await navigator.clipboard.writeText(text);el('summary-note').textContent='Copied. Paste it anywhere.';};
+  try{
+    if(typeof navigator.share!=='function'){await copied();return;}
+    try{await navigator.share({text});}
+    catch(error){
+      // Closing the share sheet is not a failure.
+      if(!(error instanceof DOMException&&error.name==='AbortError'))await copied();
+    }
+  }catch{el('summary-note').textContent='Sharing is not available in this browser.';}
+}
+function renderSummary(summary:InningsSummary,heading:string,best:string,result?:DailyResult){
+  sharedResult=result;
+  el('summary-title').textContent=result?"TODAY'S MATCH":'INNINGS COMPLETE';
+  el('summary-mode').textContent=heading;
   el('summary-runs').textContent=String(summary.runs);
   el('summary-result').textContent=summary.result==='not-out'?'NOT OUT':'ALL OUT';
   el('summary-overs').textContent=oversFaced(summary.balls);
@@ -568,8 +608,12 @@ function showSummary(){
   el('summary-fours').textContent=String(summary.fours);
   el('summary-sixes').textContent=String(summary.sixes);
   el('summary-words').textContent=String(summary.wordsSolved);
-  const best=personalBests[summary.mode];
-  el('summary-best').textContent=!recordEligible?'Preview innings — not recorded':newPersonalBest?'NEW PERSONAL BEST!':best?`Personal best: ${best.runs} runs`:'';
+  el('summary-best').textContent=best;
+  el('summary-note').textContent=result?'A new match arrives at midnight.':'Fours and sixes count solved-word boundaries.';
+  el('summary-share').hidden=!result;
+  el('summary-replay').hidden=!!result;
+  el('summary-format').textContent=result?'Play a longer match':'Change format';
+  el('summary-close').textContent=formatPicker().open?'Close':'View scorecard';
   summaryPicker().showModal();
 }
 function showRecords(){
@@ -591,15 +635,22 @@ function renderRecords(){
   const rules=allMatchRules().find(r=>rulesKey(r)===selected)??activeRules;
   const book=recordsFor(rules);
   const list=el('records-list');list.replaceChildren();
-  for(const mode of Object.keys(MATCH_FORMATS) as MatchMode[]){
+  const streak=currentStreak(dailyLog,dailyDate());
+  list.append(recordRow(MATCH_FORMATS.daily.name,dailyLog.played?dailyLog.best:undefined,
+    dailyLog.played?`${dailyLog.played} played · ${streak} day${streak===1?'':'s'} in a row`:'Same words for everyone, every day'));
+  for(const mode of OPEN_FORMATS){
     const record=book[mode];
-    const row=document.createElement('div');row.className='record-row';
-    const name=document.createElement('strong');name.textContent=MATCH_FORMATS[mode].name;
-    const score=document.createElement('strong');score.className='record-score';score.textContent=record?String(record.runs):'—';
-    const detail=document.createElement('span');detail.className='record-detail';detail.textContent=record
-      ?`${record.balls} balls · ${record.wordsSolved} words · ${record.result==='not-out'?'Not out':'Out'}`:'No completed innings yet';
-    row.append(name,score,detail);list.append(row);
+    list.append(recordRow(MATCH_FORMATS[mode].name,record?.runs,record
+      ?`${record.balls} balls · ${record.wordsSolved} words · ${record.result==='not-out'?'Not out':'Out'}`:'No completed innings yet'));
   }
+}
+function recordRow(title:string,runs:number|undefined,note:string):HTMLElement{
+  const row=document.createElement('div');row.className='record-row';
+  const name=document.createElement('strong');name.textContent=title;
+  const score=document.createElement('strong');score.className='record-score';score.textContent=runs===undefined?'—':String(runs);
+  const detail=document.createElement('span');detail.className='record-detail';detail.textContent=note;
+  row.append(name,score,detail);
+  return row;
 }
 let startupInstructions=false;
 function openInstructions(initial=false){
@@ -623,54 +674,87 @@ function closeInstructions(){
 /** Save after every change, so a refresh or closed tab never loses a match.
  * Development previews must not replace a real innings. */
 function storeInnings(){
-  if(recordEligible)saveInnings({innings,rules:activeRules,played:[...played]},recordStorage);
+  if(daily)saveDaily({...daily,innings},recordStorage);
+  else if(recordEligible)saveInnings({innings,rules:activeRules,played:[...played]},recordStorage);
 }
-function resumeInnings(){
-  if(!savedInnings)return;
+/** Put a saved innings back on the board. */
+function restoreInnings(saved:Innings,rules:MatchRules){
   formatPicker().close();
-  mustChooseFormat=false;newPersonalBest=false;
-  innings=savedInnings.innings;
-  activeRules=savedInnings.rules;
+  mustChooseFormat=false;newPersonalBest=false;recordEligible=true;
+  innings=saved;
+  activeRules=rules;
   personalBests=recordsFor(activeRules);
-  played.clear();
-  for(const word of savedInnings.played)played.add(word);
-  savedInnings=undefined;
   // Between overs, the field on show still belongs to the over just bowled.
   const overIndex=innings.completedOvers-(innings.status==='between-overs'?1:0);
   fieldSetting=fieldForOver(overIndex,activeRules.changingFields);
   last=innings.over.deliveries.at(-1);input='';
   feedback=announce(welcomeReport(innings));
-  render(feedback,true);
+  togglePriorPanel(false);shotOverlay.cancel();clearRunFlight();clearGuessError();hideBowlerIntro();toggleBowlerHelp(false);render(feedback,true);
 }
+function resumeInnings(){
+  const saved=loadInnings(recordStorage);
+  if(!saved)return;
+  daily=undefined;
+  played.clear();
+  for(const word of saved.played)played.add(word);
+  restoreInnings(saved.innings,saved.rules);
+}
+/** Start or resume today's match, or show its result once played. */
+function playDaily(){
+  const date=dailyDate();
+  if(dailyLog.last?.date===date){showDailyResult(dailyLog.last);return;}
+  // Without storage, today's match may only exist on the board.
+  if(daily?.date===date&&inProgress()){formatPicker().close();return;}
+  const saved=loadDaily(date,recordStorage);
+  if(saved){
+    daily={date,balls:saved.balls};
+    restoreInnings(saved.innings,matchRules(FULL_RULES));
+    return;
+  }
+  const game=startDaily(date);
+  daily={date,balls:game.balls};
+  recordEligible=true;
+  enterInnings(game.innings,matchRules(FULL_RULES));
+}
+const inProgress=()=>!mustChooseFormat&&innings.status!=='out'&&innings.status!=='complete';
 let mustChooseFormat=true;
 function openFormatPicker(initial=false){
   mustChooseFormat=initial;
-  el('format-note').textContent=initial||innings.status==='out'||innings.status==='complete'
-    ?'Choose the length of your innings. HOWZAT ends any match early.'
-    :'Starting a new match will reset your current innings.';
-  el('format-note').textContent+=' Rules: '+rulesLabel(settings)+'.';
-  const resume=initial?savedInnings:undefined;
+  // The innings on the board needs no resuming; any other is in storage.
+  const replacing=inProgress()&&!daily;
+  const resume=replacing?undefined:loadInnings(recordStorage);
   el('format-resume').hidden=!resume;
   if(resume){
     const {mode,score,stats}=resume.innings;
-    el('format-note').textContent='Carry on where you left off, or start a new match. A new match replaces your saved innings. New match rules: '+rulesLabel(settings)+'.';
     el('format-resume-detail').textContent=`${MATCH_FORMATS[mode].name} · ${score} run${score===1?'':'s'} · ${oversFaced(stats.balls)} overs · ${rulesLabel(resume.rules)}`;
   }
+  el('format-note').textContent=(replacing?"A new longer match replaces your current innings. Today's match doesn't."
+    :resume?"Carry on where you left off, or start something new. A new longer match replaces your saved innings."
+    :"A quick match for everyone today, or a longer innings of your own.")+' Longer match rules: '+rulesLabel(settings)+'.';
+  const date=dailyDate(),done=dailyLog.last?.date===date?dailyLog.last:undefined;
+  const game=daily?.date===date&&inProgress()?innings:loadDaily(date,recordStorage)?.innings;
+  el('format-daily-detail').textContent=done?`Played · ${done.summary.runs} run${done.summary.runs===1?'':'s'} · See your result`
+    :game?`Carry on · ${game.score} run${game.score===1?'':'s'} · ${oversFaced(game.stats.balls)} overs`
+    :'2 overs · Same words for everyone';
   el('format-cancel').hidden=initial;
   if(!formatPicker().open)formatPicker().showModal();
 }
 function beginMatch(mode:MatchMode,opening?:BowlingStyle){
+  daily=undefined;
+  recordEligible=opening===undefined;
+  played.clear();
+  const rules=matchRules(opening?FULL_RULES:settings);
+  enterInnings(startMatch(pickAnswer(pickBowlingLength(),played),mode,Math.random,opening,enabledBowlers(rules)),rules);
+}
+function enterInnings(fresh:Innings,rules:MatchRules){
   if(formatPicker().open)formatPicker().close();
   if(summaryPicker().open)summaryPicker().close();
   if(recordsPicker().open)recordsPicker().close();
   newPersonalBest=false;
-  recordEligible=opening===undefined;
   mustChooseFormat=false;
-  savedInnings=undefined;
-  played.clear();
-  activeRules=matchRules(opening?FULL_RULES:settings);
+  activeRules=rules;
   personalBests=recordsFor(activeRules);
-  innings=startMatch(pickAnswer(pickBowlingLength(),played),mode,Math.random,opening,enabledBowlers(activeRules));
+  innings=fresh;
   fieldSetting=fieldForOver(0,activeRules.changingFields);
   storeInnings();
   last=undefined;input='';
@@ -682,8 +766,9 @@ function proceed(){
   if(innings.status==='out'||innings.status==='complete'){showSummary();return;}
   if(innings.status!=='between-overs')return;
   const upcoming=nextBowler(innings);
-  const length=pickBowlingLength(),previous=innings.over.answer;
-  innings=nextOver(innings,length,l=>pickAnswer(l,played,Math.random,previous));
+  const previous=innings.over.answer;
+  const planned=daily&&dailyPlan(daily.date).overs[innings.completedOvers];
+  innings=nextOver(innings,planned?.length??pickBowlingLength(),l=>planned?.words[0]??pickAnswer(l,played,Math.random,previous));
   fieldSetting=fieldForOver(innings.completedOvers,activeRules.changingFields);
   storeInnings();
   feedback=announce(overReport(innings.over.bowlingStyle,fieldSetting,innings.over.wordLength,innings.over.priorDeliveries.length>0));
@@ -746,9 +831,11 @@ el('format-records').onclick=showRecords;
 el('summary-records').onclick=showRecords;
 el('records-close').onclick=()=>recordsPicker().close();
 el('summary-close').onclick=()=>summaryPicker().close();
+el('summary-share').onclick=()=>void shareResult();
 el('summary-replay').onclick=()=>beginMatch(innings.mode);
-el('summary-format').onclick=()=>{summaryPicker().close();openFormatPicker();};
+el('summary-format').onclick=()=>{summaryPicker().close();openFormatPicker(mustChooseFormat);};
 el('format-resume').onclick=resumeInnings;
+el('format-daily').onclick=playDaily;
 el('format-cancel').onclick=()=>formatPicker().close();
 formatPicker().addEventListener('cancel',e=>{if(mustChooseFormat)e.preventDefault();});
 for(const button of formatPicker().querySelectorAll<HTMLButtonElement>('button[data-mode]')){

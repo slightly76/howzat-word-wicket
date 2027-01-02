@@ -78,10 +78,11 @@ export function deliveryReport(innings:Innings,d:Delivery):Report{
   }
   const found=d.runs>0?`${count(d.runs,'run')}. ${count(d.newExact,'new letter')} in the right place.`
     :d.newLetters===0?'Nothing found, but a first guess is free.':'New letter found. No runs, no appeal.';
-  if(status==='between-overs')return report('unfinished',`${found} This word will be back.`,d.runs>0?'runs':'plain');
+  // Words never carry over in the daily match.
+  if(status==='between-overs'&&innings.mode!=='daily')return report('unfinished',`${found} This word will be back.`,d.runs>0?'runs':'plain');
   if(d.runs>0)return report(d.runs===1?'single':d.runs>=4?'four':'runs',found,'runs');
   if(d.newLetters===0)return report('free',found,'plain');
-  if(over.spinDotStreak===1)return report('pinned','New letter found. Another safe dot adds a HOWZAT letter.','spin');
+  if(over.spinDotStreak===1&&status==='playing')return report('pinned','New letter found. Another safe dot adds a HOWZAT letter.','spin');
   return report('dot',found,'plain');
 }
 

@@ -509,15 +509,16 @@ body{height:100vh;height:100dvh;overflow:hidden}
 .keyrow button.key-exact::after {content:"✓"}
 .keyrow button.key-present::after {content:"↔"}
 
-/* A saved innings is the first choice in the match picker. */
-#format-resume {
+/* A saved innings and today's match come first in the match picker. */
+#format-resume,#format-daily {
   display:grid;gap:4px;width:100%;min-height:58px;margin-bottom:8px;padding:9px 12px;text-align:left;
   color:#26372a;background:var(--pavilion-gold);border:1px solid #b7985e;border-radius:5px;font:inherit;cursor:pointer;
 }
-#format-resume strong {font-size:15px;letter-spacing:.65px}
-#format-resume span {font-size:11px}
+#format-resume strong,#format-daily strong {font-size:15px;letter-spacing:.65px}
+#format-resume span,#format-daily span {font-size:11px}
 
 /* The guess is typed into its own row of the scorecard. The gold edge marks
    where the next letter goes. */
 .delivery-empty .letter.typed {color:#fff7df;border-color:#e5c47c;background:#2c4a3c}
 .delivery-empty .letter.next-letter {border-color:#f5d36e;box-shadow:inset 0 0 0 1px #f5d36e}
+#format-resume:not([hidden]) + #format-daily {color:#f6ead0;background:#39734c;border-color:#5f9a72}
