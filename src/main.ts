@@ -17,7 +17,8 @@ import { bowlerIcon, bowlerPortrait, BOWLER_INTRO_MS } from './ui/bowlerPresenta
 import { MATCH_FORMATS, type MatchMode } from './game/match';
 import { inningsSummary, strikeRate, oversFaced, updatePersonalBest, loadRecords, saveRecords, recordStorageKey, RECORDS_KEY, type RecordBook } from './game/statistics';
 import { saveInnings, loadInnings } from './game/savedInnings';
-import { Commentator, commentaryMood, overCommentary, type CommentaryMood } from './ui/commentator';
+import { Commentator } from './ui/commentator';
+import { createLinePicker, deliveryReport, overReport, partnerReport, rejectedReport, welcomeReport, type Commentary, type Report } from './ui/commentary';
 import { instructionsMarkup, skipInstructions, saveSkipInstructions } from './ui/instructions';
 import { loadSettings, saveSettings, matchRules, enabledBowlers, rulesKey, rulesLabel, allMatchRules, animationMultiplier, animationsAllowed, CLASSIC_RULES, FULL_RULES, ANIMATION_SPEEDS, type GameSettings, type AnimationSpeed, type MatchRules } from './game/settings';
 import './style.css';
@@ -57,7 +58,7 @@ app.innerHTML = `
       <div id="prior-list" tabindex="0"></div>
     </section>
   </div>
-  <div class="commentary"><canvas id="commentator-portrait" width="62" height="46" aria-hidden="true"></canvas><p id="message" role="status" aria-live="polite"></p></div>
+  <div class="commentary"><canvas id="commentator-portrait" width="62" height="46" aria-hidden="true"></canvas><div class="commentary-copy" role="status" aria-live="polite" aria-atomic="true"><p id="message"></p><p id="commentary-line"></p></div></div>
 </section>
 <div id="control-dock"><div id="controls-area">
 <div id="keyboard" aria-label="On-screen keyboard"></div>
@@ -177,8 +178,12 @@ function scaledShot<T extends {duration:number}>(shot:T):T{
 }
 let input = '';
 let last: Delivery | undefined;
-let feedback = overCommentary(innings.over.bowlingStyle,fieldSetting,innings.over.wordLength,false,'opening');
-let feedbackMood:CommentaryMood='neutral';
+const pickLine=createLinePicker();
+/** Add the commentator's spoken line to a factual report. */
+function announce({situation,...report}:Report):Commentary{
+  return {line:pickLine(situation),...report};
+}
+let feedback = announce(overReport(innings.over.bowlingStyle,fieldSetting,innings.over.wordLength,false,true));
 const commentator=new Commentator(document.querySelector<HTMLCanvasElement>('#commentator-portrait')!);
 let renderedOver: Over | undefined;
 const recordBooks=new Map<string,RecordBook>();
@@ -250,30 +255,6 @@ function renderBowler(){
 }
 const keyDescriptions: Record<Mark,string> = {exact:'correct position found',present:'in word, position not found',absent:'not in word'};
 const symbols: Record<Mark,string> = {exact:'✓',present:'↔',absent:'•'};
-function describe(d: Delivery):string {
-  if(innings.status==='out')return `HOWZAT! All out for ${innings.score}.`;
-  if(innings.status==='complete'){
-    const lastResult=innings.over.solved?'Word solved! ':d.runs>0?`${d.runs} run${d.runs===1?'':'s'}! `:d.outcome==='appeal'?'Appeal — not out. ':'Dot ball. ';
-    return `${lastResult}${innings.score} runs from ${innings.completedOvers} overs. Innings complete — not out!`;
-  }
-  if(innings.over.solved){
-    const attempts=currentWordDeliveries(innings.over).length;
-    const recovered=-d.appealDelta;
-    const recovery=recovered>0?` ${recovered} HOWZAT letter${recovered===1?'':'s'} removed.`:' No HOWZAT letters removed.';
-    const remaining=BALLS_PER_OVER-innings.over.deliveries.length;
-    const result=d.runs>0?`${d.runs} run${d.runs===1?'':'s'}!`:'Dot ball.';
-    const next=remaining>0?`New word — ${remaining} ball${remaining===1?'':'s'} left.`:'Over complete.';
-    return `${result} Solved in ${attempts} guess${attempts===1?'':'es'}.${recovery} ${next}`;
-  }
-  if(innings.status==='between-overs'){
-    const result=d.outcome==='appeal'?`${d.spinPressure?'Spin pressure! ':''}${d.appealDelta} HOWZAT letter${d.appealDelta===1?'':'s'} added.`:d.runs>0?`${d.runs} run${d.runs===1?'':'s'}.`:'Dot ball.';
-    return `${result} Over complete. Your unfinished word will return at this length.`;
-  }
-  if(d.outcome==='appeal')return `HOWZAT? ${d.spinPressure?'Spin pressure — two dots.':'No new discoveries.'} ${d.appealDelta} appeal letter${d.appealDelta===1?'':'s'} added.`;
-  if(d.outcome==='dot'&&d.newLetters===0)return 'Nothing there, but your first guess at a word is free.';
-  if(d.outcome==='dot')return innings.over.bowlingStyle==='spin'?'Dot ball. Spin pressure — next safe dot adds an appeal.':'Dot ball. New letter discovered — no appeal.';
-  return `Nicely played! ${d.newExact} new correct position${d.newExact===1?'':'s'}. ${d.runs} run${d.runs===1?'':'s'}.`;
-}
 /** The row for the next ball is where the guess is typed. There is none
  * between overs or once the innings has finished. */
 function activeRow():HTMLElement|null{
@@ -303,7 +284,7 @@ function renderInput(){
   // The player may have scrolled back to earlier balls before typing.
   if(input)keepRowInView(over.deliveries.length);
 }
-function render(message = feedback, mood=feedbackMood, replay=false) {
+function render(commentary = feedback, replay=false) {
   const {over}=innings;
   renderBowler();
   const penalty=over.bowlingStyle==='fast'?2:1;
@@ -430,12 +411,12 @@ function render(message = feedback, mood=feedbackMood, replay=false) {
     keepRowInView(innings.status==='playing'?over.deliveries.length:over.deliveries.length-1);
   }
   renderInput();
-  const messageEl=el('message');
-  if(messageEl.textContent!==message){
-    messageEl.textContent=message;messageEl.scrollTop=0;
-    messageEl.classList.toggle('long-commentary',message.length>86);
+  if(el('message').textContent!==commentary.facts||el('commentary-line').textContent!==commentary.line){
+    el('message').textContent=commentary.facts;
+    el('commentary-line').textContent=commentary.line;
   }
-  commentator.show(message,mood,replay,settings.animation);
+  app.querySelector<HTMLElement>('.commentary')!.dataset.tone=commentary.tone;
+  commentator.show(commentary.line,commentary.mood,replay,settings.animation);
   const playing=innings.status==='playing';
   el('controls-area').dataset.playing=String(playing);
   const hintReason=partnerHintUnavailable(innings);
@@ -452,8 +433,8 @@ function clearGuessError(){
   row?.classList.remove('entry-rejected');
   row?.removeAttribute('aria-invalid');
 }
-function rejectGuess(message:string){
-  render(message,'concerned',true);
+function rejectGuess(error:string){
+  render(announce(rejectedReport(error,input.length<innings.over.wordLength)),true);
   const row=activeRow();
   if(!row)return;
   // Restart the animation even if the same invalid word is submitted again.
@@ -470,7 +451,7 @@ function key(value:string){
     if(result.error){shotOverlay.cancel();rejectGuess(result.error);return;}
     shotOverlay.cancel();clearGuessError();
     innings=result.innings;last=result.delivery;input='';
-    if(last){feedback=describe(last);feedbackMood=commentaryMood(last,innings.status==='out');}
+    if(last)feedback=announce(deliveryReport(innings,last));
     const summary=inningsSummary(innings);
     if(summary&&recordEligible){
       const result=updatePersonalBest(personalBests,summary);
@@ -487,7 +468,7 @@ function key(value:string){
       innings=nextWord(innings,pickSolutionOfLength(wordLength,played,Math.random,answer));
     }
     storeInnings();
-    render(feedback,feedbackMood,true);
+    render(feedback,true);
     // The most recent submitted ball stays in the history even after a solve.
     const resultCell=el('deliveries').querySelector<HTMLElement>(`.delivery:nth-child(${innings.over.deliveries.length}) .row-result`);
     if(last){
@@ -558,13 +539,12 @@ function takePartnerHint(){
   partnerPicker().close();shotOverlay.cancel();clearRunFlight();clearGuessError();
   innings=result.innings;
   storeInnings();
-  feedback=`Partner's advice: ${result.hint.letter} in position ${result.hint.position+1}. Two HOWZAT letters added.`;
-  feedbackMood='neutral';
+  feedback=announce(partnerReport(result.hint,PARTNER_HINT_COST));
   const hintedInnings=innings;
   let revealed=false;
   const reveal=()=>{
     if(innings===hintedInnings&&!revealed){
-      revealed=true;render(feedback,feedbackMood,true);
+      revealed=true;render(feedback,true);
     }
   };
   // The engine applies the purchase immediately; the visible clue is
@@ -658,10 +638,9 @@ function resumeInnings(){
   // Between overs, the field on show still belongs to the over just bowled.
   const overIndex=innings.completedOvers-(innings.status==='between-overs'?1:0);
   fieldSetting=fieldForOver(overIndex,activeRules.changingFields);
-  last=innings.over.deliveries.at(-1);input='';feedbackMood='neutral';
-  feedback=`Welcome back! ${innings.score} run${innings.score===1?'':'s'} from ${oversFaced(innings.stats.balls)} overs. `
-    +(innings.status==='playing'?`Find a ${innings.over.wordLength}-letter word.`:'Ready for the next over.');
-  render(feedback,feedbackMood,true);
+  last=innings.over.deliveries.at(-1);input='';
+  feedback=announce(welcomeReport(innings));
+  render(feedback,true);
 }
 let mustChooseFormat=true;
 function openFormatPicker(initial=false){
@@ -694,23 +673,21 @@ function beginMatch(mode:MatchMode,opening?:BowlingStyle){
   innings=startMatch(pickSolutionOfLength(pickBowlingLength(),played),mode,Math.random,opening,enabledBowlers(activeRules));
   fieldSetting=fieldForOver(0,activeRules.changingFields);
   storeInnings();
-  last=undefined;input='';feedbackMood='neutral';
-  feedback=overCommentary(innings.over.bowlingStyle,fieldSetting,innings.over.wordLength,false,'opening');
-  togglePriorPanel(false);shotOverlay.cancel();clearRunFlight();clearGuessError();hideBowlerIntro();toggleBowlerHelp(false);render(feedback,feedbackMood,true);
+  last=undefined;input='';
+  feedback=announce(overReport(innings.over.bowlingStyle,fieldSetting,innings.over.wordLength,false,true));
+  togglePriorPanel(false);shotOverlay.cancel();clearRunFlight();clearGuessError();hideBowlerIntro();toggleBowlerHelp(false);render(feedback,true);
   announceBowler(innings.over.bowlingStyle,'OPENING BOWLER');
 }
 function proceed(){
   if(innings.status==='out'||innings.status==='complete'){showSummary();return;}
   if(innings.status!=='between-overs')return;
-  const upcoming=nextBowler(innings), previousField=fieldSetting;
+  const upcoming=nextBowler(innings);
   const length=pickBowlingLength(),previous=innings.over.answer;
   innings=nextOver(innings,length,l=>pickSolutionOfLength(l,played,Math.random,previous));
   fieldSetting=fieldForOver(innings.completedOvers,activeRules.changingFields);
   storeInnings();
-  feedbackMood='neutral';
-  feedback=overCommentary(innings.over.bowlingStyle,fieldSetting,innings.over.wordLength,
-    innings.over.priorDeliveries.length>0,upcoming?.change?'new-attack':'rotation',previousField);
-  togglePriorPanel(false);shotOverlay.cancel();clearRunFlight();clearGuessError();input='';hideBowlerIntro();toggleBowlerHelp(false);render(feedback,feedbackMood,true);
+  feedback=announce(overReport(innings.over.bowlingStyle,fieldSetting,innings.over.wordLength,innings.over.priorDeliveries.length>0));
+  togglePriorPanel(false);shotOverlay.cancel();clearRunFlight();clearGuessError();input='';hideBowlerIntro();toggleBowlerHelp(false);render(feedback,true);
   announceBowler(innings.over.bowlingStyle,upcoming?.change?'CHANGE OF ATTACK':'NOW BOWLING');
 }
 function renderSettings(){
@@ -745,7 +722,7 @@ el('settings-save').onclick=()=>{
   settingsPicker().close();
   if(speedChanged){
     stadium.stopAnimation();hideBowlerIntro();clearRunFlight();shotOverlay.finish();
-    commentator.show(feedback,feedbackMood,true,settings.animation);
+    commentator.show(feedback.line,feedback.mood,true,settings.animation);
     if(settings.animation==='off'){
       document.querySelectorAll('.score-digit,.appeal>span').forEach(node=>node.getAnimations({subtree:true}).forEach(animation=>animation.cancel()));
       document.querySelectorAll('.plate-previous').forEach(node=>node.remove());

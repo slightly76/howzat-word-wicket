@@ -37,7 +37,6 @@
 .scorecard{margin-top:8px;padding:8px;background:#203d32;border:2px solid #789274;box-shadow:3px 3px #071911}
 .delivery,.ball-labels{display:grid;grid-template-columns:18px repeat(var(--word-length,6),minmax(0,1fr)) 24px;gap:3px;margin:3px 0;align-items:center;text-align:center}.ball-labels{font-size:10px;color:#b9caac}.ballnum,.row-result{font-size:11px;color:#e5d8b1}.row-result{font-weight:bold}.row-appeal{color:#ffab91}#deliveries{overflow:visible}
 .letter{height:26px;display:flex;align-items:center;justify-content:center;gap:2px;font-weight:bold;font-size:15px;background:#152b24;border:1px solid #526e5e}.letter small{font-size:9px}.exact{color:#10291a;background:#a3d68a!important}.present{color:#36260d;background:#eed082!important}.absent{color:#f1e5d0;background:#5a625b!important}.empty{color:#648273}
-#message{min-height:28px;margin:7px 0 0;font-size:12px;color:#f7dd8d}
 .keyrow{display:flex;gap:4px;justify-content:center;margin:4px 0}.keyrow button{flex:1;min-width:0;padding:0;height:42px;font:inherit;font-weight:bold;color:#18261f;background:#e0d7b7;border:0;border-bottom:4px solid #93876b;border-radius:2px;touch-action:manipulation;cursor:pointer}.keyrow button:active{transform:translateY(2px);border-bottom-width:2px}.actions button:last-child,#continue{background:#f7dd8d;color:#1d3429}button:focus-visible,summary:focus-visible,#deliveries:focus-visible{outline:3px solid #ffac72;outline-offset:2px}#continue{border:0;font:inherit;font-weight:bold;min-height:44px;width:100%;margin-top:8px;cursor:pointer}.rules{margin-top:8px;font-size:11px;color:#d2dabb}.rules summary{cursor:pointer}.rules p{line-height:1.5;margin:5px 0}footer{text-align:center;font-size:10px;color:#a3b99e;margin-top:8px}footer a{color:inherit;text-decoration:underline}
 
 .keyrow button.key-ruled-out{background:#34433c;color:#d5dcd0;border-bottom-color:#1d2b25}
@@ -123,7 +122,6 @@ body{height:100vh;height:100dvh;overflow:hidden}
 .delivery-empty .ballnum{color:#f7dd8d;font-weight:700}
 .delivery-pending .letter,.delivery-unbowled .letter{background:#192f27;border-color:#3b5649}
 .delivery-pending .ballnum,.delivery-pending .row-result,.delivery-unbowled .ballnum,.delivery-unbowled .row-result{color:#81958a}
-#message{flex:none;display:grid;align-content:safe center;text-align:center;height:3.6em;min-height:0;line-height:1.2;font-size:14px;font-weight:600;margin:4px 0 0;overflow:auto}
 #control-dock{flex:none;margin:0;min-width:0}
 #controls-area{position:relative}
 #keyboard{display:flex;flex-direction:column;gap:4px}
@@ -142,7 +140,6 @@ body{height:100vh;height:100dvh;overflow:hidden}
   #ball-scorecard{--ball-size:32px}
   .ball{font-size:17px}
   #keyboard{gap:3px}
-  #message{font-size:12px}
 }
 
 /* On very short landscape viewports keep controls reachable rather than clip. */
@@ -341,7 +338,6 @@ body{height:100vh;height:100dvh;overflow:hidden}
 .delivery-solved .letter {border-color:#f2c965}
 #carry-clues {border-radius:3px;background:#192f27}
 .carry-chip {border-radius:2px}
-#message {color:#f1d18b}
 .keyrow {gap:4px}
 .keyrow:nth-child(2) {padding-inline:4%}
 .keyrow:nth-child(3) {padding-inline:11%}
@@ -381,27 +377,32 @@ body{height:100vh;height:100dvh;overflow:hidden}
   .letter {font-size:14px}
 }
 
-/* Pavilion commentary occupies the same fixed space as the old result text. */
+/* The commentator's caption: one spoken line, with the facts beneath it. The
+   facts come first in the document so that screen readers hear them first. */
 .commentary{
-  flex:none;display:flex;align-items:center;gap:8px;
-  height:50.4px;min-width:0;margin:4px 0 0;
+  --tone:#58745e;flex:none;display:flex;height:58px;margin:5px 0 0;min-width:0;
+  overflow:hidden;background:#14261f;border-radius:5px;
 }
-#commentator-portrait{
-  display:block;flex:none;box-sizing:border-box;height:100%;width:auto;
-  aspect-ratio:62/46;image-rendering:pixelated;border:1px solid #789274;
-  background:#263f35;
+.commentary[data-tone="boundary"]{--tone:#e5c47c}
+.commentary[data-tone="runs"]{--tone:#6fbf84}
+.commentary[data-tone="appeal"]{--tone:#e07a5c}
+.commentary[data-tone="out"]{--tone:#c4402f}
+.commentary[data-tone="medium"]{--tone:#ddd5b7}
+.commentary[data-tone="fast"]{--tone:#88d7ff}
+.commentary[data-tone="swing"]{--tone:#f5a043}
+.commentary[data-tone="spin"]{--tone:#b7a0e8}
+#commentator-portrait{display:block;flex:none;height:100%;width:auto;aspect-ratio:62/46;image-rendering:pixelated;background:#263f35}
+.commentary-copy{
+  flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:2px;
+  padding:2px 6px 0 9px;border-left:3px solid var(--tone);
 }
-.commentary #message{
-  flex:1;min-width:0;height:100%;min-height:0;margin:0;
-  font-family:Teko,"Rubik Variable",sans-serif;font-weight:700;font-style:normal;
-  font-size:20px;line-height:1.02;text-align:left;overflow-wrap:anywhere;
-  scrollbar-width:thin;
-}
-.commentary #message.long-commentary{font-size:17px}
+.commentary-copy p{margin:0}
+#commentary-line{order:-1;font:700 clamp(18px,6vw,25px)/.95 Teko,"Rubik Variable",sans-serif;color:#fff7df}
+#message{font-size:12px;line-height:1.2;color:#c3d3c6}
 @media(max-height:720px){
-  .commentary{height:43.2px;gap:6px}
-  .commentary #message{font-size:18px}
-  .commentary #message.long-commentary{font-size:15px}
+  .commentary{height:50px}
+  #commentary-line{font-size:clamp(17px,5.4vw,21px)}
+  #message{font-size:11px}
 }
 
 /* Quick-start page: the same wooden frame and pavilion palette as the match
