@@ -2,7 +2,7 @@
 import Phaser from 'phaser';
 import { StadiumScene } from './scenes/StadiumScene';
 import { bowl, nextOver, nextWord, currentWordDeliveries, startMatch, nextBowler, HOWZAT, recoveryForBall, buyPartnerHint, partnerHintUnavailable, PARTNER_HINT_COST, type Delivery, type Over } from './game/over';
-import { BALLS_PER_OVER, isWordLength, bowlingLengthLabel, pickBowlingLength, pickSolutionOfLength, ruledOutLetters, type Mark } from './game/words';
+import { BALLS_PER_OVER, isWordLength, bowlingLengthLabel, pickBowlingLength, pickSolutionOfLength, letterMarks, type Mark } from './game/words';
 import { setPlateValue, setAppealPlates, isDismissalWarning, flyRuns, clearRunFlight, setScoreboardAnimationSpeed } from './ui/scoreboard';
 import { ballScorecard, overRuns, renderBallScorecard } from './ui/ballScorecard';
 import { guessHistoryRows } from './ui/guessHistory';
@@ -16,6 +16,7 @@ import { BOWLER_RULES, type BowlingStyle } from './game/bowling';
 import { bowlerIcon, bowlerPortrait, BOWLER_INTRO_MS } from './ui/bowlerPresentation';
 import { MATCH_FORMATS, type MatchMode } from './game/match';
 import { inningsSummary, strikeRate, oversFaced, updatePersonalBest, loadRecords, saveRecords, recordStorageKey, RECORDS_KEY, type RecordBook } from './game/statistics';
+import { saveInnings, loadInnings } from './game/savedInnings';
 import { Commentator, commentaryMood, overCommentary, type CommentaryMood } from './ui/commentator';
 import { instructionsMarkup, skipInstructions, saveSkipInstructions } from './ui/instructions';
 import { loadSettings, saveSettings, matchRules, enabledBowlers, rulesKey, rulesLabel, allMatchRules, animationMultiplier, animationsAllowed, CLASSIC_RULES, FULL_RULES, ANIMATION_SPEEDS, type GameSettings, type AnimationSpeed, type MatchRules } from './game/settings';
@@ -80,6 +81,7 @@ ${instructionsMarkup("Each over is short (4 letters), good length (5 letters), o
 <dialog class="game-dialog" id="format-picker" aria-labelledby="format-title">
   <h2 id="format-title">CHOOSE YOUR MATCH</h2>
   <p id="format-note"></p>
+  <button id="format-resume" type="button" hidden><strong>RESUME INNINGS</strong><span id="format-resume-detail"></span></button>
   <div class="format-options">
     <button data-mode="ten" type="button"><strong>10 OVERS</strong><span>60 balls · Quick innings</span></button>
     <button data-mode="twenty" type="button"><strong>TWENTY20</strong><span>120 balls · Longer innings</span></button>
@@ -164,6 +166,7 @@ let activeRules=matchRules(settings);
 let draftSettings={...settings};
 let settingsPersisted=true;
 const played = new Set<string>();
+let savedInnings=loadInnings(recordStorage);
 let innings = startMatch(pickSolutionOfLength(pickBowlingLength(),played),'test',Math.random,'medium',enabledBowlers(activeRules));
 let fieldSetting=fieldForOver(0,activeRules.changingFields);
 function applyAnimationSettings(){
@@ -247,6 +250,7 @@ function renderBowler(){
   el('field-help-title').textContent=`${field.name} field`;
   el('field-help-rule').textContent=field.description;
 }
+const keyDescriptions: Record<Mark,string> = {exact:'correct position found',present:'in word, position not found',absent:'not in word'};
 const symbols: Record<Mark,string> = {exact:'✓',present:'↔',absent:'•'};
 function describe(d: Delivery):string {
   if(innings.status==='out')return `HOWZAT! All out for ${innings.score}.`;
@@ -361,12 +365,15 @@ function render(message = feedback, mood=feedbackMood, replay=false) {
     const runs=overRuns(over.deliveries);
     el('over-runs').textContent=`${runs} run${runs===1?'':'s'}`;
     const wordDeliveries=currentWordDeliveries(over);
-    const ruledOut=ruledOutLetters(wordDeliveries);
+    const marks=new Map(letterMarks(wordDeliveries));
+    if(hint)marks.set(hint.letter,'exact');
     for(const button of el('keyboard').querySelectorAll<HTMLButtonElement>('button[data-letter]')){
       const letter=button.dataset.letter!;
-      const absent=ruledOut.has(letter);
-      button.classList.toggle('key-ruled-out',absent);
-      button.setAttribute('aria-label',absent?`${letter}, not in word`:letter);
+      const mark=marks.get(letter);
+      button.classList.toggle('key-ruled-out',mark==='absent');
+      button.classList.toggle('key-exact',mark==='exact');
+      button.classList.toggle('key-present',mark==='present');
+      button.setAttribute('aria-label',mark?`${letter}, ${keyDescriptions[mark]}`:letter);
     }
     el('deliveries').replaceChildren();
     guessHistoryRows(over,innings.status).forEach(({delivery:d,ball,kind,startsWord,wordNumber})=>{
@@ -462,6 +469,7 @@ function key(value:string){
       const {wordLength,answer}=innings.over;
       innings=nextWord(innings,pickSolutionOfLength(wordLength,played,Math.random,answer));
     }
+    storeInnings();
     render(feedback,feedbackMood,true);
     // The most recent submitted ball stays in the history even after a solve.
     const resultCell=el('deliveries').querySelector<HTMLElement>(`.delivery:nth-child(${innings.over.deliveries.length}) .row-result`);
@@ -531,6 +539,7 @@ function takePartnerHint(){
   }
   partnerPicker().close();shotOverlay.cancel();clearRunFlight();clearGuessError();
   innings=result.innings;
+  storeInnings();
   feedback=`Partner's advice: ${result.hint.letter} in position ${result.hint.position+1}. Two HOWZAT letters added.`;
   feedbackMood='neutral';
   const hintedInnings=innings;
@@ -613,6 +622,29 @@ function closeInstructions(){
     openFormatPicker(true);
   }
 }
+/** Save after every change, so a refresh or closed tab never loses a match.
+ * Development previews must not replace a real innings. */
+function storeInnings(){
+  if(recordEligible)saveInnings({innings,rules:activeRules,played:[...played]},recordStorage);
+}
+function resumeInnings(){
+  if(!savedInnings)return;
+  formatPicker().close();
+  mustChooseFormat=false;newPersonalBest=false;
+  innings=savedInnings.innings;
+  activeRules=savedInnings.rules;
+  personalBests=recordsFor(activeRules);
+  played.clear();
+  for(const word of savedInnings.played)played.add(word);
+  savedInnings=undefined;
+  // Between overs, the field on show still belongs to the over just bowled.
+  const overIndex=innings.completedOvers-(innings.status==='between-overs'?1:0);
+  fieldSetting=fieldForOver(overIndex,activeRules.changingFields);
+  last=innings.over.deliveries.at(-1);input='';feedbackMood='neutral';
+  feedback=`Welcome back! ${innings.score} run${innings.score===1?'':'s'} from ${oversFaced(innings.stats.balls)} overs. `
+    +(innings.status==='playing'?`Find a ${innings.over.wordLength}-letter word.`:'Ready for the next over.');
+  render(feedback,feedbackMood,true);
+}
 let mustChooseFormat=true;
 function openFormatPicker(initial=false){
   mustChooseFormat=initial;
@@ -620,6 +652,13 @@ function openFormatPicker(initial=false){
     ?'Choose the length of your innings. HOWZAT ends any match early.'
     :'Starting a new match will reset your current innings.';
   el('format-note').textContent+=' Rules: '+rulesLabel(settings)+'.';
+  const resume=initial?savedInnings:undefined;
+  el('format-resume').hidden=!resume;
+  if(resume){
+    const {mode,score,stats}=resume.innings;
+    el('format-note').textContent='Carry on where you left off, or start a new match. A new match replaces your saved innings. New match rules: '+rulesLabel(settings)+'.';
+    el('format-resume-detail').textContent=`${MATCH_FORMATS[mode].name} · ${score} run${score===1?'':'s'} · ${oversFaced(stats.balls)} overs · ${rulesLabel(resume.rules)}`;
+  }
   el('format-cancel').hidden=initial;
   if(!formatPicker().open)formatPicker().showModal();
 }
@@ -630,11 +669,13 @@ function beginMatch(mode:MatchMode,opening?:BowlingStyle){
   newPersonalBest=false;
   recordEligible=opening===undefined;
   mustChooseFormat=false;
+  savedInnings=undefined;
   played.clear();
   activeRules=matchRules(opening?FULL_RULES:settings);
   personalBests=recordsFor(activeRules);
   innings=startMatch(pickSolutionOfLength(pickBowlingLength(),played),mode,Math.random,opening,enabledBowlers(activeRules));
   fieldSetting=fieldForOver(0,activeRules.changingFields);
+  storeInnings();
   last=undefined;input='';feedbackMood='neutral';
   feedback=overCommentary(innings.over.bowlingStyle,fieldSetting,innings.over.wordLength,false,'opening');
   togglePriorPanel(false);shotOverlay.cancel();clearRunFlight();clearGuessError();hideBowlerIntro();toggleBowlerHelp(false);render(feedback,feedbackMood,true);
@@ -647,6 +688,7 @@ function proceed(){
   const length=pickBowlingLength(),previous=innings.over.answer;
   innings=nextOver(innings,length,l=>pickSolutionOfLength(l,played,Math.random,previous));
   fieldSetting=fieldForOver(innings.completedOvers,activeRules.changingFields);
+  storeInnings();
   feedbackMood='neutral';
   feedback=overCommentary(innings.over.bowlingStyle,fieldSetting,innings.over.wordLength,
     innings.over.priorDeliveries.length>0,upcoming?.change?'new-attack':'rotation',previousField);
@@ -711,6 +753,7 @@ el('records-close').onclick=()=>recordsPicker().close();
 el('summary-close').onclick=()=>summaryPicker().close();
 el('summary-replay').onclick=()=>beginMatch(innings.mode);
 el('summary-format').onclick=()=>{summaryPicker().close();openFormatPicker();};
+el('format-resume').onclick=resumeInnings;
 el('format-cancel').onclick=()=>formatPicker().close();
 formatPicker().addEventListener('cancel',e=>{if(mustChooseFormat)e.preventDefault();});
 for(const button of formatPicker().querySelectorAll<HTMLButtonElement>('button[data-mode]')){
@@ -732,6 +775,9 @@ window.addEventListener('keydown', e=>{
   if(e.key==='Enter' && innings.status!=='playing'){e.preventDefault();proceed();return;}
   if(e.key==='Enter' && document.activeElement instanceof HTMLButtonElement && !input.length)return;
   if(e.key==='Backspace'||e.key==='Enter'||/^[a-z]$/i.test(e.key)){
+    // Closing a dialog returns focus to the button that opened it. Typing moves
+    // on to the guess, so the next Enter plays the shot, not that button.
+    if(e.key!=='Enter'&&document.activeElement instanceof HTMLButtonElement)document.activeElement.blur();
     e.preventDefault();key(e.key.length===1?e.key.toUpperCase():e.key);
   }
 });
