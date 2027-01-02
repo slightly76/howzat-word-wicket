@@ -316,7 +316,7 @@ function renderResults(){
   const {deliveries}=innings.over, balls=ballScorecard(deliveries,innings.status);
   el('deliveries').querySelectorAll<HTMLElement>('.row-result').forEach((cell,i)=>{
     const d=deliveries[i], waiting=boardHeld&&i===deliveries.length-1;
-    const shown=d&&!waiting;
+    const shown=!!d&&!waiting;
     cell.classList.toggle('row-appeal',shown&&d.outcome==='appeal');
     cell.textContent=shown?balls[i].symbol:'–';
     cell.setAttribute('aria-label',shown?balls[i].description:waiting?'Waiting for the umpire':'No result yet');
