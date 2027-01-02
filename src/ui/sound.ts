@@ -105,23 +105,20 @@ const AH=[760,1180,2600],OH=[480,880,2400],OO=[340,820,2200];
 export function renderSound(cue:SoundCue,random:()=>number=Math.random):Float32Array{
   let out:Float32Array;
   switch(cue){
-    // Leather on willow is one dry crack, over in about 25ms. A third of it is
-    // ringing wood: much more than that sounds like a stump, or a xylophone.
+    // Shaped on measurements of five real hits. Willow has a pitch, mostly
+    // between 600 and 1300Hz with little above it, but it is all over in 5 to
+    // 9ms. Let it ring for longer and it sounds like a stump, or a xylophone.
     case 'bat':
       out=samples(.3);
-      crack(out,0,[[420,1.1,7,1.3],[1150,1.2,5,1.9],[2500,.9,2.5,1.5]],random);
-      press(out,2.8);
-      woody(out,[[0,[[205,34,.75],[545,46,1.25],[1010,30,1],[1730,9,.5]]]],.36);
-      click(out,[[0,1.5]],random);
-      echo(out,.09,.05);
+      crack(out,0,[[760,1.6,2.6,1],[1250,1.6,2.1,.9],[2600,1,1,.35],[7000,1,.6,.22]],random);
+      knock(out,0,[[545,3.2,.55],[745,3.4,1],[985,3,.9],[1290,2.6,.8],[1680,1.5,.35]],0,random);
+      press(out,2.6);echo(out,.085,.07);
       break;
     case 'power':
       out=samples(.4);
-      crack(out,0,[[190,1,13,1.3],[400,1.1,9,1.6],[1050,1.2,6,2],[2400,.9,3,1.5]],random);
-      press(out,3);
-      woody(out,[[0,[[118,70,1],[212,48,.9],[468,58,1.3],[905,36,1.05],[1560,11,.5]]]],.36);
-      click(out,[[0,1.5]],random);
-      echo(out,.1,.08);echo(out,.21,.04);
+      crack(out,0,[[420,1.2,5,.6],[1000,1.5,3.6,1],[1600,1.4,2.6,.9],[3200,1,1.3,.5],[7000,1,.8,.35]],random);
+      knock(out,0,[[395,6,.6],[690,5,.7],[995,5,1],[1290,4,.8],[1680,3,.7]],0,random);
+      press(out,3.2);echo(out,.095,.1);echo(out,.21,.05);
       break;
     case 'block':out=samples(.18);knock(out,0,[[290,32,1],[640,16,.5]],.3,random);break;
     case 'edge':out=samples(.1);knock(out,0,[[2300,9,.8],[3600,5,.5]],.8,random);break;
@@ -235,6 +232,8 @@ export class Sounds {
       this.playing.add(voice);
       source.onended=()=>this.playing.delete(voice);
       source.start();
+      // No two real hits are alike, so the next one is drawn afresh.
+      if(cue==='bat'||cue==='power')this.buffers.delete(cue);
     }catch{/* Play on without it. */}
   }
   /** Let the player hear a cue from Settings, even before the choice is saved. */
