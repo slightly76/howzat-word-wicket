@@ -17,10 +17,12 @@ describe('bowling styles',()=>{
     expect(isDismissalWarning(4,6,2)).toBe(true);
     expect(isDismissalWarning(3,6,2)).toBe(false);
     for(const count of [4,5]){
-      const result=bowl({...startInnings('WICKET','fast'),appeals:count},'BANANA');
+      const safe=bowl({...startInnings('WICKET','fast'),appeals:count},'BANANA');
+      expect(safe.delivery).toMatchObject({outcome:'dot',appealDelta:0});
+      const result=bowl(safe.innings,'BANANA');
       expect(result.delivery?.appealDelta).toBe(6-count);
       expect(result.innings).toMatchObject({appeals:6,status:'out'});
-      expect(ballScorecard(result.innings.over.deliveries,'out')[0].symbol).toBe('W');
+      expect(ballScorecard(result.innings.over.deliveries,'out')[1].symbol).toBe('W');
     }
   });
   it('swing only doubles known yellow occurrences moved to green, with normal scoring for fresh letters',()=>{

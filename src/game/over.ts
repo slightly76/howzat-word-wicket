@@ -223,11 +223,13 @@ export function bowl(innings: Innings, input: string): { innings: Innings; deliv
   const quick = solved && attempt <= 3;
   const boundary = solved && attempt <= 5;
   const discovery = newExact > 0 || newLetters > 0;
+  // The first guess at a word has no clues to go on, so finding nothing is
+  // bad luck rather than a mistake: a dot ball, and not one for spin pressure.
   // A solve after five attempts uses ordinary position scoring, never an appeal.
   const safeDot = !solved && discovery && newExact === 0;
   const spinPressure = over.bowlingStyle === 'spin' && safeDot && over.spinDotStreak === 1;
   const spinDotStreak = over.bowlingStyle === 'spin' && safeDot && !spinPressure ? 1 : 0;
-  const outcome: Outcome = quick ? 'six' : boundary ? 'four' : newExact > 0 ? 'runs' : spinPressure ? 'appeal' : solved || discovery ? 'dot' : 'appeal';
+  const outcome: Outcome = quick ? 'six' : boundary ? 'four' : newExact > 0 ? 'runs' : spinPressure ? 'appeal' : solved || discovery || attempt === 1 ? 'dot' : 'appeal';
   const incremental = over.bowlingStyle === 'fast' ? newExact * 2
     : newExact + (over.bowlingStyle === 'swing' ? swingBonus(word,newExactPositions,over.exactPositions,over.answer,over.knownCounts) : 0);
   const runs = quick ? 6 : boundary ? 4 : Math.min(4, incremental);

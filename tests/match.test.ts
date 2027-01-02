@@ -81,23 +81,23 @@ describe('match formats',()=>{
       match=nextOver(match,4,()=>'BOWL','medium',()=>0);
     }
     expect(match.completedOvers).toBe(22);
-    expect(bowl({...match,appeals:5},'FISH').innings.status).toBe('out');
+    expect(bowl(bowl({...match,appeals:5},'FISH').innings,'FISH').innings.status).toBe('out');
   });
   it.each(['ten','twenty','test'] as const)('HOWZAT still dismisses early in %s',(mode:MatchMode)=>{
-    const match=bowl({...startMatch('BOWL',mode,()=>0),appeals:5},'FISH').innings;
+    const match=bowl(bowl({...startMatch('BOWL',mode,()=>0),appeals:5},'FISH').innings,'FISH').innings;
     expect(match).toMatchObject({status:'out',completedOvers:0,appeals:6});
     expect(nextBowler(match)).toBeUndefined();
-    expect(ballScorecard(match.over.deliveries,match.status)[0].symbol).toBe('W');
+    expect(ballScorecard(match.over.deliveries,match.status)[1].symbol).toBe('W');
   });
   it('credits a final unsolved scoring ball without revealing or saving the answer',()=>{
     let match={...startInnings('WICKET','medium','ten'),completedOvers:9};
     for(let i=0;i<5;i++)match=bowl(match,'BANANA').innings;
     const result=bowl(match,'TICKET');
-    expect(result.innings).toMatchObject({status:'complete',completedOvers:10,score:4,appeals:5,pendingWords:{},over:{solved:false}});
+    expect(result.innings).toMatchObject({status:'complete',completedOvers:10,score:4,appeals:4,pendingWords:{},over:{solved:false}});
     expect(ballScorecard(result.innings.over.deliveries,'complete')[5].symbol).toBe('4');
   });
   it('a dismissal on ball six of the final over takes priority over not-out completion',()=>{
-    let match={...startInnings('WICKET','medium','ten'),completedOvers:9};
+    let match={...startInnings('WICKET','medium','ten'),completedOvers:9,appeals:1};
     for(let i=0;i<6;i++)match=bowl(match,'BANANA').innings;
     expect(match).toMatchObject({status:'out',completedOvers:10,appeals:6});
     expect(ballScorecard(match.over.deliveries,match.status)[5].symbol).toBe('W');

@@ -57,23 +57,23 @@ describe('multiple words per six-ball over', () => {
     match=bowl(match,'BOWL').innings;
     match=bowl(match,'BOWL').innings;
     match=bowl(match,'BOWL').innings;
-    expect(match.appeals).toBe(3);
+    expect(match.appeals).toBe(2);
     const result=bowl(match,'CATS');
     expect(result.delivery).toMatchObject({runs:4,appealDelta:-1,outcome:'four'});
-    expect(result.innings.appeals).toBe(2);
+    expect(result.innings.appeals).toBe(1);
     match=nextWord(result.innings,'GAME');
     const last=bowl(match,'GAME');
     expect(last.delivery).toMatchObject({runs:6,appealDelta:0,outcome:'six'});
-    expect(last.innings).toMatchObject({score:16,appeals:2,status:'between-overs',completedOvers:1});
+    expect(last.innings).toMatchObject({score:16,appeals:1,status:'between-overs',completedOvers:1});
   });
   it('can be dismissed during a replacement word without treating unused balls as played', () => {
     let match=bowl(startInnings('BOWL'),'BOWL').innings;
     match=nextWord(match,'CATS');
     // Five appeals carried into the later word; dismissal can happen mid-over.
     match={...match,appeals:5};
-    const out=bowl(match,'BOWL').innings;
+    const out=bowl(bowl(match,'BOWL').innings,'BOWL').innings;
     expect(out).toMatchObject({status:'out',score:6,appeals:6,completedOvers:0});
-    expect(ballScorecard(out.over.deliveries,out.status).map(p=>p.symbol)).toEqual(['6','W','–','–','–','–']);
+    expect(ballScorecard(out.over.deliveries,out.status).map(p=>p.symbol)).toEqual(['6','•','W','–','–','–']);
     expect(()=>nextWord(out,'GAME')).toThrow();
     expect(()=>nextOver(out,4,()=>'GAME')).toThrow();
   });

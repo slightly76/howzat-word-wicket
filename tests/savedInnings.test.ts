@@ -47,7 +47,7 @@ describe('saved innings',()=>{
   it('clears the save once an innings is over',()=>{
     const store=memoryStorage();
     saveInnings(save(start()),store);
-    const out=play(start('FUZZY'),'STALE','STALE','STALE','STALE','STALE','STALE');
+    const out=play({...start('FUZZY'),appeals:1},'STALE','STALE','STALE','STALE','STALE','STALE');
     expect(out.status).toBe('out');
     expect(saveInnings(save(out),store)).toBe(false);
     expect(store.getItem(INNINGS_KEY)).toBeNull();

@@ -39,7 +39,7 @@ describe('bowling lengths', () => {
       for(const word of ['BOWL','BOWLS','WICKET'].filter(word=>word.length!==answer.length)){
         expect(bowl(first,word)).toMatchObject({innings:first,error:`Use ${answer.length} letters.`});
       }
-      let match = first;
+      let match = {...first,appeals:1};
       for(let i=0;i<3;i++) match = bowl(match,miss).innings;
       expect(match.appeals).toBe(3);
       expect(bowl(match,answer)).toMatchObject({delivery:{runs:4,appealDelta:-2,outcome:'four'}});
@@ -56,7 +56,7 @@ describe('bowling lengths', () => {
     let continued = nextWord(bowl(short,'BOWL').innings,'CATS');
     for(let i=0;i<5;i++) continued=bowl(continued,'BOWL').innings;
     const good = nextOver(continued,5,()=>'BOWLS');
-    expect(good).toMatchObject({score:10,appeals:5,completedOvers:2,over:{wordLength:5,exactPositions:Array(5).fill(false),wordNumber:1,wordStart:0}});
+    expect(good).toMatchObject({score:10,appeals:4,completedOvers:2,over:{wordLength:5,exactPositions:Array(5).fill(false),wordNumber:1,wordStart:0}});
   });
   it('picks unused replacements of the same length and recycles only that length if exhausted', () => {
     const four = solutions.filter(word=>word.length===4);

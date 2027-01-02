@@ -46,8 +46,8 @@ describe('innings statistics',()=>{
   });
   it('includes a dismissal ball and never includes the hidden answer in the summary',()=>{
     const initial={...startInnings('WICKET'),appeals:5};
-    const match=bowl(initial,'BANANA').innings;
-    expect(inningsSummary(match)).toEqual({mode:'test',runs:0,balls:1,fours:0,sixes:0,wordsSolved:0,result:'out'});
+    const match=bowl(bowl(initial,'BANANA').innings,'BANANA').innings;
+    expect(inningsSummary(match)).toEqual({mode:'test',runs:0,balls:2,fours:0,sixes:0,wordsSolved:0,result:'out'});
     expect(oversFaced(1)).toBe('0.1');
     expect(oversFaced(17)).toBe('2.5');
     expect(strikeRate(6,0)).toBe(0);

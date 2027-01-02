@@ -44,8 +44,8 @@ describe('persistent over guess history', () => {
     expect(match.status).toBe('between-overs');
     expect(rows.map(r=>r.delivery?.word)).toEqual(['WICKET','BANANA','BANANA','BANANA','BANANA','BANANA']);
     expect(rows.map(r=>r.kind)).toEqual(['solved','active','active','active','active','active']);
-    const dismissed=bowl({...startInnings('WICKET'),appeals:5},'BANANA').innings;
-    expect(guessHistoryRows(dismissed.over,dismissed.status).map(r=>r.delivery?.word)).toEqual(['BANANA',undefined,undefined,undefined,undefined,undefined]);
-    expect(guessHistoryRows(dismissed.over,dismissed.status).map(r=>r.kind)).toEqual(['active','unbowled','unbowled','unbowled','unbowled','unbowled']);
+    const dismissed=bowl(bowl({...startInnings('WICKET'),appeals:5},'BANANA').innings,'BANANA').innings;
+    expect(guessHistoryRows(dismissed.over,dismissed.status).map(r=>r.delivery?.word)).toEqual(['BANANA','BANANA',undefined,undefined,undefined,undefined]);
+    expect(guessHistoryRows(dismissed.over,dismissed.status).map(r=>r.kind)).toEqual(['active','active','unbowled','unbowled','unbowled','unbowled']);
   });
 });

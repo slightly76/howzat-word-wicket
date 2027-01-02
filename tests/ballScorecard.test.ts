@@ -34,13 +34,14 @@ describe('ball-by-ball scoreboard', () => {
     expect(next.score).toBe(6);
   });
   it('shows W only when dismissed, including if the innings ends before ball six', () => {
-    const innings = bowl({...startInnings('WICKET'), appeals:5},'BANANA').innings;
+    const safe = bowl({...startInnings('WICKET'), appeals:5},'BANANA').innings;
+    const innings = bowl(safe,'BANANA').innings;
     const plates = ballScorecard(innings.over.deliveries,innings.status);
-    expect(plates.map(p => p.symbol)).toEqual(['W','–','–','–','–','–']);
-    expect(plates[0].kind).toBe('wicket');
-    let full = startInnings('WICKET');
+    expect(plates.map(p => p.symbol)).toEqual(['•','W','–','–','–','–']);
+    expect(plates[1].kind).toBe('wicket');
+    let full = {...startInnings('WICKET'), appeals:1};
     for(let i=0;i<6;i++)full=bowl(full,'BANANA').innings;
-    expect(ballScorecard(full.over.deliveries,full.status).map(p=>p.symbol)).toEqual(['!','!','!','!','!','W']);
+    expect(ballScorecard(full.over.deliveries,full.status).map(p=>p.symbol)).toEqual(['•','!','!','!','!','W']);
   });
   it('keeps all six completed balls on an unsolved over, without implying dismissal', () => {
     let innings = bowl(startInnings('WICKET'),'TICKET').innings;
